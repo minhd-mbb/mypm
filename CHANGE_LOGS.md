@@ -84,3 +84,4 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Mục Done hiện chữ và thanh như bình thường ở mọi view; chỉ Cancelled còn làm mờ (REQ-20261128-22).
 - Thêm mục bằng nút + ở Danh sách, Gantt, Mindmap; bảng thêm mới; API `POST /api/items` (REQ-20261128-33).
 - Xóa mục cùng cấp dưới: Subtask hoàn tác 10 giây, cấp cao hơn xác nhận; migration `retired_codes` nhớ key đã xóa, cần chạy `npm run db:migrate` (REQ-20261128-34).
+- Commit `6677ff2` trên nhánh `feat/status-filter`; ghi mã commit vào `TRACEABILITY.md`.
