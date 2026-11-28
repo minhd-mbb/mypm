@@ -38,7 +38,7 @@ describe('parseChangeSet', () => {
     ['mô tả quá 10000 ký tự', one(patch({ description: 'a'.repeat(10001) }))],
     ['ký tự NUL', one(patch({ name: 'a\u0000b' }))],
     ['mã mục sai dạng', one(patch({ name: 'a' }, "s1'; drop table items"))],
-    ['op lạ', one({ op: 'delete', id: 's1' })],
+    ['op lạ', one({ op: 'purge', id: 's1' })],
     ['move thiếu cha', one({ op: 'move', id: 's1' })],
     ['khóa thừa', { changes: [patch({ name: 'a' })], force: true }],
     ['thân không phải object', 'x'],

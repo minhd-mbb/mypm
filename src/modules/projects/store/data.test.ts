@@ -17,7 +17,7 @@ describe('hoàn tác', () => {
     expect(state().items[`${EPIC}-t1-u1`].status).toBe('cancelled');
     expect(state().undo).toMatchObject({ status: 'cancelled' });
     expect(state().undo!.changed).toBeGreaterThan(0);
-    state().undoStatus();
+    state().undoLast();
     expect(state().items).toEqual(before);
     expect(state().undo).toBeNull();
   });
@@ -47,7 +47,7 @@ describe('hoàn tác', () => {
     change();
     const after = state().items;
     expect(state().undo).toBeNull();
-    state().undoStatus();
+    state().undoLast();
     expect(state().items).toBe(after);
   });
 });

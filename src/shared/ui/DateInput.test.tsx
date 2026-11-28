@@ -46,3 +46,47 @@ describe('DateInput', () => {
     expect(() => fireEvent.click(input())).not.toThrow();
   });
 });
+
+describe('DateInput khi gõ bàn phím', () => {
+  const setup = () => {
+    const onCommit = vi.fn();
+    render(<DateInput aria-label="Ngày" value="2026-10-10" onCommit={onCommit} />);
+    return onCommit;
+  };
+  const type = (value: string) => {
+    fireEvent.keyDown(input(), { key: '2' });
+    fireEvent.change(input(), { target: { value } });
+  };
+
+  it('giá trị đang gõ dở chưa được áp dụng; rời ô mới áp dụng giá trị cuối', () => {
+    const onCommit = setup();
+    type('2026-10-02');
+    type('2026-10-25');
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.blur(input());
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('2026-10-25');
+  });
+
+  it('Enter áp dụng ngay, rời ô không áp dụng lần nữa', () => {
+    const onCommit = setup();
+    type('2026-10-25');
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    fireEvent.blur(input());
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('2026-10-25');
+  });
+
+  it('Esc bỏ giá trị đang gõ', () => {
+    const onCommit = setup();
+    type('2026-10-25');
+    fireEvent.keyDown(input(), { key: 'Escape' });
+    fireEvent.blur(input());
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('chọn trong lịch (không gõ phím) thì áp dụng ngay', () => {
+    const onCommit = setup();
+    fireEvent.click(input());
+    fireEvent.change(input(), { target: { value: '2026-10-25' } });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('2026-10-25');
+  });
+});

@@ -1,10 +1,11 @@
 import { CalendarDays, ChartGantt, ListTree, Network, type LucideIcon } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router';
 import { ModuleFrame } from '../../shared/layout/ModuleFrame';
 import { NotFoundPage } from '../../shared/layout/NotFoundPage';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { CreatePanel } from './components/CreatePanel';
 import { DetailPanel } from './components/DetailPanel';
 import { Sidebar } from './components/Sidebar';
 import { UndoToast } from './components/UndoToast';
@@ -63,17 +64,36 @@ function ViewPage() {
   const location = useLocation();
   const items = useData((s) => s.items);
   const tree = useMemo(() => buildTree(items), [items]);
-  const { scopeId, itemId, setScope } = useProjectRoute();
+  const { scopeId, itemId, newParentId, setScope } = useProjectRoute();
   const setLastView = useProjectsUi((s) => s.setLastView);
+  const setLastScope = useProjectsUi((s) => s.setLastScope);
+  /** Đường dẫn của từng phạm vi đã xem, để biết cấp trên khi phạm vi bị xóa. */
+  const trails = useRef<Record<string, string[]>>({});
 
   useEffect(() => {
     if (isViewKey(view)) setLastView(view);
   }, [view, setLastView]);
 
+  useEffect(() => {
+    if (isViewKey(view)) setLastScope(scopeId);
+  }, [view, scopeId, setLastScope]);
+
   if (!isViewKey(view)) return <NotFoundPage />;
 
+  // Phạm vi đang xem vừa bị xóa thì lên cấp trên gần nhất còn lại.
+  if (scopeId) trails.current[scopeId] = pathTo(items, scopeId).map((p) => p.id);
+  else {
+    const wanted = new URLSearchParams(location.search).get('scope') ?? '';
+    // Cũng gặp khi bấm Back về một phạm vi đã xóa.
+    const trail = Object.hasOwn(trails.current, wanted) ? trails.current[wanted] : [];
+    const alive = [...trail].reverse().find((id) => Object.hasOwn(items, id));
+    if (alive) {
+      return <Navigate to={{ pathname: location.pathname, search: buildSearch({ scopeId: alive, itemId: null }) }} replace />;
+    }
+  }
+
   // Đưa URL về dạng chuẩn: bỏ tham số lạ và id không hợp lệ.
-  const search = buildSearch({ scopeId, itemId });
+  const search = buildSearch({ scopeId, itemId, newParentId });
   if (location.search !== search) {
     return <Navigate to={{ pathname: location.pathname, search }} replace state={location.state} />;
   }
@@ -113,14 +133,23 @@ function ViewPage() {
         {view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={tree} />}
       </Suspense>
       <DetailPanel tree={tree} />
+      <CreatePanel tree={tree} />
     </ModuleFrame>
   );
 }
 
 function DefaultView() {
-  const lastView = useProjectsUi((s) => s.lastView);
+  const { lastView, lastScope } = useProjectsUi.getState();
   const { search } = useLocation();
-  return <Navigate to={{ pathname: lastView, search }} replace />;
+  const items = useData((s) => s.items);
+  // Địa chỉ không kèm tham số thì mở lại phạm vi đã nhớ, nếu mục đó còn.
+  const remembered = lastScope && Object.hasOwn(items, lastScope) ? lastScope : null;
+  return (
+    <Navigate
+      to={{ pathname: lastView, search: search || buildSearch({ scopeId: remembered, itemId: null }) }}
+      replace
+    />
+  );
 }
 
 export default function ProjectsModule() {

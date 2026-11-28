@@ -1,15 +1,15 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Button } from '../../../shared/ui/Button';
-import { useData, type StatusUndo } from '../store/data';
+import { useData, type Undo } from '../store/data';
 import { UNDO_DURATION, undoMessage } from './undo';
 
 /**
  * Dải hoàn tác nằm trong bảng chi tiết. Bảng giữ focus bên trong nó nên Toast bên ngoài không
  * dùng được bằng bàn phím; ở đây Tab tới được và Esc vẫn đóng bảng.
  */
-export function UndoBar({ undo }: { undo: StatusUndo }) {
-  const undoStatus = useData((s) => s.undoStatus);
+export function UndoBar({ undo }: { undo: Undo }) {
+  const undoLast = useData((s) => s.undoLast);
   const dismiss = useData((s) => s.dismissUndo);
   const undoButton = useRef<HTMLButtonElement>(null);
   const [hovered, setHovered] = useState(false);
@@ -57,7 +57,7 @@ export function UndoBar({ undo }: { undo: StatusUndo }) {
       }}
     >
       <span className="min-w-0 flex-1 text-sm">{undoMessage(undo)}</span>
-      <Button ref={undoButton} size="sm" aria-keyshortcuts="F8" onClick={leave(undoStatus)}>
+      <Button ref={undoButton} size="sm" aria-keyshortcuts="F8" onClick={leave(undoLast)}>
         Hoàn tác
       </Button>
       <Button variant="icon" size="sm" aria-label="Đóng thông báo" onClick={leave(dismiss)}>

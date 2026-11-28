@@ -1,14 +1,15 @@
 import { Layers } from 'lucide-react';
-import { useState } from 'react';
 import type { Tree } from '../domain/tree';
 import { Toggle } from '../../../shared/ui/Toggle';
 import { useProjectRoute } from '../routing';
+import { useProjectsUi } from '../store/ui';
 
 const ICON: Record<string, string> = { space: 'bg-violet-500', project: 'bg-sky-500', epic: 'bg-fuchsia-500' };
 
 export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => void }) {
   const { scopeId, setScope } = useProjectRoute();
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const open = useProjectsUi((s) => s.sidebarOpen);
+  const setOpen = useProjectsUi((s) => s.setSidebarOpen);
 
   const pick = (id: string | null) => {
     setScope(id);
@@ -25,11 +26,12 @@ export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => vo
   const renderNode = (id: string, depth: number) => {
     const node = tree.byId[id];
     const expandable = node.type !== 'epic' && node.childIds.length > 0;
-    const isOpen = expandable && (open[id] ?? true);
+    // Mặc định mở đến Project: Project đóng.
+    const isOpen = expandable && (open[id] ?? node.type !== 'project');
     return (
       <li key={id}>
         <div className="flex items-center" style={{ paddingLeft: depth * 14 }}>
-          <Toggle open={isOpen} hidden={!expandable} onClick={() => setOpen({ ...open, [id]: !isOpen })} />
+          <Toggle open={isOpen} hidden={!expandable} onClick={() => setOpen(id, !isOpen)} />
           <button type="button" className={itemClass(scopeId === id)} onClick={() => pick(id)}>
             <span className={`size-2 shrink-0 rounded-sm ${ICON[node.type]}`} />
             <span className="truncate">{node.name}</span>

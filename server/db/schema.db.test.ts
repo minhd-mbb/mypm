@@ -37,7 +37,7 @@ const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 
 beforeAll(async () => {
-  await sql`drop table if exists items`;
+  await sql`drop table if exists items, retired_codes`;
   await sql`drop schema if exists drizzle cascade`;
   await runMigrations(db);
 });
@@ -46,7 +46,10 @@ afterAll(() => connection.close());
 describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
-    expect(await rollbackLast(sql)).not.toBeNull();
+    // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0001_retired_codes');
+    expect(await tableExists()).toBe(true);
+    expect(await rollbackLast(sql)).toBe('0000_init');
     expect(await tableExists()).toBe(false);
     await runMigrations(db);
     expect(await tableExists()).toBe(true);

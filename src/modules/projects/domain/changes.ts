@@ -6,7 +6,17 @@ export type PatchFields = Partial<Pick<Item, 'name' | 'description' | 'status' |
 
 export type Change =
   | { op: 'patch'; id: string; fields: PatchFields }
-  | { op: 'move'; id: string; parentId: string };
+  | { op: 'move'; id: string; parentId: string }
+  /** Xóa mục cùng toàn bộ cấp dưới. */
+  | { op: 'delete'; id: string };
+
+/** Mục xin tạo. API suy ra cấp từ cha và tự cấp ID, số. */
+export type NewItem = Pick<Item, 'id' | 'name' | 'description' | 'start' | 'end' | 'status'> & {
+  parentId: string;
+  urgent: boolean;
+  /** Bắt buộc với Project, không dùng cho cấp khác. */
+  code?: string;
+};
 
 /** Mục đã chuyển cha và số API cấp cho nó (`null` với Project, vốn dùng key chữ). */
 export interface Moved {

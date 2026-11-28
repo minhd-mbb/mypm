@@ -170,18 +170,26 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `Dialog` | `actions` 1–3 nút, `size`, `dismissible`, nội dung tùy ý |
 | `Drawer` | `side` trái/phải, `footer` |
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
-| `DateInput` | Chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch |
+| `DateInput` | Chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
 | `Toggle` | Mở, đóng nhánh |
 | `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
-| `VersionFooter` | Dòng phiên bản ở đáy ứng dụng; `status`: nội dung trạng thái bên trái |
+| `VersionFooter` | Dòng phiên bản ở đáy ứng dụng; `status`: nội dung bên trái; `info`: nội dung ngay trước số phiên bản |
 | `Tooltip` | `content`, `side`; hiện ngay khi trỏ hoặc focus; Radix Tooltip |
 
 Khung bố cục (`src/shared/layout/`): `ModuleFrame`, `NotFoundPage`.
 
 Riêng module Dự án: `TypeBadge`, `StatusIcon`, `StatusPill`, `UrgentFlag`, `StatusField`,
-`StatusLetters`, `StatusLegend` (tham số `letters`), `UndoToast`, `UndoBar`, `OpenToButtons`,
-`SaveStatus` (trạng thái lưu và database đang dùng; lỗi dùng màu `danger`, đọc bằng trình đọc màn
-hình; số giây đếm ngược không được đọc liên tục).
+`StatusLetters`, `StatusLegend` (tham số `letters`), `UndoToast`, `UndoBar` (đổi trạng thái cả nhánh,
+co giãn ngày), `DurationInput` (số ngày 1–3650, lưu khi Enter hoặc rời ô), `AddButton` (nút + trên mục: hiện khi trỏ
+hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`,
+`SaveStatus` (trạng thái lưu; lỗi dùng màu `danger`, đọc bằng trình đọc màn hình; số giây đếm ngược
+không được đọc liên tục), `DbTarget` (tên database), `FilterArea` (phủ thông báo khi không mục nào
+khớp bộ lọc).
+
+**Chú giải trạng thái là bộ lọc:** mỗi badge là nút bật, tắt (`aria-pressed`); đang chọn có viền
+`primary` và nền `selected`; nút Bỏ lọc (`RotateCcw`) đứng cạnh, vô hiệu khi chưa lọc. Cấp cha không
+khớp: chữ `text-muted` (không in nghiêng); thanh Gantt và nút Mindmap viền đứt. Mục khớp không bị làm
+mờ dù đã Cancelled.
 
 Thông báo có thể phát sinh khi bảng trượt hoặc hộp thoại đang mở: Toast nằm ngoài không dùng được bằng
 bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo trong bảng, như `UndoBar`.
@@ -219,8 +227,8 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 - **Việc Urgent chưa xong phải nổi nhất:** dòng và thẻ có nền `flag-urgent-tint`, vạch hồng bên trái
   và nhãn Urgent (chỗ hẹp: icon lửa); thanh Gantt và sự kiện lịch có viền hồng. Mục cha hiện số mục
   cấp dưới đang Urgent.
-- **Done, Cancelled lùi xuống nền:** chữ `text-muted` (Cancelled gạch ngang), không giảm opacity của
-  chữ; thanh Gantt và sự kiện lịch mờ 55%, Cancelled viền đứt.
+- **Done hiện như bình thường.** Chỉ **Cancelled lùi xuống nền:** chữ `text-muted` gạch ngang, không giảm
+  opacity của chữ; thanh Gantt và sự kiện lịch mờ 55%, viền đứt.
 
 ### 5.3. Bảng
 

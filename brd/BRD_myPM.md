@@ -104,7 +104,7 @@ Mỗi object từ Space đến Subtask có **ID** cho phần mềm và **key** c
 | KEY-05 | Project sang Space khác giữ project key; quay về thì ra lại key cũ; project key không cấp cho Project khác |
 | KEY-06 | Key chỉ hiển thị trong bảng chi tiết |
 
-Chưa có: nhập, sửa key (cùng chức năng tạo mới); danh sách key đã bỏ (cùng chức năng xóa).
+Space key, Project key của mục đã xóa được nhớ và không cấp lại. Chưa có: sửa key, tạo Space.
 
 ### 3.2. Quy tắc nghiệp vụ
 
@@ -115,26 +115,44 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_proj
 | BR-01 | Mục có con: bắt đầu = ngày bắt đầu nhỏ nhất, kết thúc = ngày kết thúc lớn nhất của các con trực tiếp không bị Cancelled; mọi con Cancelled thì tính từ tất cả con |
 | BR-02 | Mục có con: trạng thái tính từ các con, xem ST-05 đến ST-07 |
 | BR-03 | Tiến độ = số mục cuối nhánh Done / số mục cuối nhánh không bị Cancelled |
-| BR-04 | Chỉ mục không có con mới đặt trực tiếp được ngày; mục cha chỉ đặt được To Do, Cancelled cho cả nhánh (ST-03, ST-04) |
+| BR-04 | Mọi mục đổi được ngày bắt đầu, ngày kết thúc và số ngày; mục cha đổi thì cấp dưới co giãn (BR-09). Trạng thái mục cha chỉ đặt được To Do, Cancelled cho cả nhánh (ST-03, ST-04) |
 | BR-05 | Dời mục cha thì toàn bộ con cháu dời cùng số ngày |
 | BR-06 | Ngày kết thúc không được trước ngày bắt đầu |
 | BR-07 | Chỉ chuyển một mục sang cha khác đúng cấp trên liền kề; Space không chuyển được |
 | BR-08 | Mục cha mất con cuối cùng thì giữ lại ngày và trạng thái đã tính (ST-13) |
+| BR-09 | Đổi số ngày của mục cha: hai mốc đầu, cuối của mỗi mục cuối nhánh đang tham gia tính ngày co giãn theo cùng tỷ lệ, làm tròn tới ngày, mỗi mục còn ít nhất 1 ngày và nằm trong khoảng của cha. Mục Cancelled giữ nguyên, trừ khi mọi con đều Cancelled. Có Hoàn tác 10 giây |
+| BR-10 | Đổi **Số ngày** giữ ngày bắt đầu, nhận 1–3650. Ngày bắt đầu mới muộn hơn ngày kết thúc: mục cha dời cả nhánh, mục cuối nhánh còn 1 ngày |
 
 ### 3.3. Chọn phạm vi và chi tiết — Đã làm
 
-- Thanh bên hiển thị Tất cả → Space → Project → Epic; chọn nút nào thì các view hiển thị phạm vi đó.
-- Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày và trạng thái theo BR-04; bật tắt Urgent;
-  đổi ngày bắt đầu của mục cha để dời cả nhánh.
+- Thanh bên hiển thị Tất cả → Space → Project → Epic, mặc định mở đến Project; chọn nút nào thì các view
+  hiển thị phạm vi đó.
+- Trình duyệt nhớ view và phạm vi cuối cùng, đóng mở ở Danh sách, Gantt, Mindmap và thanh bên, nhóm đang làm
+  nổi. Không nhớ bộ lọc.
+- Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày, số ngày và trạng thái theo BR-04, BR-10;
+  bật tắt Urgent.
 
 ### 3.4. Views — Đã làm
 
 | View | Yêu cầu |
 |---|---|
-| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc; đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04); sửa ngày của mục cuối nhánh (bấm vào ô ngày là mở lịch); mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại; cột TT, số ngày và tiến độ. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
-| Lịch tháng | Chọn cấp hiển thị (mặc định Task); kéo để dời; kéo mép để đổi độ dài mục cuối nhánh |
-| Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh, kéo mép; cấp trên cập nhật trong lúc kéo; Esc để hủy |
+| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc; đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04); sửa ngày của mọi mục trên màn hình rộng (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại; cột TT, số ngày và tiến độ. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
+| Lịch tháng | Chọn cấp hiển thị (mặc định Task); kéo để dời; kéo mép để đổi độ dài (mục cha co giãn cấp dưới) |
+| Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy |
 | Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp |
+
+### 3.4.1. Lọc theo trạng thái và Urgent — Đã làm
+
+| Mã | Quy tắc |
+|---|---|
+| LOC-01 | Bấm badge ở hàng chú giải để bật, bấm lại để tắt; chọn được nhiều trạng thái và Urgent. Nút **Bỏ lọc** xóa hết |
+| LOC-02 | Mục khớp khi thuộc một trong các trạng thái đã chọn và, nếu lọc Urgent, chính mục đang Urgent |
+| LOC-03 | Danh sách, Gantt, Mindmap hiện mục khớp kèm cấp cha làm mờ; lọc không đóng, mở nhánh nào và giữ nhóm đang làm nổi. Lịch tháng chỉ hiện mục khớp ở cấp đang chọn |
+| LOC-06 | Mục khớp hiện rõ, kể cả Done, Cancelled (Cancelled vẫn gạch ngang) |
+| LOC-04 | Bộ lọc dùng chung bốn view, không lưu lại khi tải lại trang; ngày và tiến độ của mục cha không đổi theo bộ lọc |
+| LOC-05 | Không mục nào khớp thì báo rõ và có nút Bỏ lọc |
+
+Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-loc-trang-thai-design.md).
 
 ### 3.5. Giao diện và trải nghiệm — Đã làm
 
@@ -153,9 +171,23 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_proj
 
 | Chức năng | Mô tả |
 |---|---|
-| Thêm, xóa, sắp xếp mục | Tạo và xóa mục ở mọi cấp, đổi thứ tự |
+| Tạo Space, sắp xếp mục | Tạo Space mới, đổi thứ tự, khôi phục mục đã xóa |
 | Dependency | Giữa Epic, Task, Subtask; co kéo ngày bắt đầu và kết thúc theo liên kết |
 | Kanban board | Xem và kéo thả theo trạng thái |
+
+### 3.9. Thêm và xóa mục — Đã làm
+
+| Mã | Quy tắc |
+|---|---|
+| THEM-01 | Nút **+** trên mỗi mục (trừ Subtask) ở Danh sách, Gantt, Mindmap mở bảng thêm cấp ngay dưới; Lịch không có |
+| THEM-02 | Bấm **Save** mới tạo, mục chỉ hiện sau khi database nhận. Ngày điền sẵn bằng ngày của cha, trạng thái To Do |
+| THEM-03 | Thêm Project phải nhập key A–Z, 1–8 ký tự, chưa từng dùng |
+| XOA-01 | Nút **Xóa** trong bảng chi tiết; xóa một mục là xóa toàn bộ cấp dưới |
+| XOA-02 | Subtask: xóa ngay trên màn hình, **Hoàn tác** 10 giây, hết hạn hoặc có thao tác khác mới xóa trong database |
+| XOA-03 | Task trở lên: hộp xác nhận nêu số mục cấp dưới, xóa hẳn, không hoàn tác |
+| XOA-04 | ID, số và key đã cấp không dùng lại. Không xóa được Space cuối cùng |
+
+Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-design.md).
 
 ### 3.8. Lưu dữ liệu — Đã làm (local)
 
@@ -164,7 +196,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_proj
 | SAVE-01 | Dữ liệu dự án lưu trong database; trình duyệt chỉ giữ tùy chọn giao diện |
 | SAVE-02 | Trạng thái, Urgent, ngày, kéo thả, chuyển cha: tự lưu sau 5 giây không thao tác, tối đa 30 giây |
 | SAVE-03 | Tên, mô tả: lưu khi bấm Save; đóng bảng chi tiết khi chưa Save thì hỏi Lưu, Bỏ, Ở lại |
-| SAVE-04 | Thanh trạng thái cạnh số phiên bản cho biết đã lưu, đang chờ, đang lưu, lỗi và database đang dùng |
+| SAVE-04 | Thanh trạng thái cho biết đã lưu, đang chờ, đang lưu, lỗi (bên trái) và tên database đang dùng (ngay cạnh số phiên bản); không hiện tình trạng kết nối |
 | SAVE-05 | Lưu lỗi thì bỏ thay đổi chưa lưu và tải lại dữ liệu; chữ tên, mô tả đã gõ được giữ để thử lại |
 | SAVE-06 | Nhiều nơi cùng sửa: ai lưu sau thì thắng |
 | SAVE-07 | Chuyển giữa PostgreSQL local và Supabase bằng một biến cấu hình (Supabase: **Tương lai**) |

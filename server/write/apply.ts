@@ -1,6 +1,6 @@
 import type { Change, SaveResult } from '../../src/modules/projects/domain/changes';
 import type { Database } from '../db/client';
-import { RuleError, writeMove, writePatches, type Patch, type Transaction } from './policy';
+import { RuleError, writeDelete, writeMove, writePatches, type Patch, type Transaction } from './policy';
 
 /** Lỗi của PostgreSQL do dữ liệu trái ràng buộc: vi phạm CHECK. */
 const CHECK_VIOLATION = '23514';
@@ -12,7 +12,7 @@ const pgCode = (error: unknown): string | undefined => {
 
 async function run(tx: Transaction, changes: Change[]): Promise<SaveResult> {
   const result: SaveResult = { moved: [] };
-  // Các patch liền nhau gộp theo mục rồi ghi một lần; gặp move thì ghi phần đang gom trước.
+  // Các patch liền nhau gộp theo mục rồi ghi một lần; gặp move, delete thì ghi phần đang gom trước.
   const waiting = new Map<string, Patch>();
   const writeWaiting = async () => {
     if (waiting.size === 0) return;
@@ -25,7 +25,8 @@ async function run(tx: Transaction, changes: Change[]): Promise<SaveResult> {
       waiting.set(change.id, { id: change.id, fields: { ...previous, ...change.fields } });
     } else {
       await writeWaiting();
-      result.moved.push(await writeMove(tx, change.id, change.parentId));
+      if (change.op === 'delete') await writeDelete(tx, change.id);
+      else result.moved.push(await writeMove(tx, change.id, change.parentId));
     }
   }
   await writeWaiting();

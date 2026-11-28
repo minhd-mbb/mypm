@@ -74,3 +74,13 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Xóa dòng tên và giờ dán nhầm trong `CLOUD_FLARE.md` trước khi đưa lên repo công khai.
 - Commit `de037fb` trên nhánh `feat/status-and-urgent`; ghi mã commit vào `TRACEABILITY.md`.
 - Push chưa thành công (tài khoản không có quyền ghi): REQ-20261128-22 đến -28 ghi `Đã commit` cho tới khi push được.
+- Lọc theo trạng thái và Urgent bằng badge ở chú giải, nút Bỏ lọc, cấp cha làm mờ; Mindmap thêm chú giải (REQ-20261128-29).
+- Thanh trạng thái: tên database chuyển sang cạnh số phiên bản (REQ-20261128-30).
+- Viết thiết kế sửa ngày, số ngày mục cha tại `docs/superpowers/specs/2026-11-28-ngay-muc-cha-design.md`, chờ duyệt (REQ-20261128-31).
+- Mục cha đổi được ngày bắt đầu, kết thúc, số ngày: cấp dưới co giãn theo tỷ lệ, có Hoàn tác; thêm ô Số ngày; kéo mép được mọi thanh Gantt và sự kiện Lịch (REQ-20261128-31).
+- Ô ngày gõ tay chỉ lưu khi Enter hoặc rời ô, để giá trị gõ dở không co giãn nhánh (REQ-20261128-31).
+- Lọc không còn tự mở nhánh, giữ nhóm đang làm nổi; mục khớp đã Done, Cancelled hiện rõ (REQ-20261128-29).
+- Trình duyệt nhớ view, phạm vi, đóng mở các view và thanh bên; thanh bên mặc định mở đến Project (REQ-20261128-32).
+- Mục Done hiện chữ và thanh như bình thường ở mọi view; chỉ Cancelled còn làm mờ (REQ-20261128-22).
+- Thêm mục bằng nút + ở Danh sách, Gantt, Mindmap; bảng thêm mới; API `POST /api/items` (REQ-20261128-33).
+- Xóa mục cùng cấp dưới: Subtask hoàn tác 10 giây, cấp cao hơn xác nhận; migration `retired_codes` nhớ key đã xóa, cần chạy `npm run db:migrate` (REQ-20261128-34).

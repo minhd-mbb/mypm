@@ -2,7 +2,7 @@ import { count, sql } from 'drizzle-orm';
 import { TYPES, type Items, type ItemType } from '../../src/modules/projects/domain/types';
 import type { Database } from './client';
 import { itemToRow } from './rows';
-import { items as itemsTable } from './schema';
+import { items as itemsTable, retiredCodes } from './schema';
 
 const BATCH = 500;
 const depth = (type: string) => TYPES.indexOf(type as ItemType);
@@ -21,6 +21,7 @@ export async function seedDatabase(db: Database, items: Items, { reset }: { rese
       throw new Error('Database đã có dữ liệu. Thêm --reset để xóa và nạp lại.');
     }
     await tx.delete(itemsTable);
+    await tx.delete(retiredCodes);
     for (let from = 0; from < rows.length; from += BATCH) {
       await tx.insert(itemsTable).values(rows.slice(from, from + BATCH));
     }

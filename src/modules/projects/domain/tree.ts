@@ -1,4 +1,4 @@
-import { addDays } from '../../../shared/lib/dates';
+import { addDays, diffDays, duration } from '../../../shared/lib/dates';
 import { nextChildNo } from './identity';
 import { isClosed, parentTypeOf, type Computed, type Item, type Items, type Status } from './types';
 
@@ -96,6 +96,76 @@ export function setLeafDates(items: Items, id: string, start: string, end: strin
   if (!it || !start || !end || start > end) return items;
   if (Object.values(items).some((c) => c.parentId === id)) return items;
   return { ...items, [id]: { ...it, start, end } };
+}
+
+/** Số ngày nhiều nhất nhập được cho một mục. */
+export const MAX_DURATION = 3650;
+
+/** Mục cuối nhánh đang tham gia tính ngày của `id`: bỏ cấp con Cancelled, trừ khi mọi con đều Cancelled. */
+function datingLeaves(tree: Tree, id: string): Computed[] {
+  const node = tree.byId[id];
+  if (node.childIds.length === 0) return [node];
+  const active = node.childIds.filter((c) => tree.byId[c].status !== 'cancelled');
+  return (active.length ? active : node.childIds).flatMap((c) => datingLeaves(tree, c));
+}
+
+/**
+ * Đặt khoảng ngày mới cho mục cha: hai mốc của từng mục cuối nhánh co giãn theo tỷ lệ số ngày, làm
+ * tròn tới ngày. Mục chạm đầu hoặc cuối cha vẫn chạm, nên cha đúng bằng khoảng mới.
+ */
+export function resizeSubtree(items: Items, id: string, start: string, end: string): Items {
+  if (!items[id] || !start || !end || start > end) return items;
+  const tree = buildTree(items);
+  const node = tree.byId[id];
+  if (node.childIds.length === 0 || (node.start === start && node.end === end)) return items;
+  const before = duration(node.start, node.end);
+  const after = duration(start, end);
+  // Nhân trước chia sau để nửa ngày không bị lệch do số thực.
+  const scale = (offset: number) => Math.round((offset * after) / before);
+  const next = { ...items };
+  for (const leaf of datingLeaves(tree, id)) {
+    const offset = diffDays(node.start, leaf.start);
+    const from = Math.min(Math.max(scale(offset), 0), after - 1);
+    // Mốc cuối không tính vào khoảng; mỗi mục còn ít nhất một ngày.
+    const to = Math.min(Math.max(scale(offset + duration(leaf.start, leaf.end)), from + 1), after);
+    const dates = { start: addDays(start, from), end: addDays(start, to - 1) };
+    const item = next[leaf.id];
+    if (item.start !== dates.start || item.end !== dates.end) next[leaf.id] = { ...item, ...dates };
+  }
+  return next;
+}
+
+const hasChildren = (items: Items, id: string) => Object.values(items).some((c) => c.parentId === id);
+
+/** Đổi ngày của một mục bất kỳ: mục cuối nhánh đặt thẳng, mục cha co giãn cấp dưới. */
+export function setRange(items: Items, id: string, start: string, end: string): Items {
+  return hasChildren(items, id) ? resizeSubtree(items, id, start, end) : setLeafDates(items, id, start, end);
+}
+
+/** Đổi ngày bắt đầu, giữ ngày kết thúc. Bắt đầu muộn hơn kết thúc: cha dời cả nhánh, mục lá còn một ngày. */
+export function changeStart(items: Items, id: string, start: string): Items {
+  if (!items[id] || !start) return items;
+  const node = buildTree(items).byId[id];
+  if (start <= node.end) return setRange(items, id, start, node.end);
+  return node.childIds.length
+    ? shiftSubtree(items, id, diffDays(node.start, start))
+    : setLeafDates(items, id, start, start);
+}
+
+/** Đổi số ngày, giữ ngày bắt đầu. */
+export function changeDuration(items: Items, id: string, days: number): Items {
+  if (!items[id] || !Number.isInteger(days) || days < 1 || days > MAX_DURATION) return items;
+  const { start } = buildTree(items).byId[id];
+  return setRange(items, id, start, addDays(start, days - 1));
+}
+
+/** Trả ngày của các mục về giá trị đã ghi lại. */
+export function restoreDates(items: Items, previous: Record<string, Pick<Item, 'start' | 'end'>>): Items {
+  const next = { ...items };
+  for (const [id, { start, end }] of Object.entries(previous)) {
+    if (next[id]) next[id] = { ...next[id], start, end };
+  }
+  return next;
 }
 
 export function canMove(items: Items, id: string, newParentId: string): boolean {

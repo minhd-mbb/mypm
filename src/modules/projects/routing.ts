@@ -16,15 +16,26 @@ export function useProjectRoute() {
   const items = useData((s) => s.items);
   const segment = location.pathname.split('/')[2];
   const view: ViewKey = isViewKey(segment) ? segment : 'list';
-  const { scopeId, itemId } = parseQuery(location.search, items);
+  const { scopeId, itemId, newParentId } = parseQuery(location.search, items);
   const state = location.state as DetailState | null;
 
   return {
     view,
     scopeId,
     itemId,
+    newParentId,
     viewPath: (next: ViewKey) => `/projects/${next}${buildSearch({ scopeId, itemId: null })}`,
     setScope: (id: string | null) => navigate({ search: buildSearch({ scopeId: id, itemId: null }) }),
+    openCreate: (parentId: string | null) => {
+      if (parentId === null && state?.detailPushed) {
+        navigate(-1);
+        return;
+      }
+      navigate(
+        { search: buildSearch({ scopeId, itemId: null, newParentId: parentId ?? undefined }) },
+        { replace: parentId === null, state: parentId === null ? null : { detailPushed: true } },
+      );
+    },
     openDetail: (id: string | null) => {
       if (id === null && state?.detailPushed) {
         navigate(-1);

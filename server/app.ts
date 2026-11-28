@@ -9,8 +9,9 @@ import type { DbTarget } from './config';
 import type { Database } from './db/client';
 import { readItemsJson } from './read/items';
 import { applyChanges } from './write/apply';
+import { createItem } from './write/create';
 import { RuleError } from './write/policy';
-import { parseChangeSet } from './write/schema';
+import { parseChangeSet, parseNewItem } from './write/schema';
 
 /** Đủ cho một gói thay đổi bình thường; gói lớn hơn bị từ chối trước khi phân tích. */
 const MAX_BODY_BYTES = 2_000_000;
@@ -63,10 +64,18 @@ export function createApp({ target, withDb }: AppDeps) {
     return c.body(`{"items":${items}}`, 200, { 'content-type': 'application/json; charset=utf-8' });
   });
 
+  const limitBody = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: 'Gói quá lớn.' }, 413) });
+
+  app.post('/items', sameOriginJson, limitBody, async (c) => {
+    const input = parseNewItem(await c.req.json().catch(() => null));
+    if (!input) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
+    return c.json({ item: await withDb((db) => createItem(db, input)) }, 201);
+  });
+
   app.post(
     '/changes',
     sameOriginJson,
-    bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: 'Gói quá lớn.' }, 413) }),
+    limitBody,
     async (c) => {
       const changes = parseChangeSet(await c.req.json().catch(() => null));
       if (!changes) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);

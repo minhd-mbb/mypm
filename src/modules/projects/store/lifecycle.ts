@@ -9,11 +9,16 @@ export function registerUnsaved(check: () => boolean): () => void {
   return () => unsaved.delete(check);
 }
 
-export function guardPage(queue: Queue, refresh: () => void): void {
+/** `commitPending`: đưa vào hàng đợi những thao tác còn đang chờ hết hạn hoàn tác. */
+export function guardPage(queue: Queue, refresh: () => void, commitPending: () => void): void {
   if (typeof window === 'undefined') return;
-  const flush = () => void queue.flush({ keepalive: true });
+  const flush = () => {
+    commitPending();
+    void queue.flush({ keepalive: true });
+  };
 
   window.addEventListener('beforeunload', (event) => {
+    commitPending();
     const { state, count } = queue.status();
     const waiting = state === 'saving' || count > 0;
     if (!waiting && ![...unsaved].some((check) => check())) return;

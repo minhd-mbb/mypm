@@ -3,7 +3,7 @@
  * (nút Back); không lưu xuống trình duyệt.
  */
 import { create } from 'zustand';
-import type { Item } from '../domain/types';
+import type { Item, Status } from '../domain/types';
 import { useData } from './data';
 import { registerUnsaved } from './lifecycle';
 
@@ -72,6 +72,36 @@ export const useDrafts = create<DraftState>()((set, get) => {
 });
 
 export const clearDrafts = () => useDrafts.setState({ drafts: {} });
+
+/** Mục mới đang nhập, theo mục cha; giữ lại khi bảng bị đóng bằng nút Back. */
+export interface CreateDraft {
+  code: string;
+  name: string;
+  description: string;
+  start: string;
+  end: string;
+  status: Status;
+  urgent: boolean;
+}
+
+interface CreateDraftState {
+  drafts: Record<string, CreateDraft>;
+  edit: (parentId: string, draft: CreateDraft) => void;
+  discard: (parentId: string) => void;
+}
+
+export const useCreateDrafts = create<CreateDraftState>()((set) => ({
+  drafts: {},
+  edit: (parentId, draft) => set((s) => ({ drafts: { ...s.drafts, [parentId]: draft } })),
+  discard: (parentId) =>
+    set((s) => {
+      const drafts = { ...s.drafts };
+      delete drafts[parentId];
+      return { drafts };
+    }),
+}));
+
+registerUnsaved(() => Object.values(useCreateDrafts.getState().drafts).some((d) => d.name.trim() !== ''));
 
 registerUnsaved(() => {
   const { items } = useData.getState();
