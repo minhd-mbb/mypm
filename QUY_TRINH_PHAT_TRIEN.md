@@ -8,6 +8,21 @@ Mọi yêu cầu thay đổi MyPM (tính năng mới, sửa lỗi, đổi quy t�
 → 5. Code → 6. Unit test → 7. Test thông luồng → 8. Run local → 9. Đẩy GitHub
 ```
 
+## Kết hợp với Superpowers
+
+Khi thay đổi mã nguồn, 9 bước được thực hiện bằng skill Superpowers (quy tắc và ngoại lệ:
+[AGENTS.md](AGENTS.md), mục Superpowers).
+
+| Bước | Skill |
+|---|---|
+| 1, 2 | `brainstorming` (sửa lỗi: `systematic-debugging`) |
+| 3, 4 | Cập nhật traceability và contract, sau đó `writing-plans` |
+| 5, 6 | `executing-plans` + `test-driven-development`: **test trước, thấy fail, rồi viết code** |
+| 7, 8 | `verification-before-completion`, `requesting-code-review` |
+| 9 | `finishing-a-development-branch` |
+
+Yêu cầu được ghi "bỏ qua superpowers" vẫn phải đi đủ 9 bước.
+
 Quy tắc chung:
 
 - Chưa xong bước trước thì không làm bước sau. Nếu bước sau phát hiện sai ở bước trước, quay lại
@@ -45,7 +60,8 @@ Mục tiêu: chốt cách sửa và phạm vi trước khi đụng vào code.
 - Có giao diện: liệt kê component sẽ dùng trong bộ có sẵn. Thiếu component, hoặc cần tùy chọn mới
   làm đổi cách dùng, thì **thảo luận với chủ dự án trước** (`UI-DESIGN.md` mục 5).
 - Ghi rõ những gì **không** làm trong lần này.
-- Thay đổi lớn (nhiều module, đổi quy tắc nghiệp vụ, đổi schema) phải có spec trong `docs/specs/`.
+- Thiết kế được duyệt lưu tại `docs/superpowers/specs/` (bỏ qua Superpowers thì chỉ thay đổi lớn
+  mới bắt buộc có spec).
 
 Kết quả: tiêu chí nghiệm thu, phương án đã chọn, rủi ro. Chủ dự án xác nhận nếu phạm vi khác yêu cầu.
 
@@ -93,9 +109,13 @@ Kết quả: danh sách file đã sửa, ghi vào cột Code.
 
 ## Bước 6. Unit test
 
+Làm xen kẽ với bước 5 theo TDD, không để dồn sau khi code xong.
+
+- Quy tắc nghiệp vụ test bằng Vitest; hành vi component và màn hình test bằng React Testing Library.
 - Mỗi tiêu chí nghiệm thu về quy tắc nghiệp vụ có ít nhất một test. Sửa lỗi thì có test tái hiện lỗi
-  (fail trước khi sửa, pass sau khi sửa). Tiêu chí thuần giao diện kiểm ở bước 7.
-- Test đặt cạnh code: `*.test.ts`.
+  (fail trước khi sửa, pass sau khi sửa). Phần chỉ kiểm được bằng mắt
+  hoặc kéo thả thật thì kiểm ở bước 7.
+- Test đặt cạnh code: `*.test.ts`, `*.test.tsx`.
 - Chạy toàn bộ: `npm test`. Không tắt, skip hay nới test cũ cho qua; test cũ sai theo yêu cầu mới thì
   sửa và ghi lý do.
 

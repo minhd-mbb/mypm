@@ -58,6 +58,7 @@ Tài liệu liên quan: [AGENTS.md](../AGENTS.md), [UI-DESIGN.md](../UI-DESIGN.m
 | NFR-05 | Hiển thị số phiên bản (`Build yymmdd.hhmm`) ở đáy ứng dụng để theo dõi phiên bản |
 | NFR-06 | Ưu tiên dựng sẵn và tái sử dụng component, đối tượng; component mới phải được thảo luận trước |
 | NFR-07 | An toàn thông tin theo OWASP Top 10, áp dụng ngay từ lúc viết code |
+| NFR-08 | Phát triển theo Superpowers (TDD); test bằng Vitest và React Testing Library |
 
 ---
 
@@ -84,9 +85,16 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 `Space → Project → Epic → Task → Subtask`
 
 Mỗi mục có: tên, mô tả, ngày bắt đầu, ngày kết thúc (tính cả ngày cuối), trạng thái
-(Chưa làm, Đang làm, Hoàn thành).
+(hiện tại: Chưa làm, Đang làm, Hoàn thành; mục tiêu: xem
+[BRD_projects_status.md](BRD_projects_status.md)).
 
-### 3.2. Quy tắc nghiệp vụ — Đã làm
+### 3.2. Quy tắc nghiệp vụ
+
+> **Quy tắc trạng thái đã thay đổi ngày 2026-11-28** (6 trạng thái và cách tính mới), **chưa làm
+> trong mã**. Chi tiết: [BRD_projects_status.md](BRD_projects_status.md). Khi làm xong, quy tắc mới
+> thay BR-02, phần trạng thái của BR-04 và có thể ảnh hưởng BR-01, BR-03.
+
+Các quy tắc dưới đây mô tả mã hiện tại.
 
 | Mã | Quy tắc |
 |---|---|

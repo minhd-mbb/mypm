@@ -77,6 +77,23 @@ Mục tiêu: code chạy đúng, build thành công, không lỗi type, không m
 - Module chỉ import module khác qua `index.ts` của nó. `src/shared/` không import module.
 - Trạng thái điều hướng (view, phạm vi, mục đang mở) lấy từ URL, không lưu bản sao trong store.
 
+### 3.3. Kiểm thử
+
+| Đối tượng | Công cụ | File |
+|---|---|---|
+| Quy tắc nghiệp vụ, hàm thuần | Vitest | `*.test.ts` cạnh mã |
+| Component, màn hình | React Testing Library, `user-event`, `jest-dom` (môi trường jsdom) | `*.test.tsx` cạnh mã |
+
+- Viết test trước, chạy để thấy fail đúng lý do, rồi mới viết mã.
+- Test theo hành vi người dùng thấy: tìm phần tử bằng vai trò và tên (`getByRole`), không bằng class
+  CSS hay cấu trúc nội bộ.
+- Dùng `userEvent` cho thao tác; không gọi thẳng hàm xử lý.
+- Chỉ mock ranh giới bên ngoài (thời gian, mạng); không mock component đang được kiểm.
+- Test độc lập với nhau; không phụ thuộc ngày hiện tại hay thứ tự chạy.
+- jsdom không dựng bố cục: kéo thả, kích thước, cuộn phải kiểm trên trình duyệt thật. Khi cần tự
+  động hóa các phần này thì thảo luận thêm công cụ (ví dụ Playwright).
+- Cấu hình: `vitest.config.ts`, `src/test/setup.ts`.
+
 ## 4. API (từ giai đoạn 2)
 
 - Trình duyệt không kết nối thẳng database.

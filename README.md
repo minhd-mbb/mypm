@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:5173. Kiểm thử: `npm test`. Build: `npm run build`.
+Mở http://localhost:5173. Kiểm thử: `npm test` (Vitest, React Testing Library). Build: `npm run build`.
 Cập nhật số phiên bản: `npm run version:stamp`. Hướng dẫn phát triển: [AGENTS.md](AGENTS.md).
 
 ## Quy tắc ngày tháng
