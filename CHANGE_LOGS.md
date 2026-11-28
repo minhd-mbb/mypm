@@ -73,3 +73,4 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Thêm `docs/DATA_WRITE_POLICY.md`; cập nhật `AGENTS.md` (sang giai đoạn 2), BRD (mục 3.8), `README.md`, `UI-DESIGN.md`, `TRACEABILITY.md` (REQ-20261128-11).
 - Xóa dòng tên và giờ dán nhầm trong `CLOUD_FLARE.md` trước khi đưa lên repo công khai.
 - Commit `de037fb` trên nhánh `feat/status-and-urgent`; ghi mã commit vào `TRACEABILITY.md`.
+- Push chưa thành công (tài khoản không có quyền ghi): REQ-20261128-22 đến -28 ghi `Đã commit` cho tới khi push được.
