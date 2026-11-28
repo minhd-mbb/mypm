@@ -1,0 +1,157 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useMemo } from 'react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { resetStore, type FakeApi } from '../../../test/api';
+import { buildTree } from '../domain/tree';
+import { useData } from '../store/data';
+import { clearDrafts } from '../store/drafts';
+import { DetailPanel } from './DetailPanel';
+
+const TASK = 's1-p1-e1-t3';
+const LEAF = `${TASK}-u1`;
+let api: FakeApi;
+
+function Panel() {
+  const items = useData((s) => s.items);
+  const tree = useMemo(() => buildTree(items), [items]);
+  return <DetailPanel tree={tree} />;
+}
+const show = (id = LEAF) =>
+  render(
+    <MemoryRouter initialEntries={[`/projects/list?item=${id}`]}>
+      <Panel />
+    </MemoryRouter>,
+  );
+const nameBox = () => screen.getByRole('textbox', { name: 'Tên' });
+const descriptionBox = () => screen.getByRole('textbox', { name: 'Mô tả' });
+const save = () => screen.getByRole('button', { name: 'Save' });
+const stored = () => useData.getState().items[LEAF];
+const original = () => api.items[LEAF].name;
+const question = () => screen.queryByRole('dialog', { name: 'Lưu thay đổi?' });
+const typeName = async (text = ' mới') => userEvent.type(nameBox(), text);
+const unload = () => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+beforeEach(() => {
+  clearDrafts();
+  api = resetStore();
+});
+
+describe('Save tên và mô tả', () => {
+  it('gõ chữ chưa đổi dữ liệu; Save chỉ bật khi có thay đổi', async () => {
+    show();
+    expect(save()).toBeDisabled();
+    await typeName();
+    expect(stored().name).toBe(original());
+    expect(api.sent).toEqual([]);
+    expect(save()).toBeEnabled();
+    await userEvent.clear(nameBox());
+    await userEvent.type(nameBox(), original());
+    expect(save()).toBeDisabled();
+  });
+
+  it('bấm Save gửi ngay cả tên và mô tả', async () => {
+    show();
+    await typeName();
+    await userEvent.type(descriptionBox(), 'Ghi chú');
+    await userEvent.click(save());
+    await waitFor(() => expect(save()).toBeDisabled());
+    expect(api.sent).toEqual([
+      [{ op: 'patch', id: LEAF, fields: { name: `${original()} mới`, description: 'Ghi chú' } }],
+    ]);
+    expect(stored().description).toBe('Ghi chú');
+    expect(unload()).toBe(false);
+  });
+
+  it('lưu lỗi thì giữ chữ đã gõ, báo và cho Thử lại', async () => {
+    show();
+    const name = original();
+    api.failWrites = true;
+    await typeName();
+    await userEvent.click(save());
+    expect(await screen.findByText('Chưa lưu được')).toBeInTheDocument();
+    expect(nameBox()).toHaveValue(`${name} mới`);
+    expect(stored().name).toBe(name);
+    api.failWrites = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(screen.queryByText('Chưa lưu được')).not.toBeInTheDocument());
+    expect(stored().name).toBe(`${name} mới`);
+    expect(api.sent).toHaveLength(2);
+  });
+
+  it('đổi trạng thái vẫn tự lưu, không cần Save, không mất chữ đang gõ', async () => {
+    show();
+    await typeName();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Trạng thái' }), 'pending');
+    expect(stored().status).toBe('pending');
+    expect(nameBox()).toHaveValue(`${original()} mới`);
+  });
+
+  it('còn chữ chưa lưu thì đóng tab bị cảnh báo', async () => {
+    show();
+    await typeName();
+    expect(unload()).toBe(true);
+  });
+});
+
+describe('rời bảng khi chưa Save', () => {
+  const close = () => userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+  const answer = (name: string) => userEvent.click(within(question()!).getByRole('button', { name }));
+
+  it('không đổi gì thì đóng ngay', async () => {
+    show();
+    await close();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('hỏi Lưu, Bỏ hay Ở lại; Ở lại thì giữ bảng và chữ', async () => {
+    show();
+    await typeName();
+    await close();
+    expect(within(question()!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Ở lại', 'Bỏ', 'Lưu']);
+    await answer('Ở lại');
+    expect(question()).not.toBeInTheDocument();
+    expect(nameBox()).toHaveValue(`${original()} mới`);
+  });
+
+  it('Bỏ thì đóng và không lưu', async () => {
+    show();
+    await typeName();
+    await close();
+    await answer('Bỏ');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.sent).toEqual([]);
+    expect(unload()).toBe(false);
+  });
+
+  it('Lưu thì gửi rồi đóng', async () => {
+    show();
+    await typeName();
+    await close();
+    await answer('Lưu');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(stored().name).toContain('mới');
+  });
+
+  it('chuyển sang mục khác cũng hỏi', async () => {
+    show(TASK);
+    await typeName();
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(api.items[LEAF].name) }));
+    expect(question()).toBeInTheDocument();
+    await answer('Bỏ');
+    expect(nameBox()).toHaveValue(api.items[LEAF].name);
+  });
+
+  it('bảng bị đóng từ ngoài (nút Back) thì chữ đang gõ vẫn còn khi mở lại', async () => {
+    const view = show();
+    await typeName();
+    act(() => view.unmount());
+    show();
+    expect(nameBox()).toHaveValue(`${original()} mới`);
+  });
+});

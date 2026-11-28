@@ -1,0 +1,43 @@
+import type { Change, SaveResult } from '../../src/modules/projects/domain/changes';
+import type { Database } from '../db/client';
+import { RuleError, writeMove, writePatches, type Patch, type Transaction } from './policy';
+
+/** Lỗi của PostgreSQL do dữ liệu trái ràng buộc: vi phạm CHECK. */
+const CHECK_VIOLATION = '23514';
+
+const pgCode = (error: unknown): string | undefined => {
+  const { code, cause } = error as { code?: string; cause?: { code?: string } };
+  return cause?.code ?? code;
+};
+
+async function run(tx: Transaction, changes: Change[]): Promise<SaveResult> {
+  const result: SaveResult = { moved: [] };
+  // Các patch liền nhau gộp theo mục rồi ghi một lần; gặp move thì ghi phần đang gom trước.
+  const waiting = new Map<string, Patch>();
+  const writeWaiting = async () => {
+    if (waiting.size === 0) return;
+    await writePatches(tx, [...waiting.values()]);
+    waiting.clear();
+  };
+  for (const change of changes) {
+    if (change.op === 'patch') {
+      const previous = waiting.get(change.id)?.fields;
+      waiting.set(change.id, { id: change.id, fields: { ...previous, ...change.fields } });
+    } else {
+      await writeWaiting();
+      result.moved.push(await writeMove(tx, change.id, change.parentId));
+    }
+  }
+  await writeWaiting();
+  return result;
+}
+
+/** Ghi cả gói trong một transaction: một thay đổi sai thì không gì được ghi. */
+export async function applyChanges(db: Database, changes: Change[]): Promise<SaveResult> {
+  try {
+    return await db.transaction((tx) => run(tx, changes));
+  } catch (error) {
+    if (pgCode(error) === CHECK_VIOLATION) throw new RuleError('Dữ liệu trái ràng buộc.');
+    throw error;
+  }
+}

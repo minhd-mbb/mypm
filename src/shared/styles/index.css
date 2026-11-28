@@ -36,3 +36,53 @@ body {
     @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100;
   }
 }
+
+/* Màu trạng thái: đặt một lớp, dùng --st-bg, --st-text, --st-border ở mọi view. */
+@layer components {
+  .status-todo {
+    --st-bg: var(--color-status-todo-bg);
+    --st-text: var(--color-status-todo-text);
+    --st-border: var(--color-status-todo-border);
+  }
+  .status-in_progress {
+    --st-bg: var(--color-status-progress-bg);
+    --st-text: var(--color-status-progress-text);
+    --st-border: var(--color-status-progress-border);
+  }
+  .status-done {
+    --st-bg: var(--color-status-done-bg);
+    --st-text: var(--color-status-done-text);
+    --st-border: var(--color-status-done-border);
+  }
+  .status-cancelled {
+    --st-bg: var(--color-status-cancelled-bg);
+    --st-text: var(--color-status-cancelled-text);
+    --st-border: var(--color-status-cancelled-border);
+  }
+  .status-pending {
+    --st-bg: var(--color-status-pending-bg);
+    --st-text: var(--color-status-pending-text);
+    --st-border: var(--color-status-pending-border);
+  }
+  .flag-urgent {
+    --st-bg: var(--color-flag-urgent-bg);
+    --st-text: var(--color-flag-urgent-text);
+    --st-border: var(--color-flag-urgent-border);
+  }
+}
+
+/* Thanh Gantt và sự kiện lịch. Đặt ngoài @layer để thắng class tiện ích và style của thư viện. */
+.mark-event {
+  border: 1px solid var(--st-border);
+}
+.mark-closed {
+  opacity: 0.55;
+}
+.mark-cancelled {
+  border-style: dashed;
+}
+.mark-urgent {
+  box-shadow:
+    0 0 0 1px var(--color-bg-surface),
+    0 0 0 3px var(--color-flag-urgent-border);
+}

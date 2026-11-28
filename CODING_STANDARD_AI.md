@@ -96,6 +96,9 @@ Mục tiêu: code chạy đúng, build thành công, không lỗi type, không m
 
 ## 4. API (từ giai đoạn 2)
 
+Đọc [CLOUD_FLARE.md](CLOUD_FLARE.md) trước khi viết API; thứ tự ưu tiên khi khác nhau: `AGENTS.md`
+mục 4.
+
 - Trình duyệt không kết nối thẳng database.
 - Validate request (params, query, body) bằng schema trước khi xử lý; thư viện validate chốt khi
   bắt đầu giai đoạn 2.
@@ -315,3 +318,4 @@ db.select({ id: items.id }).from(items).where(eq(items.name, name));
 4. Kiểm tra security header theo mục 6.10.
 5. Đổi schema: chạy thử migration lên và xuống trên database không phải production.
 6. Chạy thử bằng công cụ local của Cloudflare (cấu hình khi bắt đầu giai đoạn 3).
+7. Đối chiếu giới hạn gói Free theo [CLOUD_FLARE.md](CLOUD_FLARE.md), gồm xem thời gian CPU.

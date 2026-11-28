@@ -14,7 +14,7 @@ import {
 } from '@xyflow/react';
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StatusDot, TypeBadge } from '../components/common';
+import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from '../components/common';
 import { formatShort } from '../../../shared/lib/dates';
 import { canMove, subtreeIds, type Tree } from '../domain/tree';
 import { TYPE_LABEL, parentTypeOf, type Computed } from '../domain/types';
@@ -43,9 +43,10 @@ type CardNode = Node<CardData, 'card'>;
 function Card({ data }: NodeProps<CardNode>) {
   const { item, open, onToggle, target } = data;
   const hidden = '!size-1 !min-h-0 !min-w-0 !border-0 !bg-transparent';
+  const tone = item ? rowTone(item) : { row: '', name: '' };
   return (
     <div
-      className={`relative flex flex-col justify-center gap-1 rounded-xl border bg-white px-3 shadow-sm dark:bg-slate-900 ${
+      className={`relative flex flex-col justify-center gap-1 rounded-xl border bg-white px-3 dark:bg-slate-900 ${tone.row || 'shadow-sm'} ${
         target ? 'border-indigo-500 ring-4 ring-indigo-500/30' : 'border-slate-300 dark:border-slate-700'
       }`}
       style={{ width: NODE_W, height: NODE_H }}
@@ -54,10 +55,11 @@ function Card({ data }: NodeProps<CardNode>) {
       {item ? (
         <>
           <div className="flex items-center gap-1.5">
-            <StatusDot status={item.status} />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium" title={item.name}>
+            <StatusIcon status={item.status} />
+            <span className={`min-w-0 flex-1 truncate text-sm font-medium ${tone.name}`} title={item.name}>
               {item.name}
             </span>
+            <UrgentFlag node={item} compact />
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
             <TypeBadge type={item.type} />

@@ -5,5 +5,12 @@ import { afterEach } from 'vitest';
 
 afterEach(() => {
   cleanup();
-  window.localStorage?.clear();
+  // Test chạy ở môi trường node (mã phía server) không có window.
+  if (typeof window !== 'undefined') window.localStorage?.clear();
 });
+
+// jsdom chưa có Pointer Capture; Radix Toast cần khi bấm vào thông báo (thao tác vuốt).
+if (typeof Element !== 'undefined') {
+  Element.prototype.hasPointerCapture ??= () => false;
+  Element.prototype.releasePointerCapture ??= () => {};
+}

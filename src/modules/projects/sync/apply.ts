@@ -1,0 +1,15 @@
+import type { Change } from '../domain/changes';
+import { moveItem } from '../domain/tree';
+import type { Items } from '../domain/types';
+
+/** Áp một gói đã lưu lên bản dữ liệu đã xác nhận, dùng khi không tải lại được từ API. */
+export function applyToItems(items: Items, changes: readonly Change[]): Items {
+  return changes.reduce((current, change) => {
+    if (change.op === 'move') return moveItem(current, change.id, change.parentId);
+    const item = current[change.id];
+    if (!item) return current;
+    const next = { ...item, ...change.fields };
+    if (!next.urgent) delete next.urgent;
+    return { ...current, [change.id]: next };
+  }, items);
+}
