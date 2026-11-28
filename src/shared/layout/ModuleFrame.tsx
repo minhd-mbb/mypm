@@ -1,0 +1,65 @@
+import { Menu, Moon, Sun } from 'lucide-react';
+import { useContext, useState, type ReactNode } from 'react';
+import { useTheme } from '../theme';
+import { Button } from '../ui/Button';
+import { Drawer } from '../ui/Drawer';
+import { ShellContext } from './ShellContext';
+
+export interface ModuleFrameProps {
+  /** Tên module, hiển thị đầu sidebar. */
+  title: string;
+  /** Nội dung sidebar; gọi `onNavigate` sau khi chọn để đóng menu trượt. */
+  sidebar?: (onNavigate: () => void) => ReactNode;
+  /** Phần bên trái header (đường dẫn, tiêu đề). */
+  heading: ReactNode;
+  /** Phần bên phải header, trước nút sáng tối. */
+  actions?: ReactNode;
+  /** Thanh điều hướng dưới trên điện thoại. */
+  bottomNav?: ReactNode;
+  children: ReactNode;
+}
+
+/** Khung chung của mọi module: sidebar, header, nội dung, thanh dưới. */
+export function ModuleFrame({ title, sidebar, heading, actions, bottomNav, children }: ModuleFrameProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { renderModuleMenu } = useContext(ShellContext);
+  const dark = useTheme((s) => s.dark);
+  const setDark = useTheme((s) => s.setDark);
+  const close = () => setMenuOpen(false);
+  const heading2 = <div className="flex h-14 shrink-0 items-center border-b border-line px-4 font-semibold">{title}</div>;
+
+  return (
+    <div className="flex min-w-0 flex-1">
+      {sidebar && (
+        <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
+          {heading2}
+          <div className="min-h-0 flex-1 overflow-y-auto">{sidebar(close)}</div>
+        </aside>
+      )}
+      <Drawer open={menuOpen} onClose={close} side="left" title="Menu">
+        {renderModuleMenu(close)}
+        {sidebar && (
+          <>
+            <div className="border-t border-line px-4 pt-3 text-xs font-medium text-secondary">{title}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto">{sidebar(close)}</div>
+          </>
+        )}
+      </Drawer>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
+          <Button variant="icon" size="sm" className="lg:hidden" aria-label="Mở menu" onClick={() => setMenuOpen(true)}>
+            <Menu className="size-5" />
+          </Button>
+          <div className="flex min-w-0 flex-1 items-center">{heading}</div>
+          {actions}
+          <Button variant="icon" size="sm" aria-label={dark ? 'Chế độ sáng' : 'Chế độ tối'} onClick={() => setDark(!dark)}>
+            {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+          </Button>
+        </header>
+        <main className="min-h-0 flex-1">{children}</main>
+        {bottomNav}
+      </div>
+    </div>
+  );
+}

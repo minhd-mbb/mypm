@@ -1,0 +1,128 @@
+# AGENTS — MyPM
+
+Hướng dẫn cho mọi người và mọi AI agent làm việc trên repo này.
+
+MyPM là super app phục vụ nhu cầu cá nhân của chủ dự án. Chức năng đầu tiên là quản lý dự án
+(Space → Project → Epic → Task → Subtask).
+
+## 1. Đọc gì trước khi làm
+
+| File | Nội dung | Khi nào đọc |
+|---|---|---|
+| [QUY_TRINH_PHAT_TRIEN.md](QUY_TRINH_PHAT_TRIEN.md) | **Thứ tự** làm việc, 9 bước bắt buộc | Mọi thay đổi |
+| [CODING_STANDARD_AI.md](CODING_STANDARD_AI.md) | Quy tắc lập trình và an toàn thông tin | Trước khi viết code |
+| [UI-DESIGN.md](UI-DESIGN.md) | Quy tắc giao diện, nguồn tham chiếu duy nhất về thiết kế | Trước khi sửa giao diện |
+| [brd/BRD_myPM.md](brd/BRD_myPM.md) | Yêu cầu nghiệp vụ | Trước khi làm hoặc đổi chức năng |
+| [TRACEABILITY.md](TRACEABILITY.md) | Yêu cầu nào đã làm, nằm ở đâu | Bước 3 của quy trình |
+| [CHANGE_LOGS.md](CHANGE_LOGS.md) | Thay đổi theo ngày | Để nắm tình hình gần nhất |
+
+`AGENTS.md` quy định cách làm từng phần; `QUY_TRINH_PHAT_TRIEN.md` quy định thứ tự.
+
+## 2. Tư duy thiết kế: dựng sẵn và tái sử dụng
+
+Khi thích hợp, dựng sẵn một đối tượng dùng lại được (component, quy tắc nghiệp vụ, kiểu dữ liệu,
+hàm tiện ích, token, mẫu dữ liệu) thay vì viết riêng cho từng màn hình.
+
+- Tìm cái đã có trước; mở rộng bằng tham số trước khi tạo cái mới.
+- Component giao diện: theo [UI-DESIGN.md](UI-DESIGN.md) mục 5. **Cần component chưa có trong bộ
+  thì phải thảo luận với chủ dự án trước khi dựng**, gồm lý do và các tùy chọn chuẩn bị sẵn cho
+  tình huống sau này.
+- "Thích hợp" nghĩa là đã dùng từ hai nơi, hoặc đã thấy rõ sẽ dùng lại trong BRD. Chưa thấy rõ thì
+  giữ đơn giản; không dựng tùy chọn chỉ để phòng xa.
+
+## 3. Giai đoạn hiện tại
+
+Hoàn thiện **giao diện và trải nghiệm** trên web tĩnh chạy local với dữ liệu giả lập.
+
+Không tự thêm database, API, cấu hình deploy hoặc xác thực khi chưa được yêu cầu.
+
+| Giai đoạn | Nội dung |
+|---|---|
+| 1 (hiện tại) | Web tĩnh, dữ liệu giả lập lưu trong localStorage |
+| 2 | PostgreSQL local và API |
+| 3 | Production: Supabase và Cloudflare |
+| Sau đó | Ứng dụng Android |
+
+## 4. Ràng buộc nền tảng
+
+- **Supabase** chỉ dùng để lưu trữ và truy vấn Postgres. Không dùng Auth, RLS để phân quyền,
+  Realtime, Storage. Vì không viết policy RLS, phải khóa Data API của Supabase.
+- **Cloudflare** chỉ dùng để host (gói Free). Không dùng Access hay dịch vụ backend khác của
+  Cloudflare, kể cả Hyperdrive, nếu chủ dự án chưa đồng ý.
+- **Module hoặc tính năng mới** phải thảo luận trước: Cloudflare gói Free hỗ trợ đến mức nào,
+  giới hạn gì, phương án thay thế.
+- **Thư viện mới** phải nêu lý do và được đồng ý trước khi thêm.
+
+## 5. Công nghệ và cấu trúc
+
+React, TypeScript (strict), Vite, React Router, Tailwind CSS, Radix UI, Lucide, Zustand,
+FullCalendar, React Flow, Vitest. Gantt và bảng danh sách tự viết. Dự kiến từ giai đoạn 2: Hono,
+Drizzle.
+
+| Thư mục | Nội dung |
+|---|---|
+| `src/app/` | Khởi động, router, danh sách module |
+| `src/shared/` | Dùng chung: `ui/` component, `layout/` khung, `lib/` tiện ích, `styles/` token |
+| `src/modules/<id>/` | Một module: `index.ts` (cửa công khai), `domain/`, `store/`, `components/`, `views/` |
+| `brd/` | BRD |
+| `scripts/` | Script hỗ trợ |
+
+Lệnh: `npm run dev` (http://localhost:5173), `npm test`, `npm run build`, `npm run preview`,
+`npm run version:stamp`.
+
+Quy tắc kiến trúc:
+
+- URL dạng `/<module>/<chức năng>`.
+- Quy tắc nghiệp vụ đặt trong `domain/` của module, không viết trong component.
+- Giao diện không đọc ghi localStorage hay gọi API trực tiếp; đi qua `store/`.
+- Module chỉ dùng module khác qua `index.ts`; `shared/` không phụ thuộc module.
+- An toàn thông tin: theo `CODING_STANDARD_AI.md` mục 6.
+
+## 6. Change log
+
+Sau mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc tài liệu, thêm mục vào
+[CHANGE_LOGS.md](CHANGE_LOGS.md). Yêu cầu chỉ đọc, không đổi gì thì không cần.
+
+- Tìm tiêu đề ngày hôm nay (`## yyyy-mm-dd`, ngày thực tế). Chưa có thì tạo ở **đầu** file,
+  ngay dưới phần giới thiệu.
+- Thêm gạch đầu dòng mới dưới ngày đó. Không viết lại, gộp hay xóa dòng đã có.
+- Mỗi dòng ngắn gọn: đổi gì và vì sao nếu không hiển nhiên; ghi đường dẫn file khi hữu ích,
+  ghi mã `REQ-...` nếu có.
+- Viết bằng tiếng Việt.
+- Khi file quá dài để đọc nhanh (khoảng 300 dòng), chuyển các tháng cũ sang
+  `docs/changelog/CHANGE_LOGS_yyyy-mm.md`.
+
+## 7. Traceability
+
+Mỗi yêu cầu chức năng có một dòng trong [TRACEABILITY.md](TRACEABILITY.md), mã `REQ-yyyymmdd-nn`.
+Cập nhật trạng thái tại chỗ. Ô không áp dụng ghi `N/A – lý do`, không bỏ trống.
+Sửa chính tả hoặc chỉnh câu chữ tài liệu không cần dòng riêng, chỉ ghi change log.
+
+## 8. Repo công khai
+
+Repo trên GitHub ở chế độ công khai. Không đưa vào repo:
+
+- Secret (`.env*`, API key, token, chuỗi kết nối).
+- Dữ liệu thật: file dump, file xuất dữ liệu, thông tin cá nhân. Chỉ dùng dữ liệu giả lập.
+- Nội dung thuộc tổ chức khác: địa chỉ nội bộ, tài liệu, thương hiệu, font không có giấy phép.
+
+## 9. Version stamp
+
+Số phiên bản hiển thị ở đáy ứng dụng (`src/shared/ui/VersionFooter.tsx`), đọc từ `version.json`
+ở gốc repo: `{ "build": "yymmdd.hhmm" }` (ngày giờ thực tế, 24 giờ; ví dụ `260817.1748`).
+
+- Sau mỗi yêu cầu **làm thay đổi ứng dụng** (mã, giao diện, cấu hình build, schema), chạy
+  `npm run version:stamp` và đưa `version.json` vào cùng thay đổi.
+- Yêu cầu chỉ sửa tài liệu thì không đổi stamp.
+- Không sửa tay; giữ tên trường `build`.
+- Áp dụng cho mọi người và mọi agent.
+
+## 10. Git
+
+- Chỉ commit hoặc push khi chủ dự án yêu cầu.
+- Commit theo dạng `type(scope): mô tả`, nhắc mã `REQ-...` nếu có.
+- Trước khi commit, xem lại diff theo mục 8.
+
+## 11. Thiết kế
+
+Theo [UI-DESIGN.md](UI-DESIGN.md).

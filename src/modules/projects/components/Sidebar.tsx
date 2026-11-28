@@ -1,0 +1,51 @@
+import { Layers } from 'lucide-react';
+import { useState } from 'react';
+import type { Tree } from '../domain/tree';
+import { Toggle } from '../../../shared/ui/Toggle';
+import { useProjectRoute } from '../routing';
+
+const ICON: Record<string, string> = { space: 'bg-violet-500', project: 'bg-sky-500', epic: 'bg-fuchsia-500' };
+
+export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => void }) {
+  const { scopeId, setScope } = useProjectRoute();
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+
+  const pick = (id: string | null) => {
+    setScope(id);
+    onNavigate();
+  };
+  const itemClass = (active: boolean) =>
+    `flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm ${
+      active
+        ? 'bg-indigo-100 font-medium text-indigo-900 dark:bg-indigo-500/25 dark:text-indigo-100'
+        : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+    }`;
+
+  // Thanh bên chỉ hiện đến cấp Epic.
+  const renderNode = (id: string, depth: number) => {
+    const node = tree.byId[id];
+    const expandable = node.type !== 'epic' && node.childIds.length > 0;
+    const isOpen = expandable && (open[id] ?? true);
+    return (
+      <li key={id}>
+        <div className="flex items-center" style={{ paddingLeft: depth * 14 }}>
+          <Toggle open={isOpen} hidden={!expandable} onClick={() => setOpen({ ...open, [id]: !isOpen })} />
+          <button type="button" className={itemClass(scopeId === id)} onClick={() => pick(id)}>
+            <span className={`size-2 shrink-0 rounded-sm ${ICON[node.type]}`} />
+            <span className="truncate">{node.name}</span>
+          </button>
+        </div>
+        {isOpen && <ul>{node.childIds.map((c) => renderNode(c, depth + 1))}</ul>}
+      </li>
+    );
+  };
+
+  return (
+    <nav aria-label="Phạm vi dự án" className="p-2">
+      <button type="button" className={itemClass(scopeId === null)} onClick={() => pick(null)}>
+        <Layers className="size-4" /> Tất cả
+      </button>
+      <ul className="mt-1">{tree.rootIds.map((id) => renderNode(id, 0))}</ul>
+    </nav>
+  );
+}
