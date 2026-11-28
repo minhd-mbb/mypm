@@ -44,7 +44,7 @@ tại chỗ. Ô không áp dụng ghi `N/A – lý do`. Quy tắc: [QUY_TRINH_PH
 | REQ-20261128-18 | Bảo vệ đầu vào: URL, dữ liệu đã lưu, CSP | 2.1 (NFR-07) | `modules/projects/url.ts`, `domain/validate.ts` | `url.ts`, `domain/validate.ts`, `vite.config.ts`, `index.html` | UT: `url.test.ts`, `validate.test.ts` | Thủ công: URL xấu, dữ liệu hỏng, CSP trên bản build | `23d6b25` | Đã push |
 | REQ-20261128-19 | Hướng dẫn an toàn thông tin trong coding standard | 2.1 (NFR-07) | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | `23d6b25` | Đã push |
 | REQ-20261128-20 | Component nền dùng chung (đợt 1) | 2.1 (NFR-06) | Props trong `shared/ui/` | `shared/ui/Button.tsx`, `Dialog.tsx`, `Drawer.tsx`, `EmptyState.tsx`, `shared/styles/tokens.css` | N/A – giao diện | Thủ công: drawer chi tiết, menu trượt, hộp xác nhận | `23d6b25` | Đang làm |
-| REQ-20261128-21 | Superpowers và React Testing Library | 2.1 (NFR-08) | N/A – công cụ phát triển | `vitest.config.ts`, `src/test/setup.ts` | UT: `shared/ui/Dialog.test.tsx` | N/A – không đổi ứng dụng | Chưa commit | Đang làm |
+| REQ-20261128-21 | Superpowers và React Testing Library | 2.1 (NFR-08) | N/A – công cụ phát triển | `vitest.config.ts`, `src/test/setup.ts` | UT: `shared/ui/Dialog.test.tsx` | N/A – không đổi ứng dụng | `01cebc0` | Đang làm |
 | REQ-20261128-22 | Trạng thái mới, đổi tên và màu | BRD_projects_status | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Đã phân tích |
 | REQ-20261128-23 | Quy tắc tính trạng thái cha, con | BRD_projects_status | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Đã phân tích |
 

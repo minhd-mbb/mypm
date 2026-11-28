@@ -23,6 +23,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Commit `23d6b25` trên nhánh `feat/module-router-and-docs`; ghi mã commit vào `TRACEABILITY.md`.
 - Cập nhật `brd/BRD_projects_status.md`: Urgent tách thành cờ ưu tiên, In Progress màu pastel blue, con lẫn To Do và Pending cho cha In Progress (REQ-20261128-22, -23).
 - Chốt Q3, Q6, Q7, Q9, Q10, Q11 thành quy tắc ST-09 đến ST-13 trong `brd/BRD_projects_status.md`; REQ-20261128-22, -23 chuyển `Đã phân tích`.
+- Commit `01cebc0` trên nhánh `chore/superpowers-testing-status-brd`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-27
 
