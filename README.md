@@ -14,6 +14,7 @@ npm run dev
 ```
 
 Mở http://localhost:5173. Kiểm thử: `npm test`. Build: `npm run build`.
+Cập nhật số phiên bản: `npm run version:stamp`. Hướng dẫn phát triển: [AGENTS.md](AGENTS.md).
 
 ## Quy tắc ngày tháng
 
@@ -33,10 +34,10 @@ Trên màn hình cảm ứng, Gantt chỉ để xem và chạm để mở chi ti
 
 ## Cấu trúc
 
-- `src/domain/` — kiểu dữ liệu, tính toán cây và ngày, dữ liệu seed (thuần TypeScript, có test)
-- `src/store/data.ts` — lớp dữ liệu duy nhất mà giao diện dùng; giai đoạn sau thay bằng API
-- `src/views/` — bốn view
-- `src/components/` — thanh bên, bảng chi tiết, thành phần chung
+- `src/app/` — router và danh sách module
+- `src/shared/` — component, khung bố cục, token màu, tiện ích dùng chung
+- `src/modules/projects/` — quản lý dự án (`/projects/<view>`)
+- `src/modules/settings/` — cài đặt (`/settings/<mục>`)
 
 ## Chưa làm
 

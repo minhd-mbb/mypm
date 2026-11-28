@@ -1,0 +1,286 @@
+# UI Design — MyPM
+
+**Nguồn tham chiếu duy nhất về thiết kế của ứng dụng.** File này nêu quy tắc cần đạt; phần mã nguồn
+chưa đạt được theo dõi trong [TRACEABILITY.md](TRACEABILITY.md).
+
+Mục tiêu: hiện đại, gọn, đọc tốt khi dữ liệu dày, dùng tốt trên máy tính và điện thoại, sáng và tối.
+
+---
+
+## 1. Token
+
+### 1.1. Kiến trúc — một chiều
+
+```text
+Giá trị màu (hex)  →  token ngữ nghĩa (CSS variable, :root và :root.dark)  →  Tailwind @theme  →  JSX
+                      src/shared/styles/tokens.css                          bg-surface, text-ink…
+```
+
+- Giá trị hex **chỉ** xuất hiện ở nơi khai báo token (một file CSS).
+- JSX và CSS chỉ dùng token ngữ nghĩa. Không hex gõ tay, không class bảng màu thô (`text-slate-500`).
+- Đúng nhóm thuộc tính: chữ dùng `--color-text-*`, nền `--color-bg-*`, viền `--color-border-*`.
+- Mỗi token có đủ giá trị sáng và tối.
+- Thêm token mới thì cập nhật bảng ở file này trong cùng thay đổi.
+- Thư viện bên ngoài (FullCalendar, React Flow) được chỉnh bằng cách trỏ biến của chúng về token.
+
+### 1.2. Nền và viền
+
+| Token | Sáng | Tối | Dùng cho |
+|---|---|---|---|
+| `--color-bg-page` | `#F8FAFC` | `#020617` | Nền trang, thanh công cụ |
+| `--color-bg-surface` | `#FFFFFF` | `#0F172A` | Card, bảng, sidebar, header |
+| `--color-bg-hover` | `#F1F5F9` | `#1E293B` | Hover hàng, mục menu |
+| `--color-bg-selected` | `#E0E7FF` | `#312E81` | Mục đang chọn |
+| `--color-bg-overlay` | `rgba(2,6,23,.4)` | `rgba(2,6,23,.6)` | Nền mờ sau drawer, modal |
+| `--color-border-default` | `#E2E8F0` | `#1E293B` | Viền card, đường chia |
+| `--color-border-strong` | `#CBD5E1` | `#334155` | Viền input, nút |
+| `--color-border-focus` | `#4F46E5` | `#818CF8` | Vòng focus |
+
+### 1.3. Chữ và hành động
+
+| Token | Sáng | Tối |
+|---|---|---|
+| `--color-text-primary` | `#0F172A` | `#F1F5F9` |
+| `--color-text-body` | `#334155` | `#CBD5E1` |
+| `--color-text-secondary` | `#475569` | `#94A3B8` |
+| `--color-text-muted` | `#5B6B82` | `#94A3B8` |
+| `--color-text-link` | `#4338CA` | `#A5B4FC` |
+| `--color-text-selected` | `#312E81` | `#E0E7FF` |
+| `--color-text-inverse` | `#FFFFFF` | `#FFFFFF` |
+| `--color-bg-primary` | `#4F46E5` | `#4F46E5` |
+| `--color-bg-primary-hover` | `#4338CA` | `#4338CA` |
+| `--color-bg-danger` | `#B91C1C` | `#B91C1C` |
+
+### 1.4. Trạng thái
+
+Nền và chữ dùng cho pill; "đặc" dùng cho thanh Gantt, lịch và chấm (chữ trắng).
+
+| Trạng thái | Nền sáng / chữ | Nền tối / chữ | Đặc |
+|---|---|---|---|
+| Chưa làm (`status-todo`) | `#F1F5F9` / `#334155` | `#334155` / `#E2E8F0` | `#475569` |
+| Đang làm (`status-progress`) | `#DBEAFE` / `#1E40AF` | `#1E3A8A` / `#BFDBFE` | `#1D4ED8` |
+| Hoàn thành (`status-done`) | `#DCFCE7` / `#166534` | `#14532D` / `#BBF7D0` | `#15803D` |
+| Cảnh báo (`status-warning`) | `#FEF3C7` / `#92400E` | `#78350F` / `#FDE68A` | — |
+| Lỗi (`status-error`) | `#FEE2E2` / `#991B1B` | `#7F1D1D` / `#FECACA` | — |
+
+Tên token: `--color-<tên>-bg`, `--color-<tên>-text`, `--color-<tên>-solid`.
+
+### 1.5. Cấp phân cấp
+
+| Cấp (`level-*`) | Nền sáng / chữ | Nền tối / chữ |
+|---|---|---|
+| Space | `#EDE9FE` / `#5B21B6` | `#4C1D95` / `#DDD6FE` |
+| Project | `#E0F2FE` / `#075985` | `#0C4A6E` / `#BAE6FD` |
+| Epic | `#FAE8FF` / `#86198F` | `#701A75` / `#F5D0FE` |
+| Task | `#FEF3C7` / `#92400E` | `#78350F` / `#FDE68A` |
+| Subtask | `#E2E8F0` / `#334155` | `#334155` / `#E2E8F0` |
+
+Các cặp chữ/nền nêu trên được chọn để đạt WCAG AA (4,5:1). Đổi màu thì đo lại.
+
+## 2. Chữ
+
+Font: font hệ thống (`system-ui`, hiển thị tốt tiếng Việt, không phải tải). Muốn dùng font riêng
+phải có giấy phép mở, đủ dấu tiếng Việt và được đồng ý.
+
+| Kiểu | Cỡ / cao dòng | Độ đậm | Dùng cho |
+|---|---|---|---|
+| Tiêu đề trang | 20 / 28 | 700 | Tên màn hình |
+| Tiêu đề mục | 16 / 24 | 600 | Card, panel |
+| Nội dung | 14 / 20 | 400 | Mặc định |
+| Nội dung nhấn | 14 / 20 | 500–600 | Mục cha, nút |
+| Chú thích | 12 / 16 | 500 | Nhãn, meta |
+| Nhỏ nhất | 11 / 16 | 600 | Chỉ: badge, pill, header bảng, chữ trên thanh lịch và Gantt, nhãn thanh điều hướng dưới, dòng phiên bản |
+
+- Sàn cho chữ thường là **12px**; **không có gì dưới 11px**.
+- Ô nhập liệu trên điện thoại dùng 16px để trình duyệt không tự phóng to.
+- Cột số và ngày dùng `tabular-nums`.
+- Ngày hiển thị `dd/MM/yyyy` (rút gọn `dd/MM`).
+- Nhãn viết hoa chữ cái đầu câu (sentence case); không viết hoa toàn bộ, trừ badge cấp.
+
+## 3. Khoảng cách, hình khối, bề mặt
+
+- Bội số 4px.
+
+| Thành phần | Bo góc |
+|---|---|
+| Card, panel | 12px |
+| Input, nút, mục điều hướng, thanh Gantt | 8px |
+| Mục menu | 6px |
+| Badge, pill trạng thái, thanh lịch | 4px |
+| Avatar, tag | tròn |
+
+- Card dùng viền 1px, **không đổ bóng**. Bóng chỉ cho popover, dropdown, drawer, modal.
+- Chuyển động 150–200ms; tôn trọng `prefers-reduced-motion`.
+
+## 4. Icon
+
+Chỉ dùng **Lucide** (`lucide-react`).
+
+- Nét mặc định; mục đang chọn phân biệt bằng nền và chữ, không đổi bộ icon.
+- Cỡ 16px (trong dòng chữ, nút nhỏ) và 20px (nút icon, điều hướng).
+- Nút chỉ có icon phải có `aria-label` và tooltip.
+
+| Ý nghĩa | Icon |
+|---|---|
+| Module Dự án / Cài đặt | `FolderKanban` / `Settings` |
+| Danh sách / Lịch / Gantt / Mindmap | `ListTree` / `CalendarDays` / `ChartGantt` / `Network` |
+| Chưa làm / Đang làm / Hoàn thành | `Circle` / `CircleDashed` / `CircleCheck` |
+| Mở, đóng nhánh | `ChevronRight` |
+| Menu, đóng | `Menu`, `X` |
+| Sáng, tối | `Sun`, `Moon` |
+| Đặt lại | `RotateCcw` |
+| Đang tải, lỗi, rỗng | `LoaderCircle`, `CircleAlert`, `Inbox` |
+
+## 5. Thành phần
+
+### 5.0. Bộ component dùng chung
+
+Ưu tiên **dựng sẵn và tái sử dụng**. Một component phục vụ nhiều nhu cầu qua tham số (ví dụ hộp
+thoại có 1, 2 hoặc 3 nút theo tham số truyền vào). Màn hình không tự dựng lại bản thô.
+
+**Khi cần giao diện:**
+
+1. Dùng component trong danh mục.
+2. Thiếu tùy chọn: đề xuất thêm tham số cho component đó.
+3. Chưa có component phù hợp: **dừng, thảo luận với chủ dự án trước khi dựng**.
+
+**Nội dung đề xuất khi thảo luận:** nhu cầu và nơi dùng đầu tiên; vì sao component hiện có không đáp
+ứng; tên và danh sách tham số, giá trị mặc định; các tùy chọn chuẩn bị cho tình huống sau (làm ngay
+hay để sau); trạng thái (đang tải, rỗng, lỗi, vô hiệu), điện thoại, bàn phím; thư viện cần thêm nếu có.
+
+Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đây trong cùng thay đổi.
+
+**Thư viện nền:** hộp thoại, drawer, menu, tooltip và thành phần cần xử lý focus dựng trên
+**Radix UI** (không kèm giao diện). Chỉ tự viết khi thư viện chuẩn chưa hỗ trợ.
+
+**Đã có** (`src/shared/ui/`):
+
+| Component | Tùy chọn |
+|---|---|
+| `Button` | `variant` 5 loại, `size` sm/md/lg, `iconStart`, `iconEnd`, `loading` |
+| `Dialog` | `actions` 1–3 nút, `size`, `dismissible`, nội dung tùy ý |
+| `Drawer` | `side` trái/phải, `footer` |
+| `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
+| `DateInput` | Chỉ lưu giá trị hợp lệ |
+| `Toggle` | Mở, đóng nhánh |
+| `VersionFooter` | Dòng phiên bản ở đáy ứng dụng |
+
+Khung bố cục (`src/shared/layout/`): `ModuleFrame`, `NotFoundPage`.
+
+Riêng module Dự án: `TypeBadge`, `StatusDot`, `StatusSelect`, `StatusLegend`, `OpenToButtons`.
+
+**Đã được đồng ý, chưa dựng:** `Field`, `SegmentedControl`, `StatusPill`/`Badge`/`Tag`, `Tooltip`,
+`Toast`, `Toolbar`, `ProgressBar`. **Để sau:** `DataTable`, menu thả xuống.
+
+### 5.1. Nút
+
+| Loại | Dùng cho |
+|---|---|
+| `primary` | Hành động chính, **tối đa một** trên mỗi toolbar hoặc footer |
+| `outline` | Mặc định cho nút thường |
+| `ghost` | Hành động phụ, trong danh sách |
+| `danger` | Phá hủy; tách riêng, trong menu đặt cuối sau đường chia |
+| `icon` | Nút vuông chỉ có icon |
+
+- Cao 32px (toolbar), 40px (mặc định). Trên cảm ứng vùng chạm tối thiểu 44×44px.
+- Không ghi loại thì là `outline`, không phải `primary`.
+- Nút phụ bên trái, nút chính bên phải.
+- Dùng `min-height`, không `height` cứng, để nhãn không bị cắt.
+- Focus: viền `--color-border-focus` và quầng 3px.
+
+### 5.2. Trạng thái, badge, tag
+
+- Trạng thái **không bao giờ chỉ truyền đạt bằng màu**.
+- Ở danh sách, card, chi tiết: **pill gồm icon hoặc chấm + nhãn chữ**.
+- Ở chỗ hẹp (thanh Gantt, lịch, nút mindmap, danh sách trên điện thoại): icon trạng thái theo mục 4,
+  kèm chú giải trên view và nhãn cho trình đọc màn hình.
+- **Badge** là phân loại cấp hoặc trạng thái của bản ghi: bo 4px. **Tag** là nhãn lọc: bo tròn, có viền.
+
+### 5.3. Bảng
+
+- Header dính trên, 11px/600, màu chữ phụ, sentence case.
+- Hàng ngăn bằng đường 1px; hover đổi nền.
+- Cột định danh dính trái khi bảng cuộn ngang.
+- Cột số căn phải.
+
+### 5.4. Drawer và modal
+
+- Chi tiết mục mở bằng drawer bên phải; điện thoại chiếm toàn màn hình.
+- Đóng được bằng nút, phím Esc và bấm nền mờ. Giữ focus trong drawer, trả focus khi đóng.
+- Xác nhận hành động phá hủy bằng modal của ứng dụng, không dùng `window.confirm`.
+
+### 5.5. Trạng thái màn hình
+
+Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), lỗi (kèm cách thử lại).
+
+## 6. Chống tràn chữ
+
+| Tình huống | Cách làm |
+|---|---|
+| Chữ dài trong ô, thanh, nút | `max-width` hoặc `min-width: 0` + ellipsis + tooltip |
+| Bộ lọc, ô chọn | Co được, có `max-width` |
+| Lưới nhiều ô | `repeat(auto-fit, minmax(…, 1fr))`, xuống hàng thay vì nén |
+| Chữ trong SVG | Cắt ở tầng dữ liệu |
+
+- `nowrap` một mình không cắt gì; luôn đi kèm giới hạn chiều rộng.
+- Tooltip là thành phần của ứng dụng (`position: fixed`, lật khi hết chỗ, chỉ hiện khi chữ thật sự bị
+  cắt). Không dùng thuộc tính `title`.
+- Trên cảm ứng không có hover: thông tin bị cắt phải xem được ở màn hình chi tiết.
+
+## 7. Bố cục, điều hướng, responsive
+
+```text
+┌──────┬────────────┬──────────────────────────────┐
+│ Cột  │ Sidebar    │ Header                       │
+│module│ của module ├──────────────────────────────┤
+│      │            │ Nội dung                     │
+├──────┴────────────┴──────────────────────────────┤
+│ Dòng phiên bản                                   │
+└──────────────────────────────────────────────────┘
+```
+
+- URL: `/<module>/<chức năng>`; tải lại trang hoặc chia sẻ liên kết mở đúng màn hình.
+- Mọi màn hình dùng `ModuleFrame`.
+- Màn hình hẹp: cột module và sidebar gộp vào menu trượt; thanh dưới dành cho chức năng của module.
+
+
+| Khổ | Bố cục |
+|---|---|
+| Dưới 640px | Điều hướng view ở thanh dưới; sidebar là drawer; bảng rút gọn cột |
+| 640–767px | Chuyển view ở header, chỉ icon |
+| 768–1023px | Chuyển view có nhãn; bảng đủ cột, cuộn ngang trong khung; sidebar là drawer |
+| Từ 1024px | Sidebar cố định |
+
+- Trang không cuộn ngang; chỉ khung bảng, Gantt, lịch, mindmap được cuộn bên trong.
+- Chừa vùng an toàn (`env(safe-area-inset-*)`) cho thanh dưới.
+- Không có chức năng nào chỉ dùng được bằng hover.
+- Chức năng mới phải kiểm ở 375px và 1366px.
+
+## 8. Kéo thả và các view
+
+Quy tắc chung:
+
+- Con trỏ cho biết kéo được; trong lúc kéo xem trước kết quả; Esc hủy.
+- Thả vào chỗ không hợp lệ thì trả về vị trí cũ.
+- Phân biệt bấm (mở chi tiết) và kéo.
+- Trên cảm ứng, ưu tiên cuộn mượt; thao tác kéo không được cản cuộn trang.
+- Mọi thay đổi làm được bằng kéo phải làm được bằng form trong chi tiết (bàn phím).
+
+| View | Quy tắc riêng |
+|---|---|
+| Danh sách | Thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc |
+| Lịch tháng | Lọc theo cấp; quá nhiều thì gộp "+ thêm" |
+| Gantt | Mục cha là thanh mảnh có phần tiến độ; vạch hôm nay; cảm ứng chỉ xem |
+| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút |
+
+## 9. Tiếp cận
+
+- Tương phản chữ đạt AA cả hai chế độ.
+- Dùng được bằng bàn phím, focus nhìn thấy rõ.
+- Dùng thẻ đúng nghĩa (`button`, `table`, `nav`); thêm `aria-*` khi cần.
+
+## 10. Sáng và tối
+
+- Lần đầu theo cài đặt hệ điều hành; sau đó nhớ lựa chọn của người dùng.
+- Đặt `.dark` và `data-color-scheme` trên thẻ `html`.
+- Mọi thay đổi giao diện kiểm cả hai chế độ.

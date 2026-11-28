@@ -1,0 +1,132 @@
+import { CalendarDays, ChartGantt, ListTree, Network, type LucideIcon } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo } from 'react';
+import { Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router';
+import { ModuleFrame } from '../../shared/layout/ModuleFrame';
+import { NotFoundPage } from '../../shared/layout/NotFoundPage';
+import { EmptyState } from '../../shared/ui/EmptyState';
+import { DetailPanel } from './components/DetailPanel';
+import { Sidebar } from './components/Sidebar';
+import { buildTree, pathTo } from './domain/tree';
+import { useProjectRoute } from './routing';
+import { useData } from './store/data';
+import { useProjectsUi } from './store/ui';
+import { buildSearch, isViewKey, VIEW_KEYS, type ViewKey } from './url';
+import { GanttView } from './views/GanttView';
+import { ListView } from './views/ListView';
+
+const CalendarView = lazy(() => import('./views/CalendarView'));
+const MindmapView = lazy(() => import('./views/MindmapView'));
+
+const VIEWS: Record<ViewKey, { label: string; icon: LucideIcon }> = {
+  list: { label: 'Danh sách', icon: ListTree },
+  calendar: { label: 'Lịch tháng', icon: CalendarDays },
+  gantt: { label: 'Gantt', icon: ChartGantt },
+  mindmap: { label: 'Mindmap', icon: Network },
+};
+
+function ViewLinks({ placement }: { placement: 'header' | 'bottom' }) {
+  const { viewPath } = useProjectRoute();
+  const header = placement === 'header';
+  return (
+    <nav
+      aria-label="Kiểu xem"
+      className={
+        header ? 'hidden rounded-lg bg-hover p-1 sm:flex' : 'flex shrink-0 border-t border-line bg-surface sm:hidden'
+      }
+    >
+      {VIEW_KEYS.map((key) => {
+        const { label, icon: Icon } = VIEWS[key];
+        return (
+          <NavLink
+            key={key}
+            to={viewPath(key)}
+            aria-label={label}
+            className={({ isActive }) =>
+              header
+                ? `flex items-center gap-1.5 rounded-md px-3 py-1 text-sm ${isActive ? 'bg-surface font-medium text-ink shadow-sm' : 'text-secondary'}`
+                : `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${isActive ? 'font-semibold text-link' : 'text-secondary'}`
+            }
+          >
+            <Icon className={header ? 'size-4' : 'size-5'} />
+            <span className={header ? 'hidden md:inline' : ''}>{label}</span>
+          </NavLink>
+        );
+      })}
+    </nav>
+  );
+}
+
+function ViewPage() {
+  const { view } = useParams();
+  const location = useLocation();
+  const items = useData((s) => s.items);
+  const tree = useMemo(() => buildTree(items), [items]);
+  const { scopeId, itemId, setScope } = useProjectRoute();
+  const setLastView = useProjectsUi((s) => s.setLastView);
+
+  useEffect(() => {
+    if (isViewKey(view)) setLastView(view);
+  }, [view, setLastView]);
+
+  if (!isViewKey(view)) return <NotFoundPage />;
+
+  // Đưa URL về dạng chuẩn: bỏ tham số lạ và id không hợp lệ.
+  const search = buildSearch({ scopeId, itemId });
+  if (location.search !== search) {
+    return <Navigate to={{ pathname: location.pathname, search }} replace state={location.state} />;
+  }
+
+  const crumbs = scopeId ? pathTo(items, scopeId) : [];
+  return (
+    <ModuleFrame
+      title="Dự án"
+      sidebar={(onNavigate) => <Sidebar tree={tree} onNavigate={onNavigate} />}
+      heading={
+        <nav aria-label="Phạm vi" className="flex min-w-0 items-center gap-1 text-sm">
+          {crumbs.length === 0 && <span className="font-semibold">Tất cả</span>}
+          {crumbs.map((p, i) => {
+            const last = i === crumbs.length - 1;
+            return (
+              <span key={p.id} className={`min-w-0 items-center gap-1 ${last ? 'flex' : 'hidden md:flex'}`}>
+                {i > 0 && <span className="hidden text-muted md:inline">/</span>}
+                <button
+                  type="button"
+                  className={`cursor-pointer truncate hover:underline ${last ? 'font-semibold' : 'text-secondary'}`}
+                  onClick={() => setScope(p.id)}
+                >
+                  {p.name}
+                </button>
+              </span>
+            );
+          })}
+        </nav>
+      }
+      actions={<ViewLinks placement="header" />}
+      bottomNav={<ViewLinks placement="bottom" />}
+    >
+      <Suspense fallback={<EmptyState tone="loading" title="Đang tải…" />}>
+        {view === 'list' && <ListView tree={tree} />}
+        {view === 'gantt' && <GanttView key={scopeId ?? 'all'} />}
+        {view === 'calendar' && <CalendarView key={scopeId ?? 'all'} tree={tree} />}
+        {view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={tree} />}
+      </Suspense>
+      <DetailPanel tree={tree} />
+    </ModuleFrame>
+  );
+}
+
+function DefaultView() {
+  const lastView = useProjectsUi((s) => s.lastView);
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: lastView, search }} replace />;
+}
+
+export default function ProjectsModule() {
+  return (
+    <Routes>
+      <Route index element={<DefaultView />} />
+      <Route path=":view" element={<ViewPage />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
