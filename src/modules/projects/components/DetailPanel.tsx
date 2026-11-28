@@ -1,29 +1,33 @@
-import { Flame, X } from 'lucide-react';
+import { Flame, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
-import { diffDays, duration, formatDate } from '../../../shared/lib/dates';
+import { duration, formatDate } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { Drawer } from '../../../shared/ui/Drawer';
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
 import { fullKey } from '../domain/identity';
-import { pathTo, progressPercent, type Tree } from '../domain/tree';
+import { isLastSpace } from '../domain/remove';
+import { pathTo, progressPercent, subtreeIds, type Tree } from '../domain/tree';
 import { isClosed, TYPE_LABEL } from '../domain/types';
 import { useData } from '../store/data';
 import { changedText, useDrafts } from '../store/drafts';
 import { useProjectRoute } from '../routing';
 import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
+import { DurationInput } from './DurationInput';
 import { StatusField } from './StatusField';
 import { UndoBar } from './UndoBar';
 
 export function DetailPanel({ tree }: { tree: Tree }) {
   const { itemId, openDetail } = useProjectRoute();
-  const { setDates, shift, setUrgent, items, undo } = useData();
+  const { setDates, setStart, setDuration, setUrgent, remove, removeLater, items, undo } = useData();
   const node = itemId ? tree.byId[itemId] : undefined;
   const { drafts, edit, discard, save } = useDrafts();
   /** Việc đang chờ người dùng quyết định về chữ chưa lưu. */
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Mã mục đang hỏi xác nhận xóa. */
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   if (!node) return null;
   const isParent = node.childIds.length > 0;
@@ -42,6 +46,15 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   const go = (id: string | null) => {
     if (dirty) setLeaving(() => () => openDetail(id));
     else openDetail(id);
+  };
+
+  const lastSpace = isLastSpace(items, node.id);
+  const below = isParent ? subtreeIds(tree, node.id).length - 1 : 0;
+  /** Xóa mục cùng bản nháp của nó; bảng tự đóng vì mục không còn. */
+  const erase = (action: (id: string) => void) => {
+    subtreeIds(tree, node.id).forEach(discard);
+    setDeleting(null);
+    action(node.id);
   };
 
   return (
@@ -113,17 +126,12 @@ export function DetailPanel({ tree }: { tree: Tree }) {
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-500">
-              {isParent ? 'Bắt đầu (dời cả nhánh)' : 'Bắt đầu'}
-            </span>
+            <span className="mb-1 block text-xs font-medium text-slate-500">Bắt đầu</span>
             <DateInput
               key={node.id}
               className="field w-full"
               value={node.start}
-              onCommit={(value) => {
-                if (isParent) shift(node.id, diffDays(node.start, value));
-                else setDates(node.id, value, value > node.end ? value : node.end);
-              }}
+              onCommit={(value) => setStart(node.id, value)}
             />
           </label>
           <label className="block">
@@ -133,17 +141,26 @@ export function DetailPanel({ tree }: { tree: Tree }) {
               className="field w-full"
               value={node.end}
               min={node.start}
-              disabled={isParent}
               onCommit={(value) => setDates(node.id, node.start, value)}
             />
           </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-500">Số ngày</span>
+            <DurationInput
+              key={node.id}
+              className="field w-full"
+              value={duration(node.start, node.end)}
+              onCommit={(days) => setDuration(node.id, days)}
+            />
+          </label>
         </div>
-        <p className="text-sm text-slate-500">
-          {duration(node.start, node.end)} ngày
-          {isParent && !noProgress && ` · ${node.doneLeaves}/${node.totalLeaves} mục cuối nhánh đã xong`}
-          {noProgress && ' · Không có mục nào để tính tiến độ'}
-          {isParent && ' · ngày kết thúc và trạng thái tính từ cấp con'}
-        </p>
+        {(isParent || noProgress) && (
+          <p className="text-sm text-slate-500">
+            {isParent && !noProgress && `${node.doneLeaves}/${node.totalLeaves} mục cuối nhánh đã xong. `}
+            {noProgress && 'Không có mục nào để tính tiến độ. '}
+            {isParent && 'Ngày và trạng thái tính từ cấp con; sửa ngày sẽ co giãn cấp con.'}
+          </p>
+        )}
 
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-slate-500">Mô tả</span>
@@ -200,7 +217,32 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           </div>
         )}
       </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-2">
+        <Button
+          size="sm"
+          variant="danger"
+          disabled={lastSpace}
+          iconStart={<Trash2 className="size-4" />}
+          // Subtask hoàn tác được nên không hỏi trước.
+          onClick={() => (node.type === 'subtask' ? erase(removeLater) : setDeleting(node.id))}
+        >
+          Xóa
+        </Button>
+        {lastSpace && <span className="text-xs text-muted">Không xóa được Space cuối cùng.</span>}
+      </div>
       {undo && <UndoBar key={undo.id} undo={undo} />}
+      {deleting === node.id && (
+        <Dialog
+          open
+          onClose={() => setDeleting(null)}
+          title={`Xóa “${node.name}”?`}
+          description={`${TYPE_LABEL[node.type]} này${below ? ` và ${below} mục cấp dưới` : ''} sẽ bị xóa hẳn, không hoàn tác được.`}
+          actions={[
+            { label: 'Hủy', autoFocus: true },
+            { label: 'Xóa', variant: 'danger', onClick: () => erase(remove) },
+          ]}
+        />
+      )}
       {leaving && (
         <Dialog
           open

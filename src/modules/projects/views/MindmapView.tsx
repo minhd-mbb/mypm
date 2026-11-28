@@ -14,7 +14,9 @@ import {
 } from '@xyflow/react';
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from '../components/common';
+import { AddButton } from '../components/AddButton';
+import { rowTone, StatusIcon, StatusLegend, TypeBadge, UrgentFlag } from '../components/common';
+import { FilterArea } from '../components/FilterArea';
 import { formatShort } from '../../../shared/lib/dates';
 import { canMove, subtreeIds, type Tree } from '../domain/tree';
 import { TYPE_LABEL, parentTypeOf, type Computed } from '../domain/types';
@@ -37,16 +39,22 @@ type CardData = {
   onToggle: () => void;
   /** Đang được chọn làm cha mới khi kéo. */
   target: boolean;
+  /** Số cấp con đang được phép hiện. */
+  childCount: number;
+  /** Không khớp bộ lọc, hiện làm cấp cha. */
+  context: boolean;
+  /** Đang lọc: mục khớp hiện rõ. */
+  highlight: boolean;
 };
 type CardNode = Node<CardData, 'card'>;
 
 function Card({ data }: NodeProps<CardNode>) {
-  const { item, open, onToggle, target } = data;
+  const { item, open, onToggle, target, childCount, context, highlight } = data;
   const hidden = '!size-1 !min-h-0 !min-w-0 !border-0 !bg-transparent';
-  const tone = item ? rowTone(item) : { row: '', name: '' };
+  const tone = item && !context ? rowTone(item, highlight) : { row: '', name: context ? 'text-muted' : '' };
   return (
     <div
-      className={`relative flex flex-col justify-center gap-1 rounded-xl border bg-white px-3 dark:bg-slate-900 ${tone.row || 'shadow-sm'} ${
+      className={`group relative flex flex-col justify-center gap-1 rounded-xl border bg-white px-3 dark:bg-slate-900 ${context ? 'border-dashed text-muted' : tone.row || 'shadow-sm'} ${
         target ? 'border-indigo-500 ring-4 ring-indigo-500/30' : 'border-slate-300 dark:border-slate-700'
       }`}
       style={{ width: NODE_W, height: NODE_H }}
@@ -67,7 +75,11 @@ function Card({ data }: NodeProps<CardNode>) {
               {formatShort(item.start)} – {formatShort(item.end)}
             </span>
           </div>
-          {item.childIds.length > 0 && (
+          <AddButton
+            node={item}
+            className="nodrag nopan absolute -top-3 -right-3 z-10 border border-line-strong bg-surface shadow-sm"
+          />
+          {childCount > 0 && (
             <button
               type="button"
               aria-label={open ? `Đóng nhánh ${item.name}` : `Mở nhánh ${item.name}`}
@@ -77,7 +89,7 @@ function Card({ data }: NodeProps<CardNode>) {
                 onToggle();
               }}
             >
-              {open ? <Minus className="size-3.5" /> : <><Plus className="size-3" />{item.childIds.length}</>}
+              {open ? <Minus className="size-3.5" /> : <><Plus className="size-3" />{childCount}</>}
             </button>
           )}
         </>
@@ -97,7 +109,12 @@ function Mindmap({ tree }: { tree: Tree }) {
   const { openDetail } = useProjectRoute();
   const dark = useTheme((s) => s.dark);
   const setExpanded = useProjectsUi((s) => s.setExpanded);
-  const { roots, isOpen, toggle, openTo, levels } = useOutline('mindmap', tree, 'epic');
+  const { roots, visibleRoots, childrenOf, isContext, isOpen, toggle, openTo, levels, empty, filtering } = useOutline(
+    'mindmap',
+    tree,
+    'epic',
+  );
+  const filter = useProjectsUi((s) => s.filter);
   const { getIntersectingNodes, fitView } = useReactFlow<CardNode>();
 
   // Bố cục cây trái sang phải: nút lá xếp lần lượt, nút cha nằm giữa các con.
@@ -108,9 +125,8 @@ function Mindmap({ tree }: { tree: Tree }) {
     const place = (id: string, depth: number, childIds: string[], item: Computed | null, open: boolean): number => {
       const ys = open
         ? childIds.map((childId) => {
-            const child = tree.byId[childId];
             edges.push({ id: `${id}>${childId}`, source: id, target: childId });
-            return place(childId, depth + 1, child.childIds, child, child.childIds.length > 0 && isOpen(child));
+            return placeItem(childId, depth + 1);
           })
         : [];
       let y: number;
@@ -126,28 +142,49 @@ function Mindmap({ tree }: { tree: Tree }) {
         width: NODE_W,
         height: NODE_H,
         draggable: !!item && item.type !== 'space' && item.id !== roots[0],
-        data: { item, open, target: false, onToggle: () => item && toggle(item) },
+        data: {
+          item,
+          open,
+          target: false,
+          childCount: item ? childIds.length : 0,
+          context: !!item && isContext(item.id),
+          highlight: filtering,
+          onToggle: () => item && toggle(item),
+        },
       });
       return y;
     };
-    if (roots.length === 1) {
-      const root = tree.byId[roots[0]];
-      place(root.id, 0, root.childIds, root, root.childIds.length > 0 && isOpen(root));
-    } else {
-      place(ROOT_ID, 0, roots, null, true);
+    function placeItem(id: string, depth: number): number {
+      const item = tree.byId[id];
+      const children = childrenOf(id);
+      return place(id, depth, children, item, children.length > 0 && isOpen(item));
     }
+    if (roots.length === 1) placeItem(roots[0], 0);
+    else place(ROOT_ID, 0, visibleRoots, null, true);
     return { nodes, edges };
   })();
 
   // Chỉ dựng lại nút khi cấu trúc hoặc nội dung đổi, để không ngắt thao tác kéo.
   const signature = layout.nodes
-    .map((n) => `${n.id}:${n.position.x},${n.position.y}:${n.data.open}:${JSON.stringify(n.data.item)}`)
+    .map(
+      (n) =>
+        `${n.id}:${n.position.x},${n.position.y}:${n.data.open}:${n.data.childCount}:${n.data.context}:${n.data.highlight}:${JSON.stringify(n.data.item)}`,
+    )
     .join('|');
   const [nodes, setNodes] = useState<CardNode[]>(layout.nodes);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
   useEffect(() => setNodes(layoutRef.current.nodes), [signature]);
   const edges = useMemo(() => layoutRef.current.edges, [signature]);
+
+  // Đổi bộ lọc làm cây đổi hẳn: canh lại khung nhìn để các nút không nằm ngoài màn hình.
+  const filtered = useRef(filter);
+  useEffect(() => {
+    if (filtered.current === filter) return;
+    filtered.current = filter;
+    const timer = setTimeout(() => fitView({ duration: 300, maxZoom: 1 }), 50);
+    return () => clearTimeout(timer);
+  }, [filter, fitView]);
 
   /** Vị trí lúc bắt đầu kéo của nút và con cháu đang hiện. */
   const dragStart = useRef<{ ids: Set<string>; positions: Record<string, { x: number; y: number }> } | null>(null);
@@ -217,9 +254,10 @@ function Mindmap({ tree }: { tree: Tree }) {
             setTimeout(() => fitView({ duration: 300 }), 50);
           }}
         />
-        <p className="hidden text-xs text-slate-500 md:block">{hint}</p>
+        <StatusLegend />
       </div>
-      <div className="min-h-0 flex-1 border-t border-slate-200 dark:border-slate-800">
+      <p className="hidden shrink-0 px-3 pb-2 text-xs text-slate-500 md:block">{hint}</p>
+      <FilterArea empty={empty} className="border-t border-slate-200 dark:border-slate-800">
         <ReactFlow<CardNode>
           nodes={nodes}
           edges={edges}
@@ -241,7 +279,7 @@ function Mindmap({ tree }: { tree: Tree }) {
           <Background gap={24} />
           <Controls showInteractive={false} />
         </ReactFlow>
-      </div>
+      </FilterArea>
     </div>
   );
 }

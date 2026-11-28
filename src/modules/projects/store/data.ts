@@ -1,9 +1,19 @@
 import { create } from 'zustand';
-import type { Change, SaveResult } from '../domain/changes';
+import { duration } from '../../../shared/lib/dates';
+import type { Change, NewItem, SaveResult } from '../domain/changes';
+import { addItem, isLastSpace, removeSubtree } from '../domain/remove';
 import { restoreStatuses, setSubtreeStatus, setUrgent } from '../domain/status';
-import { moveItem, setLeafDates, shiftSubtree } from '../domain/tree';
+import {
+  buildTree,
+  changeDuration,
+  changeStart,
+  moveItem,
+  restoreDates,
+  setRange,
+  shiftSubtree,
+} from '../domain/tree';
 import type { Item, Items, ParentStatus, Status } from '../domain/types';
-import { fetchItems, sendChanges } from '../sync/api';
+import { createItem, fetchItems, Rejected, sendChanges } from '../sync/api';
 import { applyToItems } from '../sync/apply';
 import { diffItems } from '../sync/diff';
 import { createQueue } from '../sync/queue';
@@ -11,11 +21,40 @@ import { guardPage } from './lifecycle';
 
 /** Thao tác đổi trạng thái cả nhánh gần nhất còn hoàn tác được. */
 export interface StatusUndo {
+  kind: 'status';
   id: number;
   status: ParentStatus;
   changed: number;
   previous: Record<string, Status>;
 }
+
+/** Lần co giãn ngày cấp dưới gần nhất còn hoàn tác được. */
+export interface DatesUndo {
+  kind: 'dates';
+  id: number;
+  /** Số mục cấp dưới bị đổi ngày. */
+  changed: number;
+  previous: Record<string, Pick<Item, 'start' | 'end'>>;
+}
+
+/** Mục vừa xóa trên màn hình, chưa xóa trong database. */
+export interface DeleteUndo {
+  kind: 'delete';
+  id: number;
+  name: string;
+  /** Số mục bị xóa. */
+  changed: number;
+  /** Dữ liệu trước khi xóa, để trả lại đúng thứ tự. */
+  before: Items;
+  /** Thay đổi sẽ gửi khi hết cơ hội hoàn tác. */
+  changes: Change[];
+}
+
+export type Undo = StatusUndo | DatesUndo | DeleteUndo;
+
+export type CreateResult = { ok: true } | { ok: false; error: string };
+
+const CREATE_FAILED = 'Chưa lưu được. Kiểm tra kết nối rồi thử lại.';
 
 type TextPatch = Partial<Pick<Item, 'name' | 'description'>>;
 
@@ -27,18 +66,30 @@ interface DataState {
   items: Items;
   loadState: 'loading' | 'ready' | 'error';
   /** Mọi thao tác ghi khác đều xóa, để hoàn tác không đè thay đổi mới hơn. */
-  undo: StatusUndo | null;
+  undo: Undo | null;
   /** Tải dữ liệu từ API; đã có dữ liệu thì làm mới, lỗi vẫn giữ dữ liệu đang có. */
   load: () => Promise<void>;
   update: (id: string, patch: Partial<Pick<Item, 'name' | 'description' | 'status'>>) => void;
   /** Lưu tên, mô tả ngay. Kết quả `true` khi database đã nhận. */
   updateText: (id: string, patch: TextPatch) => Promise<boolean>;
+  /** Đặt khoảng ngày; mục cha thì co giãn cấp dưới. */
   setDates: (id: string, start: string, end: string) => void;
+  /** Đổi ngày bắt đầu, giữ ngày kết thúc. */
+  setStart: (id: string, start: string) => void;
+  /** Đổi số ngày, giữ ngày bắt đầu. */
+  setDuration: (id: string, days: number) => void;
   shift: (id: string, days: number) => void;
   move: (id: string, newParentId: string) => void;
   setSubtreeStatus: (id: string, status: ParentStatus) => void;
   setUrgent: (id: string, urgent: boolean) => void;
-  undoStatus: () => void;
+  /** Xóa trên màn hình, chờ hết cơ hội hoàn tác mới xóa trong database. */
+  removeLater: (id: string) => void;
+  /** Xóa hẳn ngay, không hoàn tác (đã xác nhận). */
+  remove: (id: string) => void;
+  /** Tạo mục; chỉ hiện sau khi database nhận. */
+  create: (input: NewItem) => Promise<CreateResult>;
+  undoLast: () => void;
+  /** Bỏ cơ hội hoàn tác; mục đang chờ xóa thì xóa thật. */
   dismissUndo: () => void;
 }
 
@@ -73,14 +124,46 @@ export const queue = createQueue({
 });
 
 export const useData = create<DataState>()((set, get) => {
+  /** Đưa lượt xóa đang chờ vào hàng đợi: hết cơ hội hoàn tác. */
+  const commitPending = () => {
+    const { undo } = get();
+    if (undo?.kind !== 'delete') return;
+    set({ undo: null });
+    void queue.push(undo.changes);
+    // Đã chờ đủ thời gian hoàn tác nên gửi ngay.
+    void queue.flush();
+  };
+
   /** Đổi dữ liệu trên màn hình rồi đưa phần khác biệt vào hàng đợi. */
-  const commit = (change: (items: Items) => Items, undo: StatusUndo | null = null): Promise<boolean> => {
+  const commit = (change: (items: Items) => Items, undo: Undo | null = null): Promise<boolean> => {
+    commitPending();
     const before = get().items;
     // Lần ghi đầu sau khi tải: dữ liệu trước thao tác là bản đã xác nhận.
     if (queue.status().state === 'saved') confirmed = before;
     const after = change(before);
     set({ items: after, undo });
     return queue.push(diffItems(before, after));
+  };
+
+  /** Đổi ngày. Chỉ co giãn cấp dưới mới đặt Hoàn tác; dời cả nhánh thì đảo lại được bằng cách dời về. */
+  const changeDates = (id: string, change: (items: Items) => Items) => {
+    const before = get().items;
+    const after = change(before);
+    if (after === before) return;
+    const changed = Object.keys(after).filter((key) => after[key] !== before[key]);
+    const isParent = Object.values(before).some((c) => c.parentId === id);
+    const span = (items: Items) => {
+      const { start, end } = buildTree(items).byId[id];
+      return duration(start, end);
+    };
+    const resized = isParent && span(before) !== span(after);
+    const previous = Object.fromEntries(
+      changed.map((key) => [key, { start: before[key].start, end: before[key].end }]),
+    );
+    void commit(
+      () => after,
+      resized ? { kind: 'dates', id: ++undoSequence, changed: changed.length, previous } : null,
+    );
   };
 
   return {
@@ -92,8 +175,10 @@ export const useData = create<DataState>()((set, get) => {
       try {
         const fetched = await fetchItems();
         confirmed = fetched;
-        // Thay đổi làm trong lúc đang tải chưa có trong database: áp lại lên bản vừa tải.
-        set({ items: applyToItems(fetched, queue.changes()), loadState: 'ready' });
+        // Thay đổi chưa tới database (đang chờ gửi, đang chờ hết hạn hoàn tác) được áp lại lên bản vừa tải.
+        const { undo } = get();
+        const unsent = [...queue.changes(), ...(undo?.kind === 'delete' ? undo.changes : [])];
+        set({ items: applyToItems(fetched, unsent), loadState: 'ready' });
       } catch (error) {
         console.warn('Không tải được dữ liệu.', error);
         if (get().loadState !== 'ready') set({ loadState: 'error' });
@@ -108,23 +193,91 @@ export const useData = create<DataState>()((set, get) => {
       });
     },
     updateText: (id, patch) => commit((items) => ({ ...items, [id]: { ...items[id], ...patch } })),
-    setDates: (id, start, end) => void commit((items) => setLeafDates(items, id, start, end)),
+    setDates: (id, start, end) => changeDates(id, (items) => setRange(items, id, start, end)),
+    setStart: (id, start) => changeDates(id, (items) => changeStart(items, id, start)),
+    setDuration: (id, days) => changeDates(id, (items) => changeDuration(items, id, days)),
     shift: (id, days) => void commit((items) => shiftSubtree(items, id, days)),
     move: (id, newParentId) => void commit((items) => moveItem(items, id, newParentId)),
     setSubtreeStatus: (id, status) => {
       const { items, previous, changed } = setSubtreeStatus(get().items, id, status);
       if (changed === 0) return;
-      void commit(() => items, { id: ++undoSequence, status, changed, previous });
+      void commit(() => items, { kind: 'status', id: ++undoSequence, status, changed, previous });
     },
     setUrgent: (id, urgent) => void commit((items) => setUrgent(items, id, urgent)),
-    undoStatus: () => {
-      const { undo } = get();
-      if (undo) void commit((items) => restoreStatuses(items, undo.previous));
+    removeLater: (id) => {
+      commitPending();
+      const before = get().items;
+      const after = removeSubtree(before, id);
+      if (after === before || isLastSpace(before, id)) return;
+      if (queue.status().state === 'saved') confirmed = before;
+      set({
+        items: after,
+        undo: {
+          kind: 'delete',
+          id: ++undoSequence,
+          name: before[id].name,
+          changed: Object.keys(before).length - Object.keys(after).length,
+          before,
+          changes: diffItems(before, after),
+        },
+      });
     },
-    dismissUndo: () => set({ undo: null }),
+    remove: (id) => {
+      commitPending();
+      if (!get().items[id] || isLastSpace(get().items, id)) return;
+      void commit((items) => removeSubtree(items, id));
+      void queue.flush();
+    },
+    create: async (input) => {
+      commitPending();
+      // Mục mới phụ thuộc dữ liệu trước đó nên gửi hết phần đang chờ rồi mới tạo.
+      if (!(await queue.flush())) return { ok: false, error: CREATE_FAILED };
+      try {
+        const item = await createItem(input);
+        confirmed = addItem(confirmed, item);
+        set((s) => ({ items: addItem(s.items, item), undo: null }));
+        return { ok: true };
+      } catch (error) {
+        console.warn('Không tạo được mục.', error);
+        return { ok: false, error: error instanceof Rejected ? error.message : CREATE_FAILED };
+      }
+    },
+    undoLast: () => {
+      const { undo } = get();
+      if (!undo) return;
+      if (undo.kind === 'delete') {
+        // Chưa gửi gì: dựng lại theo thứ tự cũ, giữ giá trị mới hơn của các mục còn lại.
+        const current = get().items;
+        const parents = new Set(undo.changes.map((c) => undo.before[c.id]?.parentId));
+        const restored = Object.fromEntries(
+          Object.entries(undo.before).map(([key, old]) => {
+            const now = current[key];
+            if (!now) return [key, old];
+            if (!parents.has(key)) return [key, now];
+            const { start, end, status, lastChildNo } = old;
+            return [key, { ...now, start, end, status, lastChildNo }];
+          }),
+        );
+        set({ items: restored, undo: null });
+        return;
+      }
+      void commit((items) =>
+        undo.kind === 'status' ? restoreStatuses(items, undo.previous) : restoreDates(items, undo.previous),
+      );
+    },
+    dismissUndo: () => {
+      commitPending();
+      set({ undo: null });
+    },
   };
 });
 
-guardPage(queue, () => {
-  if (useData.getState().loadState === 'ready') void useData.getState().load();
-});
+guardPage(
+  queue,
+  () => {
+    if (useData.getState().loadState === 'ready') void useData.getState().load();
+  },
+  () => {
+    if (useData.getState().undo?.kind === 'delete') useData.getState().dismissUndo();
+  },
+);

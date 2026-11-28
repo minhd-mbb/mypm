@@ -3,6 +3,7 @@ import { FolderKanban } from 'lucide-react';
 import { lazy } from 'react';
 import type { ModuleDefinition } from '../../shared/module';
 export { SaveStatus as ProjectsStatus } from './sync/SaveStatus';
+export { DbTarget as ProjectsDbTarget } from './sync/DbTarget';
 
 export const projectsModule: ModuleDefinition = {
   id: 'projects',

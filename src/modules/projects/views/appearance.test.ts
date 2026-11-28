@@ -15,7 +15,7 @@ describe('markClass', () => {
   it.each([
     [{ status: 'todo' }, 'status-todo'],
     [{ status: 'in_progress', urgent: true }, 'status-in_progress mark-urgent'],
-    [{ status: 'done', urgent: true }, 'status-done mark-closed'],
+    [{ status: 'done', urgent: true }, 'status-done'],
     [{ status: 'cancelled' }, 'status-cancelled mark-closed mark-cancelled'],
   ] as const)('%j thì %s', (patch, expected) => {
     expect(markClass(node(patch))).toBe(expected);

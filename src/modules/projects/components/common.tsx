@@ -1,6 +1,10 @@
-import { Circle, CircleCheck, CircleDashed, CirclePause, CircleX, Flame, type LucideIcon } from 'lucide-react';
+import { Circle, CircleCheck, CircleDashed, CirclePause, CircleX, Flame, RotateCcw, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Button } from '../../../shared/ui/Button';
+import { Tooltip } from '../../../shared/ui/Tooltip';
+import { isFiltering } from '../domain/filter';
+import { useProjectsUi } from '../store/ui';
 import {
-  isClosed,
   STATUS_LABEL,
   STATUSES,
   TYPE_LABEL,
@@ -101,13 +105,16 @@ export function UrgentFlag({ node, compact = false }: { node: Computed; compact?
 export const statusSummary = (node: Computed): string =>
   `${STATUS_LABEL[node.status]}${node.urgentShown ? ', Urgent' : ''}`;
 
-/** Cách làm nổi việc Urgent và làm mờ mục đã đóng, dùng chung cho các view. */
-export function rowTone(node: Computed): { row: string; name: string } {
+/**
+ * Cách làm nổi việc Urgent và làm mờ mục Cancelled, dùng chung cho các view. Mục Done hiện bình thường.
+ * `highlight`: đang lọc, mục khớp hiện rõ nên không làm mờ.
+ */
+export function rowTone(node: Computed, highlight = false): { row: string; name: string } {
   return {
     row: node.urgentShown
       ? 'bg-(--color-flag-urgent-tint)! shadow-[inset_4px_0_0_var(--color-flag-urgent-border)]'
       : '',
-    name: isClosed(node.status) ? `text-muted${node.status === 'cancelled' ? ' line-through' : ''}` : '',
+    name: node.status === 'cancelled' ? `${highlight ? '' : 'text-muted '}line-through` : '',
   };
 }
 
@@ -128,24 +135,73 @@ function MarkedLabel({ status }: { status: Status }) {
   return (
     <>
       {label.slice(0, at)}
-      <span className={`status-${status} font-normal text-(--st-border) underline underline-offset-2`}>{letter}</span>
+      <span
+        className={`status-${status} font-normal text-(--st-border) underline underline-offset-2 group-aria-pressed:text-(--st-text)`}
+      >
+        {letter}
+      </span>
       {label.slice(at + 1)}
     </>
   );
 }
 
-/** `letters`: chú giải khớp với cột chữ ở Danh sách. */
-export function StatusLegend({ letters = false }: { letters?: boolean }) {
+function FilterToggle({
+  label,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string;
+  pressed: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
-    <ul aria-label="Chú giải trạng thái" className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-      {STATUSES.map((s) => (
-        <li key={s} className="text-xs text-secondary">
-          {letters ? <MarkedLabel status={s} /> : <StatusPill status={s} />}
-        </li>
-      ))}
-      <li>
-        <UrgentPill />
-      </li>
-    </ul>
+    <li>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        className="group inline-flex min-h-7 cursor-pointer items-center rounded-md border border-transparent px-1 text-xs text-secondary hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-selected aria-pressed:text-selected-ink pointer-coarse:min-h-11"
+        onClick={onClick}
+      >
+        {children}
+      </button>
+    </li>
+  );
+}
+
+/** Chú giải trạng thái, đồng thời là bộ lọc. `letters`: khớp với cột chữ ở Danh sách. */
+export function StatusLegend({ letters = false }: { letters?: boolean }) {
+  const { filter, toggleStatusFilter, toggleUrgentFilter, clearFilter } = useProjectsUi();
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <ul aria-label="Chú giải trạng thái" className="flex flex-wrap items-center gap-1">
+        {STATUSES.map((s) => (
+          <FilterToggle
+            key={s}
+            label={STATUS_LABEL[s]}
+            pressed={filter.statuses.includes(s)}
+            onClick={() => toggleStatusFilter(s)}
+          >
+            {letters ? (
+              <span>
+                <MarkedLabel status={s} />
+              </span>
+            ) : (
+              <StatusPill status={s} />
+            )}
+          </FilterToggle>
+        ))}
+        <FilterToggle label="Urgent" pressed={filter.urgent} onClick={toggleUrgentFilter}>
+          <UrgentPill />
+        </FilterToggle>
+      </ul>
+      <Tooltip content="Bỏ lọc">
+        <Button variant="icon" size="sm" aria-label="Bỏ lọc" disabled={!isFiltering(filter)} onClick={clearFilter}>
+          <RotateCcw className="size-4" aria-hidden />
+        </Button>
+      </Tooltip>
+    </div>
   );
 }

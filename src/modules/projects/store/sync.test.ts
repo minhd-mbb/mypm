@@ -50,7 +50,7 @@ describe('ghi qua hàng đợi', () => {
   it('hoàn tác trước khi gửi: dữ liệu cuối cùng bằng ban đầu', async () => {
     const before = state().items;
     state().setSubtreeStatus('s1-p2', 'cancelled');
-    state().undoStatus();
+    state().undoLast();
     expect(state().items).toEqual(before);
     await wait(5000);
     const patch = api.sent[0].find((c) => c.id === 's1-p2-e1-t1-u1');

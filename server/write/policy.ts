@@ -39,14 +39,52 @@ export async function writePatches(tx: Transaction, patches: Patch[]): Promise<v
   if (updated.length !== patches.length) throw new RuleError('Có mục không tồn tại.');
 }
 
-type Row = { id: string; type: ItemType; parent_id: string | null; no: number | null; last_child_no: number | null };
+export type Row = { id: string; type: ItemType; parent_id: string | null; no: number | null; last_child_no: number | null };
 
-/** Khóa dòng tới hết transaction để hai lượt chuyển cùng lúc không nhận trùng số. */
-async function lock(tx: Transaction, id: string): Promise<Row | undefined> {
+/** Khóa dòng tới hết transaction để hai lượt chuyển, tạo cùng lúc không nhận trùng số. */
+export async function lock(tx: Transaction, id: string): Promise<Row | undefined> {
   const [row] = await tx.execute<Row>(
     sql`select id, type, parent_id, no, last_child_no from items where id = ${id} for update`,
   );
   return row;
+}
+
+/** Số lớn nhất đã cấp cho con của một cha, kể cả khi `last_child_no` chưa được ghi. */
+export async function usedChildNo(tx: Transaction, parent: Row): Promise<number> {
+  const [{ used }] = await tx.execute<{ used: number }>(
+    sql`select coalesce(max(no), 0) as used from items where parent_id = ${parent.id}`,
+  );
+  return Math.max(parent.last_child_no ?? 0, used);
+}
+
+/**
+ * Xóa hẳn mục cùng toàn bộ cấp dưới. Số và key đã cấp được nhớ lại để không cấp lại. Mục đã không
+ * còn (tab khác vừa xóa) thì coi như xong.
+ */
+export async function writeDelete(tx: Transaction, id: string): Promise<void> {
+  const item = await lock(tx, id);
+  if (!item) return;
+  if (item.type === 'space') {
+    const spaces = await tx.execute(sql`select id from items where type = 'space' for update`);
+    if (spaces.length === 1) throw new RuleError('Không xóa được Space cuối cùng.');
+  }
+  const parent = item.parent_id ? await lock(tx, item.parent_id) : undefined;
+  if (parent) {
+    const used = await usedChildNo(tx, parent);
+    if (used > 0) await tx.execute(sql`update items set last_child_no = ${used} where id = ${parent.id}`);
+  }
+  const branch = sql`
+    with recursive branch as (
+      select id from items where id = ${id}
+      union all
+      select child.id from items child join branch on child.parent_id = branch.id
+    )`;
+  await tx.execute(sql`
+    ${branch}
+    insert into retired_codes (code)
+    select code from items where id in (select id from branch) and code is not null
+    on conflict do nothing`);
+  await tx.execute(sql`${branch} delete from items where id in (select id from branch)`);
 }
 
 /** Chuyển mục sang cha đúng cấp, cấp số mới ở cha đó và đưa mục xuống cuối. */
@@ -60,10 +98,7 @@ export async function writeMove(tx: Transaction, id: string, parentId: string): 
 
   let no: number | null = null;
   if (item.no !== null) {
-    const [{ used }] = await tx.execute<{ used: number }>(
-      sql`select coalesce(max(no), 0) as used from items where parent_id = ${parent.id}`,
-    );
-    no = Math.max(parent.last_child_no ?? 0, used) + 1;
+    no = (await usedChildNo(tx, parent)) + 1;
     await tx.execute(sql`update items set last_child_no = ${no}, updated_at = now() where id = ${parent.id}`);
   }
   await tx.execute(sql`

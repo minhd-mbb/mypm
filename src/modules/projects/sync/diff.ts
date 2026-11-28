@@ -26,5 +26,10 @@ export function diffItems(before: Items, after: Items): Change[] {
     const fields = changedFields(old, item);
     if (Object.keys(fields).length > 0) patches.push({ op: 'patch', id, fields });
   }
-  return [...moves, ...patches];
+  // Chỉ gửi gốc của nhánh bị xóa; API xóa luôn cấp dưới.
+  const removed = Object.values(before).filter((item) => !after[item.id]);
+  const deletes: Change[] = removed
+    .filter((item) => !item.parentId || after[item.parentId])
+    .map((item) => ({ op: 'delete', id: item.id }));
+  return [...moves, ...patches, ...deletes];
 }

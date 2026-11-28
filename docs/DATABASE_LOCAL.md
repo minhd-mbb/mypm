@@ -48,6 +48,8 @@ TEST_DATABASE_URL=postgresql://mypm:<mật khẩu>@127.0.0.1:5432/mypm_test
 
 ## Bảng và dữ liệu mẫu
 
+Sau khi lấy mã mới có thêm migration, chạy lại `npm run db:migrate` (không mất dữ liệu).
+
 Tạo hoặc cập nhật bảng:
 
 ```powershell

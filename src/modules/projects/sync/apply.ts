@@ -1,4 +1,5 @@
 import type { Change } from '../domain/changes';
+import { removeSubtree } from '../domain/remove';
 import { moveItem } from '../domain/tree';
 import type { Items } from '../domain/types';
 
@@ -6,6 +7,7 @@ import type { Items } from '../domain/types';
 export function applyToItems(items: Items, changes: readonly Change[]): Items {
   return changes.reduce((current, change) => {
     if (change.op === 'move') return moveItem(current, change.id, change.parentId);
+    if (change.op === 'delete') return removeSubtree(current, change.id);
     const item = current[change.id];
     if (!item) return current;
     const next = { ...item, ...change.fields };

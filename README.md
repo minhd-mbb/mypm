@@ -23,18 +23,25 @@ Cập nhật số phiên bản: `npm run version:stamp`. Hướng dẫn phát tr
 ## Quy tắc ngày tháng
 
 - Mục có con: bắt đầu = start nhỏ nhất, kết thúc = end lớn nhất của con trực tiếp. Trạng thái cũng tính từ con.
-- Kéo thanh của mục cha: cả nhánh dời theo. Chỉ mục không có con mới co giãn được.
+- Kéo thân thanh của mục cha: cả nhánh dời theo.
+- Đổi ngày hoặc số ngày của mục cha: các cấp dưới co giãn theo tỷ lệ và nằm trong khoảng của cha, có
+  Hoàn tác 10 giây.
 
 ## Thao tác
 
 | View | Thao tác |
 |---|---|
-| Danh sách | Mở/đóng nhánh (mũi tên hoặc bấm chỗ trống của dòng); cột TT; đổi trạng thái bằng chữ chỉ thị; sửa trạng thái (mục cha chỉ đặt được To Do, Cancelled cho cả nhánh), ngày của mục cuối nhánh; bấm tên để mở chi tiết |
+| Danh sách | Mở/đóng nhánh (mũi tên hoặc bấm chỗ trống của dòng); cột TT; đổi trạng thái bằng chữ chỉ thị; sửa trạng thái (mục cha chỉ đặt được To Do, Cancelled cho cả nhánh), ngày của mọi mục; bấm tên để mở chi tiết |
 | Lịch tháng | Chọn cấp hiển thị; kéo để dời; kéo mép để đổi độ dài |
 | Gantt | Zoom Ngày/Tuần/Tháng; kéo thanh hoặc mép thanh; Esc để hủy khi đang kéo |
 | Mindmap | Mở/đóng nhánh; kéo nút thả lên cha khác đúng cấp để chuyển |
 
 Trên màn hình cảm ứng, Gantt chỉ để xem và chạm để mở chi tiết.
+
+## Thêm và xóa
+
+Nút **+** trên mục ở Danh sách, Gantt, Mindmap để thêm cấp dưới. Nút **Xóa** nằm cuối bảng chi tiết, xóa cả
+cấp dưới; chỉ Subtask hoàn tác được (10 giây).
 
 ## Lưu dữ liệu
 
@@ -51,4 +58,4 @@ lưu hiện ở đáy màn hình. Quy tắc: [docs/DATA_WRITE_POLICY.md](docs/DA
 
 ## Chưa làm
 
-Dependency, Kanban, thêm/xóa mục, đăng nhập, Supabase, đưa lên Cloudflare, Android.
+Dependency, Kanban, tạo Space, đăng nhập, Supabase, đưa lên Cloudflare, Android.

@@ -4,7 +4,7 @@ import { NotFoundPage } from '../shared/layout/NotFoundPage';
 import { ShellContext } from '../shared/layout/ShellContext';
 import { useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
-import { ProjectsStatus } from '../modules/projects';
+import { ProjectsDbTarget, ProjectsStatus } from '../modules/projects';
 import { VersionFooter } from '../shared/ui/VersionFooter';
 import { ErrorBoundary } from './ErrorBoundary';
 import { canAccess, MODULES } from './modules';
@@ -48,7 +48,7 @@ function Shell() {
             </Suspense>
           </ErrorBoundary>
         </div>
-        <VersionFooter status={<ProjectsStatus />} />
+        <VersionFooter status={<ProjectsStatus />} info={<ProjectsDbTarget />} />
       </div>
     </ShellContext.Provider>
   );

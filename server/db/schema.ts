@@ -54,4 +54,9 @@ export const items = pgTable(
   ],
 );
 
+/** Key của Space, Project đã xóa: không cấp lại cho mục khác. */
+export const retiredCodes = pgTable('retired_codes', {
+  code: text('code').primaryKey(),
+});
+
 export type ItemRow = typeof items.$inferInsert;

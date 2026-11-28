@@ -86,3 +86,15 @@ body {
     0 0 0 1px var(--color-bg-surface),
     0 0 0 3px var(--color-flag-urgent-border);
 }
+/* Đứng sau để thắng dấu Urgent. */
+/* Thanh Gantt của cấp cha không khớp: chỉ còn viền đứt. */
+.mark-context {
+  border-style: dashed;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.55;
+}
+/* Cấp cha không khớp bộ lọc: chữ và icon mờ đi, nhãn Urgent giữ màu. */
+.row-context :is(td, td *):not(.flag-urgent, .flag-urgent *) {
+  color: var(--color-text-muted);
+}

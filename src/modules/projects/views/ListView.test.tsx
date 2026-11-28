@@ -29,7 +29,7 @@ const row = (id: string) => screen.getByRole('button', { name: useData.getState(
 
 beforeEach(() => {
   resetStore();
-  useProjectsUi.setState({ expanded: {} });
+  useProjectsUi.setState({ expanded: {}, focus: {} });
 });
 
 describe('ListView', () => {
@@ -44,12 +44,12 @@ describe('ListView', () => {
     expect(within(row(TASK)).getAllByRole('img', { name: '2 mục con đang Urgent' }).length).toBeGreaterThan(0);
   });
 
-  it('mục Urgent đã Done không còn được làm nổi, chữ mờ đi', () => {
+  it('mục Urgent đã Done không còn được làm nổi, chữ vẫn như bình thường', () => {
     useData.getState().update(URGENT, { status: 'done' });
     show();
     expect(within(row(URGENT)).queryByText('Urgent')).not.toBeInTheDocument();
     expect(row(URGENT).className).not.toContain('flag-urgent-tint');
-    expect(screen.getByRole('button', { name: useData.getState().items[URGENT].name }).className).toContain('text-muted');
+    expect(screen.getByRole('button', { name: useData.getState().items[URGENT].name }).className).not.toContain('text-muted');
   });
 
   it('mục Cancelled gạch ngang và tiến độ là —, không có NaN', () => {

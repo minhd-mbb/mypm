@@ -2,6 +2,7 @@
  * Đọc và dựng URL của module Dự án: `/projects/<view>?scope=<id>&item=<id>`.
  * URL là dữ liệu không tin cậy: chỉ nhận giá trị có trong danh sách cho phép.
  */
+import { childTypeOf } from './domain/remove';
 import type { Items } from './domain/types';
 import { isItemId } from './domain/validate';
 
@@ -13,6 +14,8 @@ export const isViewKey = (value: unknown): value is ViewKey => VIEW_KEYS.include
 export interface ProjectQuery {
   scopeId: string | null;
   itemId: string | null;
+  /** Mục cha đang được thêm cấp dưới. */
+  newParentId?: string;
 }
 
 /** Trả về id nếu đúng dạng và đang tồn tại; `Object.hasOwn` chặn "constructor", "__proto__"… */
@@ -22,14 +25,22 @@ function existingId(value: string | null, items: Items): string | null {
 
 export function parseQuery(search: string, items: Items): ProjectQuery {
   const params = new URLSearchParams(search);
-  return { scopeId: existingId(params.get('scope'), items), itemId: existingId(params.get('item'), items) };
+  const itemId = existingId(params.get('item'), items);
+  // Đang xem chi tiết thì không mở bảng thêm; Subtask không có cấp dưới.
+  const parent = itemId ? null : existingId(params.get('new'), items);
+  return {
+    scopeId: existingId(params.get('scope'), items),
+    itemId,
+    ...(parent && childTypeOf(items[parent].type) ? { newParentId: parent } : {}),
+  };
 }
 
 /** Chuỗi query chuẩn; tham số lạ không được giữ lại. */
-export function buildSearch({ scopeId, itemId }: ProjectQuery): string {
+export function buildSearch({ scopeId, itemId, newParentId }: ProjectQuery): string {
   const params = new URLSearchParams();
   if (scopeId) params.set('scope', scopeId);
   if (itemId) params.set('item', itemId);
+  if (newParentId) params.set('new', newParentId);
   const text = params.toString();
   return text ? `?${text}` : '';
 }

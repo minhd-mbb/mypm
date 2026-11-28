@@ -13,7 +13,8 @@ Thao tác → store/data.ts (màn hình đổi ngay)
         → server/write/schema.ts (kiểm đầu vào) → apply.ts (một transaction) → policy.ts (ghi)
 ```
 
-Có hai loại thay đổi: `patch` (đổi trường của một mục) và `move` (chuyển mục sang cha khác).
+Có ba loại thay đổi: `patch` (đổi trường của một mục), `move` (chuyển mục sang cha khác) và `delete` (xóa
+mục cùng cấp dưới). Tạo mục đi riêng bằng `POST /api/items`.
 
 ## 2. Lúc gửi
 
@@ -23,6 +24,12 @@ Có hai loại thay đổi: `patch` (đổi trường của một mục) và `mo
 | Tên, mô tả | Khi bấm **Save**; gửi ngay, kèm mọi thay đổi đang chờ |
 
 - Phân loại theo trường được đổi, không theo nơi sửa.
+- Tạo mục: gửi hết phần đang chờ rồi mới tạo; màn hình chỉ thêm mục khi database đã nhận.
+- Xóa sau xác nhận: gửi ngay. Xóa Subtask: giữ 10 giây để hoàn tác, rồi gửi ngay; gửi sớm hơn khi đóng
+  thông báo, có thao tác khác, rời module, ẩn hoặc đóng trang.
+- Xóa mục đã bị xóa (tab khác) coi như thành công.
+- Ô ngày gõ tay và ô Số ngày chỉ nhận giá trị khi Enter hoặc rời ô, nên thời gian chờ tính từ lúc đó.
+- Co giãn ngày mục cha gửi mọi mục cấp dưới bị đổi trong cùng một gói.
 - Các thay đổi cùng trường của một mục được gộp, chỉ gửi giá trị cuối.
 - Mỗi lúc chỉ một gói đang gửi. Chuyển cha đứng đầu gói.
 - Chuyển tab, ẩn hoặc đóng trang: gửi ngay phần đang chờ. Còn nội dung chưa lưu mà đóng trang thì trình
@@ -30,8 +37,8 @@ Có hai loại thay đổi: `patch` (đổi trường của một mục) và `mo
 - Đóng bảng chi tiết khi có chữ chưa Save: hộp thoại **Lưu**, **Bỏ**, **Ở lại**. Đóng bằng nút Back của
   trình duyệt thì chữ vẫn được giữ trong phiên, mở lại mục là thấy.
 
-Thanh trạng thái cạnh số phiên bản: `Đã lưu`, `N thay đổi chờ lưu (còn X giây)`, `Đang lưu…`,
-`Chưa lưu được`; kèm `DB: local` hoặc `DB: supabase`.
+Thanh trạng thái bên trái: `Đã lưu`, `N thay đổi chờ lưu (còn X giây)`, `Đang lưu…`,
+`Chưa lưu được`. Cạnh số phiên bản là `DB: local` hoặc `DB: supabase`.
 
 ## 3. Khi lỗi
 

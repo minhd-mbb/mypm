@@ -16,7 +16,8 @@ export function isDate(value: unknown): value is string {
 const isOptionalCount = (value: unknown): boolean =>
   value === undefined || (Number.isSafeInteger(value) && (value as number) > 0);
 
-function isItem(value: unknown): value is Item {
+/** Một mục đúng dạng (chưa xét quan hệ với mục cha). */
+export function isItem(value: unknown): value is Item {
   if (typeof value !== 'object' || value === null) return false;
   const item = value as Record<string, unknown>;
   return (
