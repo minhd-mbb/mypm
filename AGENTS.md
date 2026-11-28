@@ -18,6 +18,38 @@ MyPM là super app phục vụ nhu cầu cá nhân của chủ dự án. Chức 
 
 `AGENTS.md` quy định cách làm từng phần; `QUY_TRINH_PHAT_TRIEN.md` quy định thứ tự.
 
+## Superpowers — bắt buộc mỗi khi code
+
+Mọi thay đổi mã nguồn (tính năng, sửa lỗi, refactor, đổi hành vi) phải làm theo framework
+[Superpowers](https://github.com/obra/superpowers) (plugin `superpowers`, đối chiếu bản 7.0.2),
+**trừ khi chủ dự án ghi rõ "bỏ qua superpowers"** trong yêu cầu. Việc bỏ qua chỉ áp dụng cho yêu
+cầu đó.
+
+**Trước khi làm:** gọi skill `superpowers:using-superpowers` và các skill phù hợp. Nếu phiên làm
+việc không có các skill này, **dừng và báo chủ dự án** (cần bật plugin, mở phiên mới); không tự
+coi như đã làm theo.
+
+| Tình huống | Skill |
+|---|---|
+| Tính năng mới, đổi hành vi | `brainstorming` → `writing-plans` → `executing-plans` |
+| Viết bất kỳ mã tính năng hoặc sửa lỗi | `test-driven-development` |
+| Lỗi, test hỏng, hành vi lạ | `systematic-debugging` |
+| Trước khi báo xong | `verification-before-completion` |
+| Sau khi làm xong, trước khi gộp | `requesting-code-review`, `receiving-code-review` |
+| Kết thúc nhánh | `finishing-a-development-branch` |
+
+**Điều chỉnh cho MyPM** (ưu tiên hơn nội dung skill; thứ tự ưu tiên: yêu cầu của chủ dự án →
+file này và quy trình → skill):
+
+- Không build khi chủ dự án chưa duyệt tài liệu thiết kế.
+- Spec ở `docs/superpowers/specs/`, kế hoạch ở `docs/superpowers/plans/`, viết tiếng Việt.
+- **Chỉ commit, push khi chủ dự án yêu cầu**, kể cả bước commit mà skill hướng dẫn.
+- Làm tại chỗ trên nhánh tính năng, không tạo git worktree; không làm thẳng trên `main`.
+- Thực thi kế hoạch trong phiên (`executing-plans`). Dùng subagent (gồm cả review) chỉ khi chủ dự
+  án đồng ý.
+- Các quy tắc khác trong repo (bảo mật, giao diện, component, thư viện mới, repo công khai) vẫn áp
+  dụng.
+
 ## 2. Tư duy thiết kế: dựng sẵn và tái sử dụng
 
 Khi thích hợp, dựng sẵn một đối tượng dùng lại được (component, quy tắc nghiệp vụ, kiểu dữ liệu,
@@ -56,7 +88,7 @@ Không tự thêm database, API, cấu hình deploy hoặc xác thực khi chưa
 ## 5. Công nghệ và cấu trúc
 
 React, TypeScript (strict), Vite, React Router, Tailwind CSS, Radix UI, Lucide, Zustand,
-FullCalendar, React Flow, Vitest. Gantt và bảng danh sách tự viết. Dự kiến từ giai đoạn 2: Hono,
+FullCalendar, React Flow, Vitest, React Testing Library. Gantt và bảng danh sách tự viết. Dự kiến từ giai đoạn 2: Hono,
 Drizzle.
 
 | Thư mục | Nội dung |
@@ -67,7 +99,7 @@ Drizzle.
 | `brd/` | BRD |
 | `scripts/` | Script hỗ trợ |
 
-Lệnh: `npm run dev` (http://localhost:5173), `npm test`, `npm run build`, `npm run preview`,
+Lệnh: `npm run dev` (http://localhost:5173), `npm test`, `npm run test:watch`, `npm run build`, `npm run preview`,
 `npm run version:stamp`.
 
 Quy tắc kiến trúc:
