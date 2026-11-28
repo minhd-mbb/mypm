@@ -33,17 +33,17 @@ tại chỗ. Ô không áp dụng ghi `N/A – lý do`. Quy tắc: [QUY_TRINH_PH
 | REQ-20261128-07 | Nhập, xuất dữ liệu | 5 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
 | REQ-20261128-08 | Quiz | 5 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
 | REQ-20261128-09 | Báo cáo | 5 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
-| REQ-20261128-10 | Khung nhiều module, URL `/<module>/<chức năng>` | 2.2 | `shared/module.ts`, `modules/projects/url.ts` | `app/`, `shared/layout/`, `modules/*/index.ts` | UT: `url.test.ts` | Thủ công: máy tính, 375px, bản build | Chưa commit | Đã làm |
+| REQ-20261128-10 | Khung nhiều module, URL `/<module>/<chức năng>` | 2.2 | `shared/module.ts`, `modules/projects/url.ts` | `app/`, `shared/layout/`, `modules/*/index.ts` | UT: `url.test.ts` | Thủ công: máy tính, 375px, bản build | `23d6b25` | Đã commit |
 | REQ-20261128-11 | PostgreSQL, API, Supabase | 2 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
 | REQ-20261128-12 | Ứng dụng Android | 1, 5 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
-| REQ-20261128-13 | Bộ tài liệu hướng dẫn riêng cho MyPM | 2 | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | Chưa commit | Đã làm |
+| REQ-20261128-13 | Bộ tài liệu hướng dẫn riêng cho MyPM | 2 | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | `23d6b25` | Đã commit |
 | REQ-20261128-14 | Đưa giao diện về đúng `UI-DESIGN.md` | 2.1 (NFR-02) | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Chờ làm |
 | REQ-20261128-15 | Đưa mã nguồn về đúng coding standard | 2.1 (NFR-03) | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Chờ làm |
-| REQ-20261128-16 | Version stamp ở đáy ứng dụng | 2.1 (NFR-05) | `version.json` (`build`) | `shared/ui/VersionFooter.tsx`, `scripts/stamp-version.mjs`, `app/App.tsx` | UT: `src/version.test.ts` | Thủ công: máy tính, 375px, sáng và tối | Chưa commit | Đã làm |
-| REQ-20261128-17 | Quy tắc dựng sẵn, tái sử dụng component | 2.1 (NFR-06) | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | Chưa commit | Đã làm |
-| REQ-20261128-18 | Bảo vệ đầu vào: URL, dữ liệu đã lưu, CSP | 2.1 (NFR-07) | `modules/projects/url.ts`, `domain/validate.ts` | `url.ts`, `domain/validate.ts`, `vite.config.ts`, `index.html` | UT: `url.test.ts`, `validate.test.ts` | Thủ công: URL xấu, dữ liệu hỏng, CSP trên bản build | Chưa commit | Đã làm |
-| REQ-20261128-19 | Hướng dẫn an toàn thông tin trong coding standard | 2.1 (NFR-07) | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | Chưa commit | Đã làm |
-| REQ-20261128-20 | Component nền dùng chung (đợt 1) | 2.1 (NFR-06) | Props trong `shared/ui/` | `shared/ui/Button.tsx`, `Dialog.tsx`, `Drawer.tsx`, `EmptyState.tsx`, `shared/styles/tokens.css` | N/A – giao diện | Thủ công: drawer chi tiết, menu trượt, hộp xác nhận | Chưa commit | Đang làm |
+| REQ-20261128-16 | Version stamp ở đáy ứng dụng | 2.1 (NFR-05) | `version.json` (`build`) | `shared/ui/VersionFooter.tsx`, `scripts/stamp-version.mjs`, `app/App.tsx` | UT: `src/version.test.ts` | Thủ công: máy tính, 375px, sáng và tối | `23d6b25` | Đã commit |
+| REQ-20261128-17 | Quy tắc dựng sẵn, tái sử dụng component | 2.1 (NFR-06) | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | `23d6b25` | Đã commit |
+| REQ-20261128-18 | Bảo vệ đầu vào: URL, dữ liệu đã lưu, CSP | 2.1 (NFR-07) | `modules/projects/url.ts`, `domain/validate.ts` | `url.ts`, `domain/validate.ts`, `vite.config.ts`, `index.html` | UT: `url.test.ts`, `validate.test.ts` | Thủ công: URL xấu, dữ liệu hỏng, CSP trên bản build | `23d6b25` | Đã commit |
+| REQ-20261128-19 | Hướng dẫn an toàn thông tin trong coding standard | 2.1 (NFR-07) | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | `23d6b25` | Đã commit |
+| REQ-20261128-20 | Component nền dùng chung (đợt 1) | 2.1 (NFR-06) | Props trong `shared/ui/` | `shared/ui/Button.tsx`, `Dialog.tsx`, `Drawer.tsx`, `EmptyState.tsx`, `shared/styles/tokens.css` | N/A – giao diện | Thủ công: drawer chi tiết, menu trượt, hộp xác nhận | `23d6b25` | Đang làm |
 
 ## Chi tiết yêu cầu
 

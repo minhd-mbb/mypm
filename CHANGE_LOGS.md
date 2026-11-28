@@ -16,6 +16,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Kiểm tra tham số URL và dữ liệu localStorage, thêm CSP cho bản build (REQ-20261128-18).
 - Mở rộng mục an toàn thông tin của `CODING_STANDARD_AI.md` theo OWASP Top 10:2025 (REQ-20261128-19).
 - Chọn bộ icon `lucide-react` thay cho đề xuất Phosphor; ưu tiên Radix UI cho component (`UI-DESIGN.md`).
+- Commit `23d6b25` trên nhánh `feat/module-router-and-docs`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-27
 
