@@ -34,7 +34,7 @@ tại chỗ. Ô không áp dụng ghi `N/A – lý do`. Quy tắc: [QUY_TRINH_PH
 | REQ-20261128-08 | Quiz | 5 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
 | REQ-20261128-09 | Báo cáo | 5 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
 | REQ-20261128-10 | Khung nhiều module, URL `/<module>/<chức năng>` | 2.2 | `shared/module.ts`, `modules/projects/url.ts` | `app/`, `shared/layout/`, `modules/*/index.ts` | UT: `url.test.ts` | Thủ công: máy tính, 375px, bản build | `23d6b25` | Đã push |
-| REQ-20261128-11 | PostgreSQL, API, Supabase | 2 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
+| REQ-20261128-11 | PostgreSQL, API, Supabase | 2, 3.8 | `modules/projects/domain/changes.ts`, `server/migrations/`, API `/api/health`, `/api/items`, `/api/changes` | `server/` (ở gốc repo), `modules/projects/sync/`, `modules/projects/store/`, `modules/projects/components/DetailPanel.tsx`, `shared/ui/VersionFooter.tsx` | UT: `server/*.test.ts`, `server/db/*.test.ts`, `server/write/*.test.ts`, `sync/*.test.ts(x)`, `sync.test.ts`, `DetailSave.test.tsx`; database: `npm run test:db` | Thủ công trên database local: bốn view, kéo Gantt, Lịch, Mindmap (Mindmap bằng sự kiện chuột giả lập), Save, hoàn tác trước khi gửi, tắt API, hai tab, 375px và 1366px; chưa chạy Supabase, Cloudflare | N/A – chưa commit | Đang làm |
 | REQ-20261128-12 | Ứng dụng Android | 1, 5 | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Tương lai |
 | REQ-20261128-13 | Bộ tài liệu hướng dẫn riêng cho MyPM | 2 | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | `23d6b25` | Đã push |
 | REQ-20261128-14 | Đưa giao diện về đúng `UI-DESIGN.md` | 2.1 (NFR-02) | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Chờ làm |
@@ -45,10 +45,66 @@ tại chỗ. Ô không áp dụng ghi `N/A – lý do`. Quy tắc: [QUY_TRINH_PH
 | REQ-20261128-19 | Hướng dẫn an toàn thông tin trong coding standard | 2.1 (NFR-07) | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | N/A – chỉ sửa tài liệu | `23d6b25` | Đã push |
 | REQ-20261128-20 | Component nền dùng chung (đợt 1) | 2.1 (NFR-06) | Props trong `shared/ui/` | `shared/ui/Button.tsx`, `Dialog.tsx`, `Drawer.tsx`, `EmptyState.tsx`, `shared/styles/tokens.css` | N/A – giao diện | Thủ công: drawer chi tiết, menu trượt, hộp xác nhận | `23d6b25` | Đang làm |
 | REQ-20261128-21 | Superpowers và React Testing Library | 2.1 (NFR-08) | N/A – công cụ phát triển | `vitest.config.ts`, `src/test/setup.ts` | UT: `shared/ui/Dialog.test.tsx` | N/A – không đổi ứng dụng | `01cebc0` | Đang làm |
-| REQ-20261128-22 | Trạng thái mới, đổi tên và màu | BRD_projects_status | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Đã phân tích |
-| REQ-20261128-23 | Quy tắc tính trạng thái cha, con | BRD_projects_status | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | N/A – chưa làm | Đã phân tích |
+| REQ-20261128-22 | Trạng thái mới, đổi tên và màu | BRD_projects_status | `modules/projects/domain/types.ts`, `modules/projects/domain/validate.ts` | `modules/projects/components/common.tsx`, `modules/projects/views/`, `modules/projects/domain/seed.ts`, `shared/styles/tokens.css`, `shared/styles/index.css` | UT: `validate.test.ts`, `appearance.test.ts`, `GanttView.test.tsx`, `ListView.test.tsx` | Thủ công: bốn view, bản dev và bản build; 375px (Danh sách, chi tiết), 820px và 1366px; kéo thả Gantt, Lịch, Mindmap (Mindmap bằng sự kiện chuột giả lập); dữ liệu bản cũ; chưa thử máy thật, trình đọc màn hình | N/A – chưa commit | Đã làm |
+| REQ-20261128-23 | Quy tắc tính trạng thái cha, con | BRD_projects_status | `modules/projects/domain/types.ts`, `modules/projects/store/data.ts`, `shared/ui/Toast.tsx` | `modules/projects/domain/tree.ts`, `modules/projects/domain/status.ts`, `modules/projects/components/StatusField.tsx`, `modules/projects/components/UndoBar.tsx`, `modules/projects/components/UndoToast.tsx` | UT: `status.test.ts`, `data.test.ts`, `StatusField.test.tsx`, `DetailPanel.test.tsx`, `UndoBar.test.tsx`, `UndoToast.test.tsx`, `Toast.test.tsx` | Thủ công: đổi cả nhánh, hoàn tác bằng chuột và bàn phím | N/A – chưa commit | Đã làm |
+| REQ-20261128-24 | Danh sách: dot trạng thái, tooltip, bấm dòng, cột TT | 3.4 | `shared/ui/Tooltip.tsx` (props), `modules/projects/domain/outline.ts` | `modules/projects/components/StatusDots.tsx`, `useStatusChange.tsx`, `common.tsx`, `views/ListView.tsx` | UT: `Tooltip.test.tsx`, `StatusDots.test.tsx`, `outline.test.ts`, `ListView.test.tsx` | Thủ công: 375px, 768px, 820px, 1366px; bản build không lỗi console; chưa thử cảm ứng thật, trình đọc màn hình | N/A – chưa commit | Đã làm |
+| REQ-20261128-25 | ID số duy nhất và key của object | 3.1.1 | `modules/projects/domain/types.ts`, `domain/validate.ts`, `store/data.ts` (lưu `lastUid`) | `modules/projects/domain/identity.ts`, `domain/seed.ts`, `domain/tree.ts`, `components/DetailPanel.tsx` | UT: `identity.test.ts`, `validate.test.ts`, `tree.test.ts`, `data.test.ts`, `DetailPanel.test.tsx`, `ListView.test.tsx` | Thủ công trên bản build: dữ liệu lưu từ trước khi có key; key năm cấp; kéo đổi cha trên Mindmap (sự kiện chuột giả lập) rồi tải lại; 375px và 1366px | N/A – chưa commit | Đã làm |
+| REQ-20261128-26 | Chữ chỉ thị trạng thái, đổi màu To Do và Cancelled, Pending thành Hold | BRD_projects_status | `domain/types.ts` (chỉ nhãn) | `components/StatusLetters.tsx`, `components/common.tsx`, `views/ListView.tsx`, `shared/styles/tokens.css` | UT: `StatusLetters.test.tsx`, `ListView.test.tsx`, `StatusField.test.tsx` | Thủ công: Danh sách sáng và tối, đo tương phản chữ; Gantt, Lịch, Mindmap chế độ tối trên bản build. viền To Do sáng đổi thành `#667080` (4,59:1 trên dòng Urgent) | N/A – chưa commit | Đã làm |
+| REQ-20261128-27 | Bấm vào ô ngày là mở lịch | 3.4 | N/A – không đổi props | `shared/ui/DateInput.tsx` | UT: `DateInput.test.tsx` | Thủ công: trình duyệt máy tính; chưa thử điện thoại thật | N/A – chưa commit | Đã làm |
+| REQ-20261128-28 | Làm nổi nhánh đang mở ở Danh sách | 3.4 | N/A – giao diện | `modules/projects/domain/outline.ts`, `views/ListView.tsx`, `ProjectsModule.tsx` | UT: `outline.test.ts`, `ListView.test.tsx` | Thủ công: 375px (tối), 1000px (sáng, tối), dòng Urgent trong khung, console không lỗi | N/A – chưa commit | Đã làm |
 
 ## Chi tiết yêu cầu
+
+### REQ-20261128-11 — tiêu chí nghiệm thu giai đoạn 1
+
+[Kế hoạch](docs/superpowers/plans/2026-11-28-db-giai-doan-1-local.md). Đã làm xong giai đoạn 1.
+
+- Đổi database bằng một biến trong `.env.local`; giai đoạn này không ghi gì lên Supabase.
+- Bốn view đọc, ghi database local; tải lại trang vẫn còn thay đổi.
+- Lúc lưu, lỗi và xung đột đúng [DATA_WRITE_POLICY.md](docs/DATA_WRITE_POLICY.md).
+- Còn lại: giai đoạn 2 (Supabase), giai đoạn 3 (Cloudflare, đo CPU của mã thật cả đọc lẫn ghi).
+
+### REQ-20261128-11 — tiêu chí nghiệm thu giai đoạn 0
+
+Thiết kế và kế hoạch: [spec](docs/superpowers/specs/2026-11-28-database-api-design.md),
+[plan](docs/superpowers/plans/2026-11-28-db-giai-doan-0-do-cpu.md).
+
+- Có số đo CPU thật của đọc toàn bộ mục và ghi một gói trên Workers gói Free.
+- Kết luận Đạt hoặc Không đạt mức 10 ms.
+- Đo xong không còn Worker thử, bảng thử và mã thử.
+
+### REQ-20261128-25 — tiêu chí nghiệm thu
+
+Thiết kế và kế hoạch: [spec](docs/superpowers/specs/2026-11-28-id-va-key-design.md),
+[plan](docs/superpowers/plans/2026-11-28-id-va-key.md).
+
+- ID-01 đến ID-03, KEY-01 đến KEY-06 trong thiết kế đúng.
+- Dữ liệu đã lưu được cấp ID, key khi nạp và giữ nguyên thay đổi.
+- Key chỉ hiện ở bảng chi tiết; ID không hiện ở đâu.
+- Ngoài phạm vi: liên kết trực tiếp, sửa key, tạo và xóa object.
+
+### REQ-20261128-24 — tiêu chí nghiệm thu
+
+Thiết kế và kế hoạch: [spec](docs/superpowers/specs/2026-11-28-danh-sach-dot-tt-design.md),
+[plan](docs/superpowers/plans/2026-11-28-danh-sach-dot-tt.md).
+
+- Đổi trạng thái bằng một cú bấm dot; mục cha chỉ To Do, Cancelled, có xác nhận và hoàn tác.
+- Tooltip tên trạng thái hiện ngay khi trỏ hoặc focus.
+- Bấm chỗ trống ở ô Công việc mở, đóng cấp dưới.
+- Cột TT đánh số theo bảng đang hiện, từ Epic trở xuống.
+- Ngoài phạm vi: ID, key, các view khác.
+
+### REQ-20261128-22, -23 — tiêu chí nghiệm thu
+
+Thiết kế: [docs/superpowers/specs/2026-11-28-trang-thai-va-urgent-design.md](docs/superpowers/specs/2026-11-28-trang-thai-va-urgent-design.md).
+Kế hoạch: [docs/superpowers/plans/2026-11-28-trang-thai-va-urgent.md](docs/superpowers/plans/2026-11-28-trang-thai-va-urgent.md).
+
+- 5 trạng thái và cờ Urgent hiển thị đúng ở bốn view và bảng chi tiết, 375px và 1366px, sáng và tối.
+- ST-01 đến ST-13 và bảng ví dụ trong BRD trạng thái đúng.
+- Đặt To Do hoặc Cancelled ở mục cha: hỏi xác nhận kèm số mục, hoàn tác được trong 10 giây.
+- Không còn gì để tính tiến độ thì hiện `—`.
+- Dữ liệu đã lưu từ bản trước nạp được nguyên vẹn.
+- Ngoài phạm vi: lọc theo trạng thái, Kanban, hoàn tác nhiều bước.
 
 ### REQ-20261128-21 — còn lại
 

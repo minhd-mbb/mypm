@@ -50,20 +50,28 @@ Giá trị màu (hex)  →  token ngữ nghĩa (CSS variable, :root và :root.da
 | `--color-bg-primary` | `#4F46E5` | `#4F46E5` |
 | `--color-bg-primary-hover` | `#4338CA` | `#4338CA` |
 | `--color-bg-danger` | `#B91C1C` | `#B91C1C` |
+| `--color-bg-letter` | `#E5E7EB` | `#334155` |
 
 ### 1.4. Trạng thái
 
-Nền và chữ dùng cho pill; "đặc" dùng cho thanh Gantt, lịch và chấm (chữ trắng).
+Pill, thanh Gantt và sự kiện lịch dùng chung: nền pastel, chữ tối (chế độ tối thì ngược lại) và
+viền đậm. Icon trạng thái tô màu viền.
 
-| Trạng thái | Nền sáng / chữ | Nền tối / chữ | Đặc |
-|---|---|---|---|
-| Chưa làm (`status-todo`) | `#F1F5F9` / `#334155` | `#334155` / `#E2E8F0` | `#475569` |
-| Đang làm (`status-progress`) | `#DBEAFE` / `#1E40AF` | `#1E3A8A` / `#BFDBFE` | `#1D4ED8` |
-| Hoàn thành (`status-done`) | `#DCFCE7` / `#166534` | `#14532D` / `#BBF7D0` | `#15803D` |
-| Cảnh báo (`status-warning`) | `#FEF3C7` / `#92400E` | `#78350F` / `#FDE68A` | — |
-| Lỗi (`status-error`) | `#FEE2E2` / `#991B1B` | `#7F1D1D` / `#FECACA` | — |
+| Trạng thái | Sáng: nền / chữ / viền | Tối: nền / chữ / viền |
+|---|---|---|
+| To Do (`status-todo`) | `#E5E7EB` / `#4B5563` / `#667080` | `#2B3444` / `#CBD5E1` / `#94A3B8` |
+| In Progress (`status-progress`) | `#DBEAFE` / `#1E40AF` / `#2563EB` | `#17315F` / `#BFDBFE` / `#60A5FA` |
+| Done (`status-done`) | `#DCFCE7` / `#166534` / `#15803D` | `#12432A` / `#BBF7D0` / `#4ADE80` |
+| Cancelled (`status-cancelled`) | `#FEF9C3` / `#713F12` / `#A16207` | `#4A3F0B` / `#FEF08A` / `#CA8A04` |
+| Hold (`status-pending`) | `#EDE9FE` / `#5B21B6` / `#7C3AED` | `#382564` / `#DDD6FE` / `#A78BFA` |
+| Cờ Urgent (`flag-urgent`) | `#FCE7F3` / `#9D174D` / `#DB2777` | `#5B1638` / `#FBCFE8` / `#F472B6` |
+| Nền dòng Urgent (`flag-urgent-tint`) | `#FDF2F8` | `#2A1228` |
 
-Tên token: `--color-<tên>-bg`, `--color-<tên>-text`, `--color-<tên>-solid`.
+Tên token: `--color-<tên>-bg`, `--color-<tên>-text`, `--color-<tên>-border`. Trong mã, đặt lớp
+`.status-<trạng thái>` hoặc `.flag-urgent` rồi dùng `--st-bg`, `--st-text`, `--st-border`.
+
+Chưa dùng trong mã, giữ cho sau này: Cảnh báo (`status-warning`) `#FEF3C7` / `#92400E`, tối
+`#78350F` / `#FDE68A`; Lỗi (`status-error`) `#FEE2E2` / `#991B1B`, tối `#7F1D1D` / `#FECACA`.
 
 ### 1.5. Cấp phân cấp
 
@@ -124,7 +132,8 @@ Chỉ dùng **Lucide** (`lucide-react`).
 |---|---|
 | Module Dự án / Cài đặt | `FolderKanban` / `Settings` |
 | Danh sách / Lịch / Gantt / Mindmap | `ListTree` / `CalendarDays` / `ChartGantt` / `Network` |
-| Chưa làm / Đang làm / Hoàn thành | `Circle` / `CircleDashed` / `CircleCheck` |
+| To Do / In Progress / Done | `Circle` / `CircleDashed` / `CircleCheck` |
+| Cancelled / Hold / Urgent | `CircleX` / `CirclePause` / `Flame` |
 | Mở, đóng nhánh | `ChevronRight` |
 | Menu, đóng | `Menu`, `X` |
 | Sáng, tối | `Sun`, `Moon` |
@@ -161,16 +170,24 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `Dialog` | `actions` 1–3 nút, `size`, `dismissible`, nội dung tùy ý |
 | `Drawer` | `side` trái/phải, `footer` |
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
-| `DateInput` | Chỉ lưu giá trị hợp lệ |
+| `DateInput` | Chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch |
 | `Toggle` | Mở, đóng nhánh |
-| `VersionFooter` | Dòng phiên bản ở đáy ứng dụng |
+| `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
+| `VersionFooter` | Dòng phiên bản ở đáy ứng dụng; `status`: nội dung trạng thái bên trái |
+| `Tooltip` | `content`, `side`; hiện ngay khi trỏ hoặc focus; Radix Tooltip |
 
 Khung bố cục (`src/shared/layout/`): `ModuleFrame`, `NotFoundPage`.
 
-Riêng module Dự án: `TypeBadge`, `StatusDot`, `StatusSelect`, `StatusLegend`, `OpenToButtons`.
+Riêng module Dự án: `TypeBadge`, `StatusIcon`, `StatusPill`, `UrgentFlag`, `StatusField`,
+`StatusLetters`, `StatusLegend` (tham số `letters`), `UndoToast`, `UndoBar`, `OpenToButtons`,
+`SaveStatus` (trạng thái lưu và database đang dùng; lỗi dùng màu `danger`, đọc bằng trình đọc màn
+hình; số giây đếm ngược không được đọc liên tục).
 
-**Đã được đồng ý, chưa dựng:** `Field`, `SegmentedControl`, `StatusPill`/`Badge`/`Tag`, `Tooltip`,
-`Toast`, `Toolbar`, `ProgressBar`. **Để sau:** `DataTable`, menu thả xuống.
+Thông báo có thể phát sinh khi bảng trượt hoặc hộp thoại đang mở: Toast nằm ngoài không dùng được bằng
+bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo trong bảng, như `UndoBar`.
+
+**Đã được đồng ý, chưa dựng:** `Field`, `SegmentedControl`, `Badge`/`Tag`,
+`Toolbar`, `ProgressBar`. **Để sau:** `DataTable`, menu thả xuống.
 
 ### 5.1. Nút
 
@@ -191,10 +208,19 @@ Riêng module Dự án: `TypeBadge`, `StatusDot`, `StatusSelect`, `StatusLegend`
 ### 5.2. Trạng thái, badge, tag
 
 - Trạng thái **không bao giờ chỉ truyền đạt bằng màu**.
+- Cột Trạng thái của Danh sách dùng chữ chỉ thị **T, P, D, C, H** (To Do, In Progress, Done,
+  Cancelled, Hold) chữ thường, không đậm, mang màu viền; trạng thái hiện tại và chữ đang trỏ vào có
+  nền `--color-bg-letter`, chữ trên nền đó dùng màu `-text` để đạt AA. Mọi chữ đậm như nhau, kể cả chữ bị
+  khóa ở mục cha. Chú giải gạch chân và tô màu đúng chữ đó trong tên. Tên đầy đủ có ở tooltip.
 - Ở danh sách, card, chi tiết: **pill gồm icon hoặc chấm + nhãn chữ**.
 - Ở chỗ hẹp (thanh Gantt, lịch, nút mindmap, danh sách trên điện thoại): icon trạng thái theo mục 4,
   kèm chú giải trên view và nhãn cho trình đọc màn hình.
 - **Badge** là phân loại cấp hoặc trạng thái của bản ghi: bo 4px. **Tag** là nhãn lọc: bo tròn, có viền.
+- **Việc Urgent chưa xong phải nổi nhất:** dòng và thẻ có nền `flag-urgent-tint`, vạch hồng bên trái
+  và nhãn Urgent (chỗ hẹp: icon lửa); thanh Gantt và sự kiện lịch có viền hồng. Mục cha hiện số mục
+  cấp dưới đang Urgent.
+- **Done, Cancelled lùi xuống nền:** chữ `text-muted` (Cancelled gạch ngang), không giảm opacity của
+  chữ; thanh Gantt và sự kiện lịch mờ 55%, Cancelled viền đứt.
 
 ### 5.3. Bảng
 
@@ -223,8 +249,8 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 | Chữ trong SVG | Cắt ở tầng dữ liệu |
 
 - `nowrap` một mình không cắt gì; luôn đi kèm giới hạn chiều rộng.
-- Tooltip là thành phần của ứng dụng (`position: fixed`, lật khi hết chỗ, chỉ hiện khi chữ thật sự bị
-  cắt). Không dùng thuộc tính `title`.
+- Tooltip dùng component `Tooltip` (nổi trên cùng, lật khi hết chỗ). Chữ bị cắt: chỉ hiện khi thật sự
+  bị cắt. Nút chỉ có hình hoặc một chữ, như chữ trạng thái: luôn hiện tên. Không dùng thuộc tính `title`.
 - Trên cảm ứng không có hover: thông tin bị cắt phải xem được ở màn hình chi tiết.
 
 ## 7. Bố cục, điều hướng, responsive
@@ -268,9 +294,9 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc |
+| Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc |
 | Lịch tháng | Lọc theo cấp; quá nhiều thì gộp "+ thêm" |
-| Gantt | Mục cha là thanh mảnh có phần tiến độ; vạch hôm nay; cảm ứng chỉ xem |
+| Gantt | Mục cha là thanh mảnh, tiến độ là dải màu ở đáy; vạch hôm nay; cảm ứng chỉ xem |
 | Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút |
 
 ## 9. Tiếp cận

@@ -1,8 +1,12 @@
+import { useState } from 'react';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { Toggle } from '../../../shared/ui/Toggle';
-import { StatusDot, StatusLegend, StatusSelect, TypeBadge } from '../components/common';
+import { rowTone, StatusIcon, StatusLegend, TypeBadge, UrgentFlag } from '../components/common';
+import { StatusLetters } from '../components/StatusLetters';
 import { duration, formatDate } from '../../../shared/lib/dates';
-import type { Tree } from '../domain/tree';
+import { branchRange, rowNumbers } from '../domain/outline';
+import { pathTo, progressPercent, type Tree } from '../domain/tree';
+import type { Computed } from '../domain/types';
 import { useData } from '../store/data';
 import { useProjectRoute } from '../routing';
 import { OpenToButtons } from './OpenToButtons';
@@ -11,40 +15,80 @@ import { useOutline } from './useOutline';
 export function ListView({ tree }: { tree: Tree }) {
   const { rows, toggle, openTo, levels } = useOutline('list', tree, 'epic');
   const { openDetail } = useProjectRoute();
-  const { update, setDates } = useData();
+  const setDates = useData((s) => s.setDates);
+  const numbers = rowNumbers(rows.map((r) => r.node));
+  // Nhánh đang chọn: nhánh mở bằng nút mũi tên sau cùng. Không lưu lại.
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const range = branchRange(
+    rows.map(({ node, depth, open }) => ({ id: node.id, depth, open })),
+    focusId,
+  );
+
+  const flip = (node: Computed, open: boolean, byArrow: boolean) => {
+    if (open) {
+      // Đóng nhánh đang chọn hoặc một cấp trên của nó thì bỏ chọn.
+      if (focusId && pathTo(tree.byId, focusId).some((p) => p.id === node.id)) setFocusId(null);
+    } else if (byArrow) setFocusId(node.id);
+    toggle(node);
+  };
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
-        <OpenToButtons levels={levels} onPick={openTo} />
-        <StatusLegend />
+        <OpenToButtons
+          levels={levels}
+          onPick={(level) => {
+            setFocusId(null);
+            openTo(level);
+          }}
+        />
+        <StatusLegend letters />
       </div>
       <div className="min-h-0 flex-1 overflow-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <table className="w-full table-fixed border-collapse text-sm md:min-w-[1060px]">
+        <table className="w-full table-fixed border-collapse text-sm md:min-w-[1040px]">
           <thead className="sticky top-0 z-10 bg-slate-100 text-left text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
-              <th>Tên</th>
-              <th className="hidden w-40 md:table-cell">Trạng thái</th>
-              <th className="w-24 md:w-40">Bắt đầu</th>
-              <th className="w-24 md:w-40">Kết thúc</th>
+              <th className="w-14 px-1.5! md:w-16 md:px-3!">TT</th>
+              <th>Công việc</th>
+              <th className="hidden w-44 md:table-cell pointer-coarse:w-64">Trạng thái</th>
+              <th className="w-19 px-1.5! md:w-36 md:px-3!">Bắt đầu</th>
+              <th className="w-19 px-1.5! md:w-36 md:px-3!">Kết thúc</th>
               <th className="hidden w-20 text-right md:table-cell">Số ngày</th>
               <th className="hidden w-36 md:table-cell">Tiến độ</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ node, depth, open }) => {
+            {rows.map(({ node, depth, open }, index) => {
+              // Đang chọn nhánh thì chỉ nhóm của nó hiện thông tin từ cột Trạng thái, có khung bao.
+              const inGroup = !!range && index >= range.from && index <= range.to;
+              const detailed = !range || inGroup;
+              const frame = (side = '') =>
+                inGroup
+                  ? [
+                      index === range.from && 'border-t border-t-primary',
+                      index === range.to && 'border-b border-b-primary',
+                      side,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
+                  : '';
               const isParent = node.childIds.length > 0;
-              const percent = Math.round((node.doneLeaves / node.totalLeaves) * 100);
+              const percent = progressPercent(node);
+              const tone = rowTone(node);
               // Điện thoại và mục cha chỉ hiển thị ngày; mục cuối nhánh sửa được trên màn hình lớn.
               const dateCell = (field: 'start' | 'end') => (
-                <td className="px-3 py-1">
+                <td
+                  className={`px-1.5 py-1 md:px-3 ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary' : '')}`}
+                >
+                  {detailed && (
                   <span
                     className={`text-xs tabular-nums md:text-sm ${isParent ? '' : 'md:hidden'}`}
                     title={isParent ? 'Tính từ các mục con' : undefined}
                   >
                     {formatDate(node[field])}
                   </span>
-                  {!isParent && (
+                  )}
+                  {detailed && !isParent && (
                     <DateInput
                       className="field hidden w-full md:block"
                       aria-label={`${field === 'start' ? 'Bắt đầu' : 'Kết thúc'} của ${node.name}`}
@@ -61,46 +105,61 @@ export function ListView({ tree }: { tree: Tree }) {
               return (
                 <tr
                   key={node.id}
-                  className="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
+                  className={`border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row}`}
                 >
-                  <td className="py-1 pr-2">
+                  <td className={`px-1.5 py-1 text-xs text-muted tabular-nums md:px-3 ${tone.row} ${frame('border-l border-l-primary')}`}>{numbers[node.id]}</td>
+                  {/* Bấm chỗ trống để mở, đóng nhánh; bàn phím dùng nút mũi tên. */}
+                  <td
+                    className={`py-1 pr-2 ${isParent ? 'cursor-pointer' : ''} ${frame()}`}
+                    onClick={(e) => {
+                      if (isParent && !(e.target as HTMLElement).closest('button')) flip(node, open, false);
+                    }}
+                  >
                     <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 14 + 4 }}>
-                      <Toggle open={open} hidden={!isParent} onClick={() => toggle(node)} />
+                      <Toggle open={open} hidden={!isParent} onClick={() => flip(node, open, true)} />
                       <span className="hidden sm:inline-flex">
                         <TypeBadge type={node.type} />
                       </span>
                       <span className="inline-flex md:hidden">
-                        <StatusDot status={node.status} />
+                        <StatusIcon status={node.status} />
                       </span>
                       <button
                         type="button"
-                        className={`min-w-0 cursor-pointer truncate py-1 text-left hover:text-indigo-600 hover:underline ${isParent ? 'font-medium' : ''}`}
+                        className={`min-w-0 cursor-pointer truncate py-1 text-left hover:text-indigo-600 hover:underline ${isParent ? 'font-medium' : ''} ${tone.name}`}
                         title={node.name}
                         onClick={() => openDetail(node.id)}
                       >
                         {node.name}
                       </button>
+                      <span className="inline-flex md:hidden">
+                        <UrgentFlag node={node} compact />
+                      </span>
+                      <span className="ml-auto hidden pl-1 md:inline-flex">
+                        <UrgentFlag node={node} />
+                      </span>
                     </div>
                   </td>
-                  <td className="hidden px-3 py-1 md:table-cell">
-                    <StatusSelect
-                      value={node.status}
-                      disabled={isParent}
-                      onChange={(status) => update(node.id, { status })}
-                    />
+                  <td className={`hidden px-3 py-1 md:table-cell ${frame()}`}>
+                    {detailed && <StatusLetters node={node} />}
                   </td>
                   {dateCell('start')}
                   {dateCell('end')}
-                  <td className="hidden px-3 py-1 text-right tabular-nums md:table-cell">
-                    {duration(node.start, node.end)}
+                  <td className={`hidden px-3 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
+                    {detailed && duration(node.start, node.end)}
                   </td>
-                  <td className="hidden px-3 py-1 md:table-cell">
-                    <div className="flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                        <div className="h-full rounded-full bg-green-600" style={{ width: `${percent}%` }} />
+                  <td className={`hidden px-3 py-1 md:table-cell ${frame('md:border-r md:border-r-primary')}`}>
+                    {!detailed ? null : percent === null ? (
+                      <span role="img" aria-label="Không có mục nào để tính tiến độ" className="text-xs text-muted">
+                        —
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                          <div className="h-full rounded-full bg-green-600" style={{ width: `${percent}%` }} />
+                        </div>
+                        <span className="w-9 text-right text-xs text-slate-500 tabular-nums">{percent}%</span>
                       </div>
-                      <span className="w-9 text-right text-xs text-slate-500 tabular-nums">{percent}%</span>
-                    </div>
+                    )}
                   </td>
                 </tr>
               );

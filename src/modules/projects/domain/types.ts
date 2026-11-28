@@ -1,5 +1,7 @@
 export type ItemType = 'space' | 'project' | 'epic' | 'task' | 'subtask';
-export type Status = 'todo' | 'in_progress' | 'done';
+export type Status = 'todo' | 'in_progress' | 'done' | 'cancelled' | 'pending';
+/** Hai trạng thái đặt được trực tiếp ở mục cha; áp cho cả nhánh. */
+export type ParentStatus = 'todo' | 'cancelled';
 
 /** Mọi cấp dùng chung một cấu trúc, sau này ánh xạ thẳng sang bảng trong PostgreSQL. */
 export interface Item {
@@ -12,15 +14,29 @@ export interface Item {
   start: string; // YYYY-MM-DD
   end: string; // YYYY-MM-DD, tính cả ngày cuối
   status: Status;
+  /** Cờ ưu tiên; không có nghĩa là tắt. */
+  urgent?: boolean;
+  /** ID số: duy nhất toàn ứng dụng, không cấp lại, không hiển thị. Thiếu thì cấp khi nạp dữ liệu. */
+  uid?: number;
+  /** Phần chữ của key, chỉ Space và Project. */
+  code?: string;
+  /** Số của riêng mục dưới cha hiện tại, chỉ Epic trở xuống. */
+  no?: number;
+  /** Số lớn nhất đã cấp cho con; giữ lại cả khi hết con. */
+  lastChildNo?: number;
 }
 
 export type Items = Record<string, Item>;
 
 export interface Computed extends Item {
   childIds: string[];
-  /** Số mục cuối nhánh (thường là subtask) đã xong / tổng số. */
+  /** Số mục cuối nhánh (thường là subtask) đã xong / tổng số, không tính mục Cancelled. */
   doneLeaves: number;
   totalLeaves: number;
+  /** Cờ Urgent đang bật và mục chưa Done, chưa Cancelled. */
+  urgentShown: boolean;
+  /** Số mục ở mọi cấp bên dưới đang hiện Urgent. */
+  urgentCount: number;
 }
 
 export const TYPES: ItemType[] = ['space', 'project', 'epic', 'task', 'subtask'];
@@ -33,19 +49,20 @@ export const TYPE_LABEL: Record<ItemType, string> = {
   subtask: 'Subtask',
 };
 
-export const STATUSES: Status[] = ['todo', 'in_progress', 'done'];
+export const STATUSES: Status[] = ['todo', 'in_progress', 'done', 'cancelled', 'pending'];
+
+export const PARENT_STATUSES: readonly ParentStatus[] = ['todo', 'cancelled'];
 
 export const STATUS_LABEL: Record<Status, string> = {
-  todo: 'Chưa làm',
-  in_progress: 'Đang làm',
-  done: 'Hoàn thành',
+  todo: 'To Do',
+  in_progress: 'In Progress',
+  done: 'Done',
+  cancelled: 'Cancelled',
+  pending: 'Hold',
 };
 
-export const STATUS_COLOR: Record<Status, string> = {
-  todo: '#64748b',
-  in_progress: '#2563eb',
-  done: '#15803d',
-};
+/** Mục đã đóng: không còn là việc phải làm. */
+export const isClosed = (status: Status): boolean => status === 'done' || status === 'cancelled';
 
 export const depthOf = (type: ItemType) => TYPES.indexOf(type);
 export const parentTypeOf = (type: ItemType): ItemType | null => TYPES[depthOf(type) - 1] ?? null;

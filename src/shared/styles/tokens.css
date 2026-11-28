@@ -18,6 +18,26 @@
   --color-bg-primary: #4f46e5;
   --color-bg-primary-hover: #4338ca;
   --color-bg-danger: #b91c1c;
+  --color-bg-letter: #e5e7eb;
+  --color-status-todo-bg: #e5e7eb;
+  --color-status-todo-text: #4b5563;
+  --color-status-todo-border: #667080;
+  --color-status-progress-bg: #dbeafe;
+  --color-status-progress-text: #1e40af;
+  --color-status-progress-border: #2563eb;
+  --color-status-done-bg: #dcfce7;
+  --color-status-done-text: #166534;
+  --color-status-done-border: #15803d;
+  --color-status-cancelled-bg: #fef9c3;
+  --color-status-cancelled-text: #713f12;
+  --color-status-cancelled-border: #a16207;
+  --color-status-pending-bg: #ede9fe;
+  --color-status-pending-text: #5b21b6;
+  --color-status-pending-border: #7c3aed;
+  --color-flag-urgent-bg: #fce7f3;
+  --color-flag-urgent-text: #9d174d;
+  --color-flag-urgent-border: #db2777;
+  --color-flag-urgent-tint: #fdf2f8;
 }
 
 :root.dark {
@@ -35,6 +55,26 @@
   --color-text-muted: #94a3b8;
   --color-text-link: #a5b4fc;
   --color-text-selected: #e0e7ff;
+  --color-bg-letter: #334155;
+  --color-status-todo-bg: #2b3444;
+  --color-status-todo-text: #cbd5e1;
+  --color-status-todo-border: #94a3b8;
+  --color-status-progress-bg: #17315f;
+  --color-status-progress-text: #bfdbfe;
+  --color-status-progress-border: #60a5fa;
+  --color-status-done-bg: #12432a;
+  --color-status-done-text: #bbf7d0;
+  --color-status-done-border: #4ade80;
+  --color-status-cancelled-bg: #4a3f0b;
+  --color-status-cancelled-text: #fef08a;
+  --color-status-cancelled-border: #ca8a04;
+  --color-status-pending-bg: #382564;
+  --color-status-pending-text: #ddd6fe;
+  --color-status-pending-border: #a78bfa;
+  --color-flag-urgent-bg: #5b1638;
+  --color-flag-urgent-text: #fbcfe8;
+  --color-flag-urgent-border: #f472b6;
+  --color-flag-urgent-tint: #2a1228;
 }
 
 /* Ánh xạ sang class Tailwind: bg-surface, text-ink, border-line… */
@@ -57,4 +97,5 @@
   --color-primary: var(--color-bg-primary);
   --color-primary-hover: var(--color-bg-primary-hover);
   --color-danger: var(--color-bg-danger);
+  --color-letter: var(--color-bg-letter);
 }

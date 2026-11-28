@@ -3,4 +3,7 @@ dist/
 *.log
 *.tsbuildinfo
 .env*
+!.env.example
 .claude/settings.local.json
+.dev.vars
+.wrangler/

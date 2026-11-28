@@ -1,11 +1,13 @@
+import { Flame } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Toggle } from '../../../shared/ui/Toggle';
-import { StatusLegend } from '../components/common';
+import { rowTone, StatusIcon, StatusLegend, statusSummary } from '../components/common';
 import { addDays, diffDays, duration, formatDate, formatShort, todayIso, weekday } from '../../../shared/lib/dates';
-import { buildTree, setLeafDates, shiftSubtree } from '../domain/tree';
-import { STATUS_COLOR, type Computed, type Items } from '../domain/types';
+import { buildTree, progressPercent, setLeafDates, shiftSubtree, timeSpan } from '../domain/tree';
+import type { Computed, Items } from '../domain/types';
 import { useData } from '../store/data';
 import { useProjectRoute } from '../routing';
+import { markClass } from './appearance';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
 
@@ -51,8 +53,10 @@ export function GanttView() {
   // Khung thời gian tính từ dữ liệu đã lưu nên đứng yên khi đang kéo.
   const range = useMemo(() => {
     const today = todayIso();
-    const first = [today, ...roots.map((id) => committed.byId[id].start)].sort()[0];
-    const last = [today, ...roots.map((id) => committed.byId[id].end)].sort().at(-1)!;
+    // Gồm cả mục Cancelled: ngày của cha không còn bao chúng.
+    const span = timeSpan(committed, roots);
+    const first = span && span.first < today ? span.first : today;
+    const last = span && span.last > today ? span.last : today;
     // Bắt đầu từ thứ Hai, chừa lề hai bên để còn chỗ kéo.
     const padded = addDays(first, -14);
     const start = addDays(padded, -((weekday(padded) + 6) % 7));
@@ -85,7 +89,7 @@ export function GanttView() {
     const el = scrollRef.current;
     if (!el || previousDayW.current === dayW) return;
     if (previousDayW.current === null) {
-      const first = roots.map((id) => committed.byId[id].start).sort()[0];
+      const first = timeSpan(committed, roots)?.first ?? todayIso();
       el.scrollLeft = Math.max(0, (diffDays(range.start, first) - 3) * dayW);
     } else {
       el.scrollLeft = (el.scrollLeft / previousDayW.current) * dayW;
@@ -225,8 +229,7 @@ export function GanttView() {
               const isParent = node.childIds.length > 0;
               const left = diffDays(range.start, node.start) * dayW;
               const barWidth = duration(node.start, node.end) * dayW;
-              const color = STATUS_COLOR[node.status];
-              const percent = (node.doneLeaves / node.totalLeaves) * 100;
+              const percent = progressPercent(node) ?? 0;
               const dragging = drag?.id === node.id;
               return (
                 <div
@@ -238,7 +241,7 @@ export function GanttView() {
                     <Toggle open={open} hidden={!isParent} onClick={() => toggle(node)} />
                     <button
                       type="button"
-                      className={`min-w-0 cursor-pointer truncate text-left text-sm hover:underline ${isParent ? 'font-medium' : ''}`}
+                      className={`min-w-0 cursor-pointer truncate text-left text-sm hover:underline ${isParent ? 'font-medium' : ''} ${rowTone(node).name}`}
                       title={node.name}
                       onClick={() => openDetail(node.id)}
                     >
@@ -250,12 +253,12 @@ export function GanttView() {
                       data-bar={node.id}
                       role="button"
                       tabIndex={0}
-                      aria-label={`${node.name}: ${formatDate(node.start)} đến ${formatDate(node.end)}`}
+                      aria-label={`${node.name}: ${formatDate(node.start)} đến ${formatDate(node.end)}, ${statusSummary(node)}`}
                       title={`${node.name}\n${formatDate(node.start)} – ${formatDate(node.end)} (${duration(node.start, node.end)} ngày)`}
-                      className={`group absolute z-10 cursor-grab active:cursor-grabbing ${
-                        isParent ? 'top-2.5 h-4 rounded-sm' : 'top-1.5 h-6 rounded-md shadow-sm'
+                      className={`${markClass(node)} group absolute z-10 cursor-grab border border-(--st-border) bg-(--st-bg) text-(--st-text) active:cursor-grabbing ${
+                        isParent ? 'top-2.5 h-4 rounded-sm' : 'top-1.5 h-6 rounded-md'
                       } ${dragging ? 'ring-2 ring-indigo-400' : ''}`}
-                      style={{ left, width: barWidth, background: isParent ? `${color}55` : color }}
+                      style={{ left, width: barWidth }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') openDetail(node.id);
                       }}
@@ -265,11 +268,20 @@ export function GanttView() {
                       }}
                       {...dragProps(node, 'move')}
                     >
+                      {/* Tiến độ của mục cha: dải màu ở đáy thanh. */}
                       {isParent && (
                         <div
-                          className="pointer-events-none h-full rounded-sm"
-                          style={{ width: `${percent}%`, background: color }}
+                          className="pointer-events-none absolute bottom-0 left-0 h-1 bg-(--st-border)"
+                          style={{ width: `${percent}%` }}
                         />
+                      )}
+                      {barWidth >= 18 && (
+                        <span className="pointer-events-none absolute inset-y-0 left-0.5 flex items-center gap-0.5">
+                          {node.urgentShown && barWidth >= 34 && (
+                            <Flame className="size-3.5 text-(--color-flag-urgent-border)" aria-hidden />
+                          )}
+                          <StatusIcon status={node.status} decorative />
+                        </span>
                       )}
                       {!isParent &&
                         (['start', 'end'] as const).map((side) => (

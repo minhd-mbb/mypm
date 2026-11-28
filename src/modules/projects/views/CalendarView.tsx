@@ -3,13 +3,15 @@ import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin from '@fullcalendar/react/interaction';
 import viLocale from '@fullcalendar/react/locales/vi';
 import classicTheme from '@fullcalendar/react/themes/classic';
+import { Flame } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { StatusLegend } from '../components/common';
+import { StatusIcon, StatusLegend, statusSummary } from '../components/common';
 import { addDays, diffDays } from '../../../shared/lib/dates';
 import { subtreeIds, type Tree } from '../domain/tree';
-import { depthOf, STATUS_COLOR, TYPE_LABEL, TYPES, type ItemType } from '../domain/types';
+import { depthOf, TYPE_LABEL, TYPES, type ItemType, type Status } from '../domain/types';
 import { useData } from '../store/data';
 import { useProjectRoute } from '../routing';
+import { markClass, statusVar } from './appearance';
 
 export default function CalendarView({ tree }: { tree: Tree }) {
   const { scopeId, openDetail } = useProjectRoute();
@@ -35,8 +37,10 @@ export default function CalendarView({ tree }: { tree: Tree }) {
         end: addDays(n.end, 1), // FullCalendar coi ngày kết thúc là không bao gồm.
         allDay: true,
         display: 'block',
-        color: STATUS_COLOR[n.status],
-        contrastColor: '#ffffff',
+        color: statusVar(n.status, 'bg'),
+        contrastColor: statusVar(n.status, 'text'),
+        className: `mark-event ${markClass(n)}`,
+        extendedProps: { status: n.status, urgent: n.urgentShown, summary: statusSummary(n) },
         durationEditable: n.childIds.length === 0,
       }));
   }, [tree, scopeId, level]);
@@ -64,6 +68,21 @@ export default function CalendarView({ tree }: { tree: Tree }) {
           height="100%"
           headerToolbar={{ left: 'title', right: 'today prev,next' }}
           events={events}
+          eventContent={(info) => {
+            const { status, urgent, summary } = info.event.extendedProps as {
+              status: Status;
+              urgent: boolean;
+              summary: string;
+            };
+            return (
+              <span className="flex min-w-0 items-center gap-1 px-1">
+                {urgent && <Flame className="size-3.5 shrink-0 text-(--color-flag-urgent-border)" aria-hidden />}
+                <StatusIcon status={status} decorative />
+                <span className="truncate">{info.event.title}</span>
+                <span className="sr-only">, {summary}</span>
+              </span>
+            );
+          }}
           editable
           eventResizableFromStart
           dayMaxEvents

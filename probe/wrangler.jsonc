@@ -1,0 +1,12 @@
+// MÃ THỬ, SẼ BỎ. Secret PROBE_TOKEN nạp bằng `wrangler secret put`; chuỗi kết nối nằm trong cấu hình
+// Hyperdrive trên Cloudflare, không ghi ở đây.
+{
+  "name": "mypm-probe",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-07-01",
+  // Thư viện `postgres` cần Buffer, crypto và events của Node.
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // ID cấu hình Hyperdrive (không phải bí mật).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "50088266df3c45ddb7eb7cda3b551415" }],
+}

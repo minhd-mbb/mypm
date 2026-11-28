@@ -24,6 +24,42 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Cập nhật `brd/BRD_projects_status.md`: Urgent tách thành cờ ưu tiên, In Progress màu pastel blue, con lẫn To Do và Pending cho cha In Progress (REQ-20261128-22, -23).
 - Chốt Q3, Q6, Q7, Q9, Q10, Q11 thành quy tắc ST-09 đến ST-13 trong `brd/BRD_projects_status.md`; REQ-20261128-22, -23 chuyển `Đã phân tích`.
 - Commit `01cebc0` trên nhánh `chore/superpowers-testing-status-brd`; ghi mã commit vào `TRACEABILITY.md`.
+- Viết thiết kế trạng thái mới và cờ Urgent tại `docs/superpowers/specs/2026-11-28-trang-thai-va-urgent-design.md`, chờ duyệt (REQ-20261128-22, -23).
+- Thiết kế trạng thái được duyệt; thêm kế hoạch `docs/superpowers/plans/2026-11-28-trang-thai-va-urgent.md` và tiêu chí nghiệm thu trong `TRACEABILITY.md`; đồng ý thêm `@radix-ui/react-toast` (REQ-20261128-22, -23).
+- Làm Task 1–5 và phần lớn Task 6: 5 trạng thái, cờ Urgent, cách tính cha con, đổi cả nhánh và hoàn tác, Danh sách, chi tiết, Toast (thêm thư viện @radix-ui/react-toast). Dừng ở Task 6 vì bàn phím chưa tới được Toast khi bảng chi tiết đang mở (REQ-20261128-22, -23).
+- Khi bảng chi tiết đang mở, hoàn tác hiện ở dải đáy bảng (`UndoBar`, F8 để tới) vì bàn phím không dùng được Toast ở ngoài; danh sách mục con dùng icon lửa (REQ-20261128-23).
+- Gantt, Lịch, Mindmap dùng 5 trạng thái, token màu pastel và dấu Urgent; khung Gantt tính cả mục Cancelled (REQ-20261128-22).
+- Cập nhật BRD (thêm ST-14 đến ST-16), `UI-DESIGN.md`, thiết kế, `TRACEABILITY.md`, `README.md` theo mã mới; stamp `261128.1501` (REQ-20261128-22, -23).
+- Viết thiết kế Danh sách (dot trạng thái, tooltip, bấm dòng, cột TT) tại `docs/superpowers/specs/2026-11-28-danh-sach-dot-tt-design.md`, chờ duyệt; đồng ý thêm `@radix-ui/react-tooltip`; ghi quy tắc đã chốt cho ID và key (REQ-20261128-24, -25).
+- Duyệt thiết kế Danh sách; chốt giữ mã URL hiện tại, ID số chỉ là cách nhận dạng thêm; thêm kế hoạch `docs/superpowers/plans/2026-11-28-danh-sach-dot-tt.md`, cập nhật BRD và traceability (REQ-20261128-24, -25).
+- Danh sách: đổi trạng thái bằng nút dot với component `Tooltip` mới (thêm `@radix-ui/react-tooltip`), bấm chỗ trống để mở nhánh, cột "Công việc" và cột TT; thu cột ngày để tên còn đủ chỗ; stamp `261128.1556` (REQ-20261128-24).
+- Viết thiết kế ID và key của object tại `docs/superpowers/specs/2026-11-28-id-va-key-design.md`, chờ duyệt (REQ-20261128-25).
+- Duyệt thiết kế ID và key; thêm kế hoạch `docs/superpowers/plans/2026-11-28-id-va-key.md` và tiêu chí nghiệm thu (REQ-20261128-25).
+- Thêm ID số (không hiển thị) và key cho mọi object; dữ liệu đang lưu được cấp khi nạp; chuyển cha cấp key mới; bảng chi tiết hiện key; BRD thêm mục 3.1.1; stamp `261128.1620` (REQ-20261128-25).
+- Viết thiết kế chữ trạng thái, đổi màu To Do và Cancelled, Pending thành Hold tại `docs/superpowers/specs/2026-11-28-chu-trang-thai-hold-design.md`, chờ duyệt (REQ-20261128-26).
+- Đổi Pending thành Hold, đổi màu To Do và Cancelled cho nhau; cột Trạng thái ở Danh sách dùng chữ T, P, D, C, H, chú giải gạch chân chữ; bỏ làm mờ chữ bị khóa ở mục cha (REQ-20261128-26).
+- Stamp `261128.1636`; ghi nhận chữ To Do trên dòng Urgent (chế độ sáng) đạt 4,43:1, chờ quyết định.
+- Đổi viền To Do (sáng) thành `#667080`; chữ trạng thái không in đậm (REQ-20261128-26).
+- Bấm vào ô ngày là mở lịch, trong `shared/ui/DateInput.tsx` (REQ-20261128-27); stamp `261128.1640`.
+- Cột Trạng thái ở Danh sách: chữ hiện tại và chữ đang trỏ vào có nền xám thay cho gạch dưới (REQ-20261128-26); stamp `261128.1659`.
+- Viết thiết kế làm nổi nhánh đang mở ở Danh sách tại `docs/superpowers/specs/2026-11-28-khung-nhanh-dang-mo-design.md`, chờ duyệt (REQ-20261128-28).
+- Danh sách: mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn; duyệt thiết kế, thêm kế hoạch; stamp `261128.1710` (REQ-20261128-28).
+- Chốt Cloudflare host web và chạy API trên Workers; thêm tham chiếu `CLOUD_FLARE.md` (chủ dự án bổ sung) vào `AGENTS.md`, `CODING_STANDARD_AI.md`, quy trình; cập nhật BRD mục 2.
+- Viết thiết kế cơ sở dữ liệu, API và đồng bộ tại `docs/superpowers/specs/2026-11-28-database-api-design.md`, chờ duyệt (REQ-20261128-11).
+- Thêm giai đoạn 0 (đo thử CPU trên Cloudflare) vào thiết kế cơ sở dữ liệu, theo chủ dự án (REQ-20261128-11).
+- Duyệt thiết kế cơ sở dữ liệu; thêm kế hoạch giai đoạn 0 `docs/superpowers/plans/2026-11-28-db-giai-doan-0-do-cpu.md` (REQ-20261128-11).
+- Giai đoạn 0, Task 1: thêm Worker thử đo CPU trong `probe/` (sẽ xóa sau khi đo), thư viện `hono`, `postgres`, `wrangler`; bỏ qua `.dev.vars`, `.wrangler/` trong git; cho `src/test/setup.ts` chạy được ở môi trường node; stamp `261128.1946` (REQ-20261128-11).
+- Triển khai Worker thử và đo: không nối được tới Supabase do chứng thư pooler thuộc CA riêng; ghi `docs/superpowers/specs/2026-11-28-ket-qua-do-cpu.md`; ghi thêm lý do lỗi (đã che chuỗi kết nối) vào log của Worker thử (REQ-20261128-11).
+- Chốt dùng Hyperdrive (tắt bộ đệm) để nối Worker với Supabase; sửa Worker thử, `AGENTS.md`, BRD, thiết kế và kế hoạch (REQ-20261128-11).
+- Gắn cấu hình Hyperdrive (do chủ dự án tạo) vào Worker thử; đã kiểm bộ đệm tắt, dùng kết nối trực tiếp (REQ-20261128-11).
+- Đo qua Hyperdrive: không lỗi, nhưng đường đọc 318 dòng thường vượt 10 ms CPU; ghi kết quả (REQ-20261128-11).
+- Chủ dự án chọn tải dữ liệu theo phạm vi; giữ `probe/` để đo lại, thêm `probe/README.md`; xóa log đo tạm trên máy (REQ-20261128-11).
+- Chốt tải theo Project (B1) trong thiết kế; thêm vào `probe/` địa chỉ đọc theo Project, đọc đóng gói JSON tại database và `measure-chunk.mjs`, chưa triển khai (REQ-20261128-11).
+- Đo lần 3: đường đọc đạt 10 ms CPU khi database đóng gói JSON; ghi kết quả (REQ-20261128-11).
+- Chốt tải toàn bộ dữ liệu một lượt, database đóng gói JSON, kèm ngưỡng đo lại (REQ-20261128-11).
+- Thêm kế hoạch giai đoạn 1 `docs/superpowers/plans/2026-11-28-db-giai-doan-1-local.md`, chờ duyệt (REQ-20261128-11).
+- Giai đoạn 1, Task 1: thêm `drizzle-orm`, `drizzle-kit`, `zod`, `@hono/node-server`; `server/config.ts` (đọc và kiểm biến môi trường), `.env.example`, script tạo database local và `docs/DATABASE_LOCAL.md`; build kiểm kiểu cả `server/`; stamp `261128.2059` (REQ-20261128-11).
+- Giai đoạn 1, Task 2: schema bảng `items`, migration `0000_init` kèm `.down.sql`, lệnh `db:migrate`, `db:rollback`, `db:seed`, `test:db`; Node chạy mã TypeScript qua `scripts/ts-resolve.mjs`; đã nạp 318 mục vào database local; stamp `261128.2115` (REQ-20261128-11).
 
 ## 2026-11-27
 
@@ -31,3 +67,8 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Thêm dữ liệu giả lập và quy tắc cộng dồn ngày, trạng thái (`src/domain/`).
 - Thêm bốn view: Danh sách, Lịch tháng, Gantt, Mindmap (`src/views/`).
 - Thêm thanh chọn phạm vi, bảng chi tiết, chế độ sáng tối, bố cục điện thoại (`src/App.tsx`, `src/components/`).
+- Thêm cấu hình hai database (`.env.example`, một biến `DB_TARGET`), `docs/DATABASE_LOCAL.md`, schema và migration `items`, lệnh nạp dữ liệu mẫu (REQ-20261128-11).
+- Thêm API Hono (`/api/health`, `/api/items`, `/api/changes`) trong `server/`; thêm thư viện `hono`, `@hono/node-server`, `drizzle-orm`, `drizzle-kit`, `postgres`, `zod`, `wrangler` (REQ-20261128-11).
+- Giao diện đọc, ghi qua API thay cho localStorage: hàng đợi tự lưu 5 giây (tối đa 30 giây), nút Save cho tên và mô tả, thanh trạng thái lưu, màn hình lỗi tải; bỏ nút đặt lại dữ liệu; `npm run dev` chạy cả web và API (REQ-20261128-11).
+- Thêm `docs/DATA_WRITE_POLICY.md`; cập nhật `AGENTS.md` (sang giai đoạn 2), BRD (mục 3.8), `README.md`, `UI-DESIGN.md`, `TRACEABILITY.md` (REQ-20261128-11).
+- Xóa dòng tên và giờ dán nhầm trong `CLOUD_FLARE.md` trước khi đưa lên repo công khai.

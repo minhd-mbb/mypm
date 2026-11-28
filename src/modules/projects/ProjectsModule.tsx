@@ -3,9 +3,11 @@ import { lazy, Suspense, useEffect, useMemo } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router';
 import { ModuleFrame } from '../../shared/layout/ModuleFrame';
 import { NotFoundPage } from '../../shared/layout/NotFoundPage';
+import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { DetailPanel } from './components/DetailPanel';
 import { Sidebar } from './components/Sidebar';
+import { UndoToast } from './components/UndoToast';
 import { buildTree, pathTo } from './domain/tree';
 import { useProjectRoute } from './routing';
 import { useData } from './store/data';
@@ -105,7 +107,7 @@ function ViewPage() {
       bottomNav={<ViewLinks placement="bottom" />}
     >
       <Suspense fallback={<EmptyState tone="loading" title="Đang tải…" />}>
-        {view === 'list' && <ListView tree={tree} />}
+        {view === 'list' && <ListView key={scopeId ?? 'all'} tree={tree} />}
         {view === 'gantt' && <GanttView key={scopeId ?? 'all'} />}
         {view === 'calendar' && <CalendarView key={scopeId ?? 'all'} tree={tree} />}
         {view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={tree} />}
@@ -122,11 +124,39 @@ function DefaultView() {
 }
 
 export default function ProjectsModule() {
+  const loadState = useData((s) => s.loadState);
+  const load = useData((s) => s.load);
+
+  useEffect(() => {
+    if (useData.getState().loadState !== 'ready') void load();
+  }, [load]);
+
+  // Chưa có dữ liệu thì chưa dựng route: việc chuẩn hóa URL sẽ xóa mất phạm vi đang xem.
+  if (loadState !== 'ready') {
+    return (
+      <div className="min-w-0 flex-1">
+        {loadState === 'loading' ? (
+          <EmptyState tone="loading" title="Đang tải…" />
+        ) : (
+          <EmptyState
+            tone="error"
+            title="Không tải được dữ liệu"
+            description="Kiểm tra API và PostgreSQL đang chạy, rồi thử lại."
+            action={<Button onClick={() => void load()}>Thử lại</Button>}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
-    <Routes>
-      <Route index element={<DefaultView />} />
-      <Route path=":view" element={<ViewPage />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route index element={<DefaultView />} />
+        <Route path=":view" element={<ViewPage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+      <UndoToast />
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import { addDays, diffDays } from '../../../shared/lib/dates';
+import { assignIdentity } from './identity';
 import type { Item, Items, ItemType, Status } from './types';
 
 export const SEED_START = '2026-09-01';
@@ -94,5 +95,19 @@ export function createSeed(seed = 2026): Items {
       });
     });
   });
-  return items;
+  addSamples(items);
+  return assignIdentity(items).items;
+}
+
+/** Gán cố định sau khi sinh, không dùng bộ ngẫu nhiên, để ngày của dữ liệu giữ nguyên. */
+function addSamples(items: Items) {
+  const patch = (id: string, change: Partial<Item>) => {
+    items[id] = { ...items[id], ...change };
+  };
+  for (let u = 1; u <= SUBTASKS.length; u++) {
+    patch(`s1-p1-e1-t5-u${u}`, { status: 'cancelled' });
+    patch(`s1-p1-e2-t4-u${u}`, { status: 'pending' });
+  }
+  patch('s1-p1-e1-t3-u2', { status: 'todo', urgent: true });
+  patch('s1-p1-e1-t3-u3', { status: 'in_progress', urgent: true });
 }

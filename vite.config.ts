@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 // style-src cần 'unsafe-inline' vì Gantt, lịch, mindmap và Radix đặt style trực tiếp.
 // frame-ancestors không dùng được trong thẻ meta: đặt bằng header khi deploy.
@@ -29,7 +29,11 @@ const contentSecurityPolicy = (): Plugin => ({
   ],
 });
 
+// Chỉ đọc cổng của API; không biến nào khác của .env.local được đưa vào ứng dụng.
+const apiPort = loadEnv('development', process.cwd(), 'API_PORT').API_PORT || '8787';
+const proxy = { '/api': 'http://127.0.0.1:' + apiPort };
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), contentSecurityPolicy()],
-  server: { port: 5173 },
+  server: { port: 5173, proxy },
 });

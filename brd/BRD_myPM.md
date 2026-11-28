@@ -32,11 +32,11 @@ Quy mô dự kiến (theo `CODING_STANDARD_AI.md`): dưới 100 người dùng, 
 
 | Nội dung | Quyết định |
 |---|---|
-| Giai đoạn hiện tại | Hoàn thiện giao diện và trải nghiệm trên web tĩnh chạy local, dữ liệu giả lập |
+| Giai đoạn hiện tại | Web chạy local, lưu vào PostgreSQL local qua API; dữ liệu giả lập |
 | Database | PostgreSQL; khi đưa lên mạng dùng Supabase **chỉ để lưu trữ và truy vấn** |
 | Không dùng của Supabase | Đăng nhập, phân quyền RLS, realtime, lưu file |
-| Hosting dự kiến | Cloudflare (gói Free), **chỉ để host** |
-| Không dùng của Cloudflare | Xác thực qua email và các dịch vụ backend khác |
+| Hosting dự kiến | Cloudflare (gói Free): host web, chạy API trên Workers, nối Supabase qua Hyperdrive (chốt ngày 2026-11-28) |
+| Không dùng của Cloudflare | Xác thực qua email và các dịch vụ khác ngoài Workers, Hyperdrive |
 | Module mới | Phải thảo luận mức độ hỗ trợ của Cloudflare trước khi làm |
 
 Hosting ban đầu dự kiến là Vercel, đến 2026-11-28 chuyển hướng sang Cloudflare.
@@ -70,7 +70,7 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 |---|---|
 | `/projects/list`, `/projects/calendar`, `/projects/gantt`, `/projects/mindmap` | Bốn view dự án |
 | `?scope=<id>`, `?item=<id>` | Phạm vi đang xem, mục đang mở chi tiết |
-| `/settings/appearance`, `/settings/data` | Giao diện sáng tối, đặt lại dữ liệu |
+| `/settings/appearance`, `/settings/data` | Giao diện sáng tối, hướng dẫn nạp lại dữ liệu mẫu |
 
 - URL gốc và `/projects` chuyển tới view mở gần nhất.
 - URL không tồn tại hiện trang không tìm thấy; tham số không hợp lệ bị loại khỏi URL.
@@ -85,39 +85,53 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 `Space → Project → Epic → Task → Subtask`
 
 Mỗi mục có: tên, mô tả, ngày bắt đầu, ngày kết thúc (tính cả ngày cuối), trạng thái
-(hiện tại: Chưa làm, Đang làm, Hoàn thành; mục tiêu: xem
-[BRD_projects_status.md](BRD_projects_status.md)).
+(To Do, In Progress, Done, Cancelled, Hold) và cờ Urgent. Quy tắc:
+[BRD_projects_status.md](BRD_projects_status.md).
 
-### 3.2. Quy tắc nghiệp vụ
+### 3.1.1. ID và key — Đã làm
 
-> **Quy tắc trạng thái đã thay đổi ngày 2026-11-28** (6 trạng thái và cách tính mới), **chưa làm
-> trong mã**. Chi tiết: [BRD_projects_status.md](BRD_projects_status.md). Khi làm xong, quy tắc mới
-> thay BR-02, phần trạng thái của BR-04 và có thể ảnh hưởng BR-01, BR-03.
-
-Các quy tắc dưới đây mô tả mã hiện tại.
+Mỗi object từ Space đến Subtask có **ID** cho phần mềm và **key** cho người dùng.
 
 | Mã | Quy tắc |
 |---|---|
-| BR-01 | Mục có con: bắt đầu = ngày bắt đầu nhỏ nhất, kết thúc = ngày kết thúc lớn nhất của các con trực tiếp |
-| BR-02 | Mục có con: trạng thái là Hoàn thành nếu mọi con hoàn thành, Chưa làm nếu mọi con chưa làm, còn lại là Đang làm |
-| BR-03 | Tiến độ = số mục cuối nhánh đã hoàn thành / tổng số mục cuối nhánh |
-| BR-04 | Chỉ mục không có con mới đặt trực tiếp được ngày và trạng thái |
+| ID-01 | ID là số nguyên dương, duy nhất trên toàn ứng dụng, không bao giờ cấp lại |
+| ID-02 | ID không hiển thị trên giao diện. Được phép nằm trong liên kết trực tiếp (**Tương lai**) |
+| ID-03 | Mã chuỗi hiện tại (`s1-p1-e1`) và URL giữ nguyên; ID là cách nhận dạng thêm |
+| KEY-01 | Space key, Project key gồm chữ A–Z viết hoa, 1–8 ký tự, duy nhất trên toàn hệ thống (chung cho cả hai loại) |
+| KEY-02 | Key đầy đủ ghép theo cấp bằng `-`, ví dụ `ABC-XYZ-2-3-1` |
+| KEY-03 | Số của Epic, Task, Subtask = số lớn nhất đã từng cấp dưới cha đó cộng một; không cấp lại |
+| KEY-04 | Chuyển cha: mục được chuyển nhận số mới; cấp dưới đổi phần đầu của key; key cũ không dùng lại |
+| KEY-05 | Project sang Space khác giữ project key; quay về thì ra lại key cũ; project key không cấp cho Project khác |
+| KEY-06 | Key chỉ hiển thị trong bảng chi tiết |
+
+Chưa có: nhập, sửa key (cùng chức năng tạo mới); danh sách key đã bỏ (cùng chức năng xóa).
+
+### 3.2. Quy tắc nghiệp vụ
+
+Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_projects_status.md](BRD_projects_status.md).
+
+| Mã | Quy tắc |
+|---|---|
+| BR-01 | Mục có con: bắt đầu = ngày bắt đầu nhỏ nhất, kết thúc = ngày kết thúc lớn nhất của các con trực tiếp không bị Cancelled; mọi con Cancelled thì tính từ tất cả con |
+| BR-02 | Mục có con: trạng thái tính từ các con, xem ST-05 đến ST-07 |
+| BR-03 | Tiến độ = số mục cuối nhánh Done / số mục cuối nhánh không bị Cancelled |
+| BR-04 | Chỉ mục không có con mới đặt trực tiếp được ngày; mục cha chỉ đặt được To Do, Cancelled cho cả nhánh (ST-03, ST-04) |
 | BR-05 | Dời mục cha thì toàn bộ con cháu dời cùng số ngày |
 | BR-06 | Ngày kết thúc không được trước ngày bắt đầu |
 | BR-07 | Chỉ chuyển một mục sang cha khác đúng cấp trên liền kề; Space không chuyển được |
-| BR-08 | Mục cha mất con cuối cùng thì giữ lại ngày và trạng thái đã cộng dồn |
+| BR-08 | Mục cha mất con cuối cùng thì giữ lại ngày và trạng thái đã tính (ST-13) |
 
 ### 3.3. Chọn phạm vi và chi tiết — Đã làm
 
 - Thanh bên hiển thị Tất cả → Space → Project → Epic; chọn nút nào thì các view hiển thị phạm vi đó.
-- Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày và trạng thái theo BR-04;
+- Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày và trạng thái theo BR-04; bật tắt Urgent;
   đổi ngày bắt đầu của mục cha để dời cả nhánh.
 
 ### 3.4. Views — Đã làm
 
 | View | Yêu cầu |
 |---|---|
-| Danh sách | Bảng dạng cây, mở đến từng cấp; sửa trạng thái và ngày của mục cuối nhánh; cột số ngày và tiến độ |
+| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc; đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04); sửa ngày của mục cuối nhánh (bấm vào ô ngày là mở lịch); mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại; cột TT, số ngày và tiến độ. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
 | Lịch tháng | Chọn cấp hiển thị (mặc định Task); kéo để dời; kéo mép để đổi độ dài mục cuối nhánh |
 | Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh, kéo mép; cấp trên cập nhật trong lúc kéo; Esc để hủy |
 | Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp |
@@ -131,7 +145,9 @@ Các quy tắc dưới đây mô tả mã hiện tại.
 
 - 2 Space, 4 Project, 12 Epic, 60 Task, 240 Subtask.
 - Ngày của Subtask ngẫu nhiên (seed cố định) trong 01/09/2026 – 30/11/2026.
-- Thay đổi lưu trong trình duyệt; Cài đặt → Dữ liệu đưa về dữ liệu ban đầu (có xác nhận).
+- Có sẵn một số mục Cancelled, Hold và Urgent.
+- Nạp vào database bằng lệnh; Cài đặt → Dữ liệu chỉ hướng dẫn lệnh nạp lại (bỏ nút đặt lại, vì khi
+  lên mạng mà chưa có đăng nhập thì ai cũng xóa được).
 
 ### 3.7. Quản lý dự án — Tương lai
 
@@ -140,6 +156,20 @@ Các quy tắc dưới đây mô tả mã hiện tại.
 | Thêm, xóa, sắp xếp mục | Tạo và xóa mục ở mọi cấp, đổi thứ tự |
 | Dependency | Giữa Epic, Task, Subtask; co kéo ngày bắt đầu và kết thúc theo liên kết |
 | Kanban board | Xem và kéo thả theo trạng thái |
+
+### 3.8. Lưu dữ liệu — Đã làm (local)
+
+| Mã | Quy tắc |
+|---|---|
+| SAVE-01 | Dữ liệu dự án lưu trong database; trình duyệt chỉ giữ tùy chọn giao diện |
+| SAVE-02 | Trạng thái, Urgent, ngày, kéo thả, chuyển cha: tự lưu sau 5 giây không thao tác, tối đa 30 giây |
+| SAVE-03 | Tên, mô tả: lưu khi bấm Save; đóng bảng chi tiết khi chưa Save thì hỏi Lưu, Bỏ, Ở lại |
+| SAVE-04 | Thanh trạng thái cạnh số phiên bản cho biết đã lưu, đang chờ, đang lưu, lỗi và database đang dùng |
+| SAVE-05 | Lưu lỗi thì bỏ thay đổi chưa lưu và tải lại dữ liệu; chữ tên, mô tả đã gõ được giữ để thử lại |
+| SAVE-06 | Nhiều nơi cùng sửa: ai lưu sau thì thắng |
+| SAVE-07 | Chuyển giữa PostgreSQL local và Supabase bằng một biến cấu hình (Supabase: **Tương lai**) |
+
+Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 
 ---
 

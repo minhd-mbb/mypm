@@ -1,12 +1,10 @@
-import { Database, Moon, Palette, RotateCcw, Sun, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Database, Moon, Palette, Sun, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import { ModuleFrame } from '../../shared/layout/ModuleFrame';
 import { NotFoundPage } from '../../shared/layout/NotFoundPage';
 import { useTheme } from '../../shared/theme';
 import { Button } from '../../shared/ui/Button';
-import { Dialog } from '../../shared/ui/Dialog';
-import { resetProjectData } from '../projects';
 
 const PAGES: { path: string; label: string; icon: LucideIcon }[] = [
   { path: 'appearance', label: 'Giao diện', icon: Palette },
@@ -68,35 +66,11 @@ function AppearancePage() {
 }
 
 function DataPage() {
-  const [confirming, setConfirming] = useState(false);
-  const [done, setDone] = useState(false);
   return (
-    <Page title="Dữ liệu" description="Dữ liệu dự án hiện là dữ liệu giả lập, lưu trên trình duyệt này.">
-      <Button variant="danger" iconStart={<RotateCcw className="size-4" />} onClick={() => setConfirming(true)}>
-        Đặt lại dữ liệu
-      </Button>
-      {done && (
-        <p role="status" className="text-sm text-body">
-          Đã đặt lại dữ liệu ban đầu.
-        </p>
-      )}
-      <Dialog
-        open={confirming}
-        onClose={() => setConfirming(false)}
-        title="Đặt lại dữ liệu?"
-        description="Mọi thay đổi của bạn sẽ bị xóa và dữ liệu giả lập ban đầu được nạp lại. Không hoàn tác được."
-        actions={[
-          { label: 'Hủy', autoFocus: true },
-          {
-            label: 'Đặt lại',
-            variant: 'danger',
-            onClick: () => {
-              resetProjectData();
-              setDone(true);
-            },
-          },
-        ]}
-      />
+    <Page title="Dữ liệu" description="Dữ liệu dự án được lưu trong database, qua API.">
+      <p className="text-sm text-body">
+        Nạp lại dữ liệu mẫu bằng lệnh trên máy chạy ứng dụng: <code>npm run db:seed -- --reset</code>.
+      </p>
     </Page>
   );
 }

@@ -1,0 +1,18 @@
+/**
+ * CHÍNH SÁCH GHI DỮ LIỆU phía giao diện: khi nào gửi. Tài liệu: docs/DATA_WRITE_POLICY.md.
+ * Xử lý xung đột nằm ở `server/write/policy.ts`.
+ */
+import type { Change } from '../domain/changes';
+
+/** Tự lưu sau khi không thao tác thêm khoảng này… */
+export const SAVE_IDLE_MS = 5000;
+/** …nhưng thay đổi cũ nhất không chờ quá khoảng này. */
+export const SAVE_MAX_MS = 30000;
+/** Hết giờ chờ một lượt gọi API. */
+export const REQUEST_TIMEOUT_MS = 15000;
+/** Trình duyệt chỉ cho gửi tiếp khi đóng trang với thân dưới 64 KB. */
+export const KEEPALIVE_MAX_BYTES = 60000;
+
+/** Tên, mô tả được lưu khi người dùng bấm Save, nên gửi ngay. */
+export const isTextChange = (change: Change): boolean =>
+  change.op === 'patch' && ('name' in change.fields || 'description' in change.fields);

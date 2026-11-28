@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../../../shared/lib/dates';
+import { fullKey } from './identity';
 import { createSeed, SEED_END, SEED_START } from './seed';
 import { buildTree, moveItem, setLeafDates, shiftSubtree } from './tree';
 
@@ -69,5 +70,26 @@ describe('thao tác', () => {
     const empty = buildTree(next).byId['s1-p1-e1-t1'];
     expect(empty.childIds).toEqual([]);
     expect([empty.start, empty.end]).toEqual([lastChild.start, lastChild.end]);
+  });
+});
+
+describe('seed cho trạng thái mới', () => {
+  it('có đủ 5 trạng thái ở mục cuối nhánh và có Urgent đang hiện', () => {
+    expect(new Set(ofType('subtask').map((i) => i.status)).size).toBe(5);
+    expect(Object.values(tree.byId).some((n) => n.urgentShown)).toBe(true);
+  });
+});
+
+describe('seed có ID và key', () => {
+  it('mỗi mục một ID', () => {
+    expect(new Set(Object.values(items).map((i) => i.uid)).size).toBe(318);
+    expect(Object.values(items).every((i) => i.uid! > 0)).toBe(true);
+  });
+
+  it('key theo bảng mẫu', () => {
+    expect(fullKey(items, 's1-p1-e1-t1-u1')).toBe('CONGVIEC-CONGKH-1-1-1');
+    expect(['s1', 's1-p1', 's1-p2', 's2', 's2-p1', 's2-p2'].map((id) => items[id].code)).toEqual([
+      'CONGVIEC', 'CONGKH', 'NOIBO', 'CANHAN', 'SUANHA', 'NHATNGU',
+    ]);
   });
 });

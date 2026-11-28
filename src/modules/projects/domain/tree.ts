@@ -1,5 +1,6 @@
 import { addDays } from '../../../shared/lib/dates';
-import { parentTypeOf, type Computed, type Item, type Items, type Status } from './types';
+import { nextChildNo } from './identity';
+import { isClosed, parentTypeOf, type Computed, type Item, type Items, type Status } from './types';
 
 export type Tree = {
   byId: Record<string, Computed>;
@@ -10,7 +11,7 @@ export type Tree = {
 export function buildTree(items: Items): Tree {
   const byId: Record<string, Computed> = {};
   for (const item of Object.values(items)) {
-    byId[item.id] = { ...item, childIds: [], doneLeaves: 0, totalLeaves: 0 };
+    byId[item.id] = { ...item, childIds: [], doneLeaves: 0, totalLeaves: 0, urgentShown: false, urgentCount: 0 };
   }
   const rootIds: string[] = [];
   for (const node of Object.values(byId)) {
@@ -21,27 +22,47 @@ export function buildTree(items: Items): Tree {
   const visit = (id: string) => {
     const node = byId[id];
     if (node.childIds.length === 0) {
-      node.totalLeaves = 1;
+      node.totalLeaves = node.status === 'cancelled' ? 0 : 1;
       node.doneLeaves = node.status === 'done' ? 1 : 0;
-      return;
+    } else {
+      node.childIds.forEach(visit);
+      const children = node.childIds.map((c) => byId[c]);
+      const active = children.filter((c) => c.status !== 'cancelled');
+      // Mọi con đều Cancelled thì ngày vẫn tính từ tất cả con.
+      const dated = active.length ? active : children;
+      // Chuỗi YYYY-MM-DD so sánh theo thứ tự từ điển là đúng thứ tự thời gian.
+      node.start = dated.reduce((min, c) => (c.start < min ? c.start : min), dated[0].start);
+      node.end = dated.reduce((max, c) => (c.end > max ? c.end : max), dated[0].end);
+      node.status = rollupStatus(active.map((c) => c.status));
+      node.doneLeaves = children.reduce((sum, c) => sum + c.doneLeaves, 0);
+      node.totalLeaves = children.reduce((sum, c) => sum + c.totalLeaves, 0);
+      node.urgentCount = children.reduce((sum, c) => sum + c.urgentCount + (c.urgentShown ? 1 : 0), 0);
     }
-    node.childIds.forEach(visit);
-    const children = node.childIds.map((c) => byId[c]);
-    // Chuỗi YYYY-MM-DD so sánh theo thứ tự từ điển là đúng thứ tự thời gian.
-    node.start = children.reduce((min, c) => (c.start < min ? c.start : min), children[0].start);
-    node.end = children.reduce((max, c) => (c.end > max ? c.end : max), children[0].end);
-    node.status = rollupStatus(children.map((c) => c.status));
-    node.doneLeaves = children.reduce((sum, c) => sum + c.doneLeaves, 0);
-    node.totalLeaves = children.reduce((sum, c) => sum + c.totalLeaves, 0);
+    node.urgentShown = node.urgent === true && !isClosed(node.status);
   };
   rootIds.forEach(visit);
   return { byId, rootIds };
 }
 
-function rollupStatus(statuses: Status[]): Status {
-  if (statuses.every((s) => s === 'done')) return 'done';
-  if (statuses.every((s) => s === 'todo')) return 'todo';
-  return 'in_progress';
+/** Trạng thái của cha, tính từ các con không bị Cancelled. */
+function rollupStatus(active: Status[]): Status {
+  if (active.length === 0) return 'cancelled';
+  return active.every((s) => s === active[0]) ? active[0] : 'in_progress';
+}
+
+/** Phần trăm hoàn thành; null khi không còn mục nào để tính. */
+export function progressPercent(node: Computed): number | null {
+  return node.totalLeaves === 0 ? null : Math.round((node.doneLeaves / node.totalLeaves) * 100);
+}
+
+/** Ngày sớm nhất và muộn nhất của mọi mục trong các nhánh, gồm cả mục Cancelled. */
+export function timeSpan(tree: Tree, rootIds: string[]): { first: string; last: string } | null {
+  const nodes = rootIds.flatMap((id) => subtreeIds(tree, id)).map((id) => tree.byId[id]);
+  if (nodes.length === 0) return null;
+  return {
+    first: nodes.reduce((min, n) => (n.start < min ? n.start : min), nodes[0].start),
+    last: nodes.reduce((max, n) => (n.end > max ? n.end : max), nodes[0].end),
+  };
 }
 
 /** id và toàn bộ con cháu, theo thứ tự duyệt cây. */
@@ -94,5 +115,11 @@ export function moveItem(items: Items, id: string, newParentId: string): Items {
   // Xóa rồi thêm lại để mục nằm cuối danh sách con của cha mới.
   delete next[id];
   next[id] = { ...items[id], parentId: newParentId };
+  // Đổi cha thì nhận số mới ở cha mới; cấp dưới giữ số riêng nên key đổi theo phần đầu.
+  if (items[id].no !== undefined) {
+    const no = nextChildNo(items, newParentId);
+    next[id] = { ...next[id], no };
+    next[newParentId] = { ...next[newParentId], lastChildNo: no };
+  }
   return next;
 }

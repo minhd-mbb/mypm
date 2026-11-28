@@ -11,6 +11,7 @@ MyPM là super app phục vụ nhu cầu cá nhân của chủ dự án. Chức 
 |---|---|---|
 | [QUY_TRINH_PHAT_TRIEN.md](QUY_TRINH_PHAT_TRIEN.md) | **Thứ tự** làm việc, 9 bước bắt buộc | Mọi thay đổi |
 | [CODING_STANDARD_AI.md](CODING_STANDARD_AI.md) | Quy tắc lập trình và an toàn thông tin | Trước khi viết code |
+| [CLOUD_FLARE.md](CLOUD_FLARE.md) | Giữ trong giới hạn Cloudflare gói Free | Trước khi viết API hoặc cấu hình triển khai |
 | [UI-DESIGN.md](UI-DESIGN.md) | Quy tắc giao diện, nguồn tham chiếu duy nhất về thiết kế | Trước khi sửa giao diện |
 | [brd/BRD_myPM.md](brd/BRD_myPM.md) | Yêu cầu nghiệp vụ | Trước khi làm hoặc đổi chức năng |
 | [TRACEABILITY.md](TRACEABILITY.md) | Yêu cầu nào đã làm, nằm ở đâu | Bước 3 của quy trình |
@@ -64,14 +65,15 @@ hàm tiện ích, token, mẫu dữ liệu) thay vì viết riêng cho từng m�
 
 ## 3. Giai đoạn hiện tại
 
-Hoàn thiện **giao diện và trải nghiệm** trên web tĩnh chạy local với dữ liệu giả lập.
+Web lưu dữ liệu vào **PostgreSQL local qua API**, dữ liệu vẫn là dữ liệu giả lập. Cấu hình và lệnh:
+[docs/DATABASE_LOCAL.md](docs/DATABASE_LOCAL.md); quy tắc ghi: [docs/DATA_WRITE_POLICY.md](docs/DATA_WRITE_POLICY.md).
 
-Không tự thêm database, API, cấu hình deploy hoặc xác thực khi chưa được yêu cầu.
+Chưa tự thêm kết nối Supabase, cấu hình deploy hoặc xác thực khi chưa được yêu cầu.
 
 | Giai đoạn | Nội dung |
 |---|---|
-| 1 (hiện tại) | Web tĩnh, dữ liệu giả lập lưu trong localStorage |
-| 2 | PostgreSQL local và API |
+| 1 | Web tĩnh, dữ liệu giả lập lưu trong localStorage (đã xong) |
+| 2 (hiện tại) | PostgreSQL local và API |
 | 3 | Production: Supabase và Cloudflare |
 | Sau đó | Ứng dụng Android |
 
@@ -79,8 +81,13 @@ Không tự thêm database, API, cấu hình deploy hoặc xác thực khi chưa
 
 - **Supabase** chỉ dùng để lưu trữ và truy vấn Postgres. Không dùng Auth, RLS để phân quyền,
   Realtime, Storage. Vì không viết policy RLS, phải khóa Data API của Supabase.
-- **Cloudflare** chỉ dùng để host (gói Free). Không dùng Access hay dịch vụ backend khác của
-  Cloudflare, kể cả Hyperdrive, nếu chủ dự án chưa đồng ý.
+- **Cloudflare** (gói Free) dùng để host web, chạy API trên Workers và nối tới Supabase qua
+  **Hyperdrive** (chốt ngày 2026-11-28, vì Workers không nối thẳng được: chứng thư pooler thuộc CA
+  riêng). Hyperdrive phải **tắt bộ đệm**. Không dùng Access hay dịch vụ khác của Cloudflare nếu chủ dự
+  án chưa đồng ý.
+- **Mã API và cấu hình triển khai** phải theo [CLOUD_FLARE.md](CLOUD_FLARE.md): nêu đánh giá giới hạn
+  CPU, bộ nhớ, subrequest và kết nối như file đó yêu cầu. Chỗ file đó khác với quy tắc trong repo (ví
+  dụ gợi ý Supabase Auth hoặc Next.js) thì quy tắc trong repo thắng, cho tới khi chủ dự án quyết khác.
 - **Module hoặc tính năng mới** phải thảo luận trước: Cloudflare gói Free hỗ trợ đến mức nào,
   giới hạn gì, phương án thay thế.
 - **Thư viện mới** phải nêu lý do và được đồng ý trước khi thêm.
@@ -88,25 +95,33 @@ Không tự thêm database, API, cấu hình deploy hoặc xác thực khi chưa
 ## 5. Công nghệ và cấu trúc
 
 React, TypeScript (strict), Vite, React Router, Tailwind CSS, Radix UI, Lucide, Zustand,
-FullCalendar, React Flow, Vitest, React Testing Library. Gantt và bảng danh sách tự viết. Dự kiến từ giai đoạn 2: Hono,
-Drizzle.
+FullCalendar, React Flow, Vitest, React Testing Library. Gantt và bảng danh sách tự viết. API: Hono, Drizzle, postgres, zod; chạy trên Node ở máy,
+trên Cloudflare Workers khi đưa lên mạng.
 
 | Thư mục | Nội dung |
 |---|---|
 | `src/app/` | Khởi động, router, danh sách module |
 | `src/shared/` | Dùng chung: `ui/` component, `layout/` khung, `lib/` tiện ích, `styles/` token |
-| `src/modules/<id>/` | Một module: `index.ts` (cửa công khai), `domain/`, `store/`, `components/`, `views/` |
+| `src/modules/<id>/` | Một module: `index.ts` (cửa công khai), `domain/`, `store/`, `sync/` (gọi API), `components/`, `views/` |
+| `server/` | API (`app.ts`, `read/`, `write/`), database (`db/`, `migrations/`) |
+| `docs/` | Tài liệu vận hành, thiết kế, kế hoạch |
 | `brd/` | BRD |
 | `scripts/` | Script hỗ trợ |
 
-Lệnh: `npm run dev` (http://localhost:5173), `npm test`, `npm run test:watch`, `npm run build`, `npm run preview`,
-`npm run version:stamp`.
+Lệnh: `npm run dev` (web http://localhost:5173 và API cổng 8787), `npm test`, `npm run test:watch`,
+`npm run test:db`, `npm run build`, `npm run preview`, `npm run db:generate`, `npm run db:migrate`,
+`npm run db:rollback`, `npm run db:seed`, `npm run version:stamp`.
+
+Agent không đọc, không in `.env.local`. Test database chỉ chạy trên database local có tên kết thúc
+`_test`.
 
 Quy tắc kiến trúc:
 
 - URL dạng `/<module>/<chức năng>`.
 - Quy tắc nghiệp vụ đặt trong `domain/` của module, không viết trong component.
 - Giao diện không đọc ghi localStorage hay gọi API trực tiếp; đi qua `store/`.
+- `server/` chỉ import từ `src/` phần `domain/`. Mã mà `server/app.ts` dùng phải chạy được trên cả
+  Node và Workers.
 - Module chỉ dùng module khác qua `index.ts`; `shared/` không phụ thuộc module.
 - An toàn thông tin: theo `CODING_STANDARD_AI.md` mục 6.
 

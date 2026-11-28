@@ -57,6 +57,7 @@ Mục tiêu: chốt cách sửa và phạm vi trước khi đụng vào code.
 - Đánh giá tác động: dữ liệu đã lưu, phân quyền, hiệu năng, giao diện điện thoại.
 - Đánh giá an toàn thông tin theo `CODING_STANDARD_AI.md` mục 6.12.
 - Module hoặc tính năng mới: đánh giá mức hỗ trợ của Cloudflare gói Free (xem `AGENTS.md` mục 4).
+- Có API hoặc đổi cấu hình triển khai: đánh giá giới hạn theo [CLOUD_FLARE.md](CLOUD_FLARE.md).
 - Có giao diện: liệt kê component sẽ dùng trong bộ có sẵn. Thiếu component, hoặc cần tùy chọn mới
   làm đổi cách dùng, thì **thảo luận với chủ dự án trước** (`UI-DESIGN.md` mục 5).
 - Ghi rõ những gì **không** làm trong lần này.

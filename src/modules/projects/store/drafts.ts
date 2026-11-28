@@ -1,0 +1,81 @@
+/**
+ * Tên, mô tả đang gõ mà chưa Save. Giữ ngoài bảng chi tiết để không mất khi bảng bị đóng từ ngoài
+ * (nút Back); không lưu xuống trình duyệt.
+ */
+import { create } from 'zustand';
+import type { Item } from '../domain/types';
+import { useData } from './data';
+import { registerUnsaved } from './lifecycle';
+
+export type TextField = 'name' | 'description';
+
+export interface Draft {
+  name?: string;
+  description?: string;
+  /** Lần Save gần nhất không thành công. */
+  failed?: boolean;
+}
+
+const TEXT_FIELDS: readonly TextField[] = ['name', 'description'];
+
+/** Trường trong bản nháp khác với dữ liệu đang có. */
+export function changedText(draft: Draft | undefined, item: Item | undefined): Partial<Pick<Item, TextField>> {
+  const changed: Partial<Pick<Item, TextField>> = {};
+  for (const field of TEXT_FIELDS) {
+    const value = draft?.[field];
+    if (item && value !== undefined && value !== item[field]) changed[field] = value;
+  }
+  return changed;
+}
+
+interface DraftState {
+  drafts: Record<string, Draft>;
+  edit: (id: string, field: TextField, value: string) => void;
+  discard: (id: string) => void;
+  /** Gửi phần đã đổi. `true` khi đã lưu (hoặc không có gì để lưu). */
+  save: (id: string) => Promise<boolean>;
+}
+
+export const useDrafts = create<DraftState>()((set, get) => {
+  const put = (id: string, draft: Draft | null) =>
+    set((s) => {
+      const drafts = { ...s.drafts };
+      if (draft) drafts[id] = draft;
+      else delete drafts[id];
+      return { drafts };
+    });
+
+  return {
+    drafts: {},
+    edit: (id, field, value) => put(id, { ...get().drafts[id], [field]: value }),
+    discard: (id) => put(id, null),
+    save: async (id) => {
+      const sent = changedText(get().drafts[id], useData.getState().items[id]);
+      if (Object.keys(sent).length === 0) return true;
+      put(id, { ...get().drafts[id], failed: false });
+      const saved = await useData.getState().updateText(id, sent);
+      const draft = get().drafts[id];
+      if (!draft) return saved;
+      if (!saved) {
+        put(id, { ...draft, failed: true });
+        return false;
+      }
+      // Chữ gõ thêm trong lúc đang lưu vẫn là bản nháp.
+      const rest: Draft = {};
+      for (const field of TEXT_FIELDS) {
+        if (draft[field] !== undefined && draft[field] !== sent[field]) rest[field] = draft[field];
+      }
+      put(id, Object.keys(rest).length ? rest : null);
+      return true;
+    },
+  };
+});
+
+export const clearDrafts = () => useDrafts.setState({ drafts: {} });
+
+registerUnsaved(() => {
+  const { items } = useData.getState();
+  return Object.entries(useDrafts.getState().drafts).some(
+    ([id, draft]) => Object.keys(changedText(draft, items[id])).length > 0,
+  );
+});

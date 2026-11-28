@@ -1,0 +1,83 @@
+# Chính sách ghi dữ liệu
+
+Quy tắc **đang áp dụng** khi MyPM lưu dữ liệu dự án vào database, và chỗ cần đổi khi nâng cấp (ví dụ lên
+gói trả phí). Lý do và phương án đã cân nhắc:
+[thiết kế](superpowers/specs/2026-11-28-database-api-design.md), mục 7.
+
+## 1. Đường đi của một thay đổi
+
+```text
+Thao tác → store/data.ts (màn hình đổi ngay)
+        → sync/diff.ts (so trước và sau, ra danh sách thay đổi)
+        → sync/queue.ts (gộp, chọn lúc gửi) → POST /api/changes
+        → server/write/schema.ts (kiểm đầu vào) → apply.ts (một transaction) → policy.ts (ghi)
+```
+
+Có hai loại thay đổi: `patch` (đổi trường của một mục) và `move` (chuyển mục sang cha khác).
+
+## 2. Lúc gửi
+
+| Thay đổi | Lúc gửi |
+|---|---|
+| Trạng thái, Urgent, ngày, kéo thả, chuyển cha | Sau 5 giây không thao tác thêm; tối đa 30 giây kể từ thay đổi cũ nhất |
+| Tên, mô tả | Khi bấm **Save**; gửi ngay, kèm mọi thay đổi đang chờ |
+
+- Phân loại theo trường được đổi, không theo nơi sửa.
+- Các thay đổi cùng trường của một mục được gộp, chỉ gửi giá trị cuối.
+- Mỗi lúc chỉ một gói đang gửi. Chuyển cha đứng đầu gói.
+- Chuyển tab, ẩn hoặc đóng trang: gửi ngay phần đang chờ. Còn nội dung chưa lưu mà đóng trang thì trình
+  duyệt cảnh báo.
+- Đóng bảng chi tiết khi có chữ chưa Save: hộp thoại **Lưu**, **Bỏ**, **Ở lại**. Đóng bằng nút Back của
+  trình duyệt thì chữ vẫn được giữ trong phiên, mở lại mục là thấy.
+
+Thanh trạng thái cạnh số phiên bản: `Đã lưu`, `N thay đổi chờ lưu (còn X giây)`, `Đang lưu…`,
+`Chưa lưu được`; kèm `DB: local` hoặc `DB: supabase`.
+
+## 3. Khi lỗi
+
+- Không tự gửi lại.
+- Gói lỗi: bỏ cả thay đổi đang chờ phía sau (có thể dựa trên gói lỗi), đưa màn hình về dữ liệu đã được
+  xác nhận gần nhất rồi tải lại từ database.
+- Lưu tên, mô tả lỗi: chữ đã gõ được giữ, bảng chi tiết báo lỗi và có nút **Thử lại**.
+- API ghi cả gói trong **một transaction**: một thay đổi sai thì không gì được ghi. Trái quy tắc trả mã
+  409, đầu vào sai trả 400.
+
+## 4. Xung đột
+
+**Ai lưu sau thì thắng**, theo từng trường được gửi; không so phiên bản, không báo. Ví dụ hai tab cùng
+đổi tên một mục: tên của tab lưu sau còn lại; tab kia thấy khi tải lại.
+
+Ứng dụng tải lại dữ liệu khi mở, khi quay lại tab mà không còn thay đổi chờ, và sau khi lưu lỗi.
+
+Riêng số thứ tự trong key khi chuyển cha: API khóa dòng cha nên hai lượt chuyển cùng lúc không nhận
+trùng số.
+
+## 5. Hằng số
+
+| Hằng số | Giá trị | Nơi khai báo |
+|---|---|---|
+| `SAVE_IDLE_MS` | 5.000 ms | `src/modules/projects/sync/policy.ts` |
+| `SAVE_MAX_MS` | 30.000 ms | như trên |
+| `REQUEST_TIMEOUT_MS` | 15.000 ms | như trên |
+| `KEEPALIVE_MAX_BYTES` | 60.000 byte (lớn hơn thì trình duyệt có thể không gửi tiếp khi đóng trang) | như trên |
+| `MAX_CHANGES` | 500 thay đổi mỗi gói | `src/modules/projects/domain/changes.ts` |
+| `MAX_NAME_LENGTH` | 200 ký tự | như trên |
+| `MAX_DESCRIPTION_LENGTH` | 10.000 ký tự | như trên |
+| `MAX_BODY_BYTES` | 2.000.000 byte | `server/app.ts` |
+
+## 6. Giới hạn đã biết
+
+- Thay đổi đang chờ không được lưu xuống máy: trình duyệt tắt đột ngột hoặc mất mạng lúc đóng trang thì
+  mất tối đa 30 giây thao tác.
+- Không có mạng thì không mở được ứng dụng (màn hình lỗi kèm nút thử lại).
+- Đang tải lại dữ liệu mà một lượt Save hoàn tất trước khi tải xong, màn hình có thể hiện bản cũ tới lần
+  tải sau. Database vẫn đúng.
+
+## 7. Khi nâng cấp
+
+| Muốn | Đổi ở đâu |
+|---|---|
+| Lưu nhanh hơn, ghi thường xuyên hơn | Hằng số trong `sync/policy.ts`; đo lại số request mỗi ngày |
+| Phát hiện xung đột | Cột phiên bản cho `items`; gửi phiên bản kèm thay đổi; so trong `server/write/policy.ts`, trả 409; giao diện xử lý 409 trong `store/data.ts` |
+| Tự gửi lại khi lỗi, làm việc ngoại tuyến | `sync/queue.ts`; lưu hàng đợi xuống máy; cần quy tắc xung đột trước |
+| Đồng bộ nhiều thiết bị ngay lập tức | Chưa thiết kế; cân nhắc giới hạn Cloudflare trước |

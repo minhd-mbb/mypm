@@ -1,0 +1,72 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { createApp } from '../app';
+import { parseChangeSet } from './schema';
+
+const patch = (fields: Record<string, unknown>, id = 's1') => ({ op: 'patch', id, fields });
+const one = (change: unknown) => ({ changes: [change] });
+const many = (n: number) => ({ changes: Array.from({ length: n }, () => patch({ name: 'a' })) });
+
+describe('parseChangeSet', () => {
+  it('nhận patch và move đúng dạng', () => {
+    const changes = [
+      patch({ name: '', description: 'x'.repeat(10000), status: 'pending', urgent: false }),
+      patch({ start: '2026-09-01', end: '2026-09-02' }),
+      { op: 'move', id: 's1-p1-e1', parentId: 's1-p2' },
+    ];
+    expect(parseChangeSet({ changes })).toEqual(changes);
+  });
+
+  it.each([1, 500])('nhận gói %i thay đổi', (n) => {
+    expect(parseChangeSet(many(n))).toHaveLength(n);
+  });
+
+  it.each([
+    ['gói rỗng', many(0)],
+    ['gói 501', many(501)],
+    ['trường uid', one(patch({ uid: 5 }))],
+    ['trường code', one(patch({ code: 'ABC' }))],
+    ['trường no', one(patch({ no: 5 }))],
+    ['trường lastChildNo', one(patch({ lastChildNo: 5 }))],
+    ['trường parentId trong patch', one(patch({ parentId: 's2' }))],
+    ['patch không có trường nào', one(patch({}))],
+    ['trạng thái lạ', one(patch({ status: 'xong' }))],
+    ['urgent không phải boolean', one(patch({ urgent: 'true' }))],
+    ['ngày không tồn tại', one(patch({ start: '2026-02-30' }))],
+    ['ngày sai dạng', one(patch({ end: '2026-9-1' }))],
+    ['tên quá 200 ký tự', one(patch({ name: 'a'.repeat(201) }))],
+    ['mô tả quá 10000 ký tự', one(patch({ description: 'a'.repeat(10001) }))],
+    ['ký tự NUL', one(patch({ name: 'a\u0000b' }))],
+    ['mã mục sai dạng', one(patch({ name: 'a' }, "s1'; drop table items"))],
+    ['op lạ', one({ op: 'delete', id: 's1' })],
+    ['move thiếu cha', one({ op: 'move', id: 's1' })],
+    ['khóa thừa', { changes: [patch({ name: 'a' })], force: true }],
+    ['thân không phải object', 'x'],
+    ['thân null', null],
+  ])('từ chối %s', (_, body) => {
+    expect(parseChangeSet(body)).toBeNull();
+  });
+});
+
+describe('POST /api/changes: chặn trước khi chạm database', () => {
+  const app = createApp({ target: 'local', withDb: () => Promise.reject(new Error('không được gọi')) });
+  const post = (body: string, headers: Record<string, string> = { 'content-type': 'application/json' }) =>
+    app.request('/api/changes', { method: 'POST', body, headers });
+  const valid = JSON.stringify(many(1));
+
+  it.each([JSON.stringify(many(501)), 'không phải JSON'])('thân sai thì 400', async (body) => {
+    expect((await post(body)).status).toBe(400);
+  });
+
+  it.each([{}, { 'content-type': 'text/plain' }])('không phải JSON theo header %j thì 415', async (headers) => {
+    expect((await post(valid, headers as Record<string, string>)).status).toBe(415);
+  });
+
+  it.each(['cross-site', 'same-site'])('trang khác gọi sang (%s) thì 403', async (site) => {
+    expect((await post(valid, { 'content-type': 'application/json', 'sec-fetch-site': site })).status).toBe(403);
+  });
+
+  it('thân quá lớn thì 413', async () => {
+    expect((await post('x'.repeat(2_000_001))).status).toBe(413);
+  });
+});
