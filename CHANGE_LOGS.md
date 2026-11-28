@@ -72,3 +72,4 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Giao diện đọc, ghi qua API thay cho localStorage: hàng đợi tự lưu 5 giây (tối đa 30 giây), nút Save cho tên và mô tả, thanh trạng thái lưu, màn hình lỗi tải; bỏ nút đặt lại dữ liệu; `npm run dev` chạy cả web và API (REQ-20261128-11).
 - Thêm `docs/DATA_WRITE_POLICY.md`; cập nhật `AGENTS.md` (sang giai đoạn 2), BRD (mục 3.8), `README.md`, `UI-DESIGN.md`, `TRACEABILITY.md` (REQ-20261128-11).
 - Xóa dòng tên và giờ dán nhầm trong `CLOUD_FLARE.md` trước khi đưa lên repo công khai.
+- Commit `de037fb` trên nhánh `feat/status-and-urgent`; ghi mã commit vào `TRACEABILITY.md`.
