@@ -104,7 +104,7 @@ Mỗi object từ Space đến Subtask có **ID** cho phần mềm và **key** c
 | KEY-05 | Project sang Space khác giữ project key; quay về thì ra lại key cũ; project key không cấp cho Project khác |
 | KEY-06 | Key chỉ hiển thị trong bảng chi tiết |
 
-Space key, Project key của mục đã xóa được nhớ và không cấp lại. Chưa có: sửa key, tạo Space.
+Space key, Project key của mục đã xóa được nhớ và không cấp lại. Chưa có: sửa key.
 
 ### 3.2. Quy tắc nghiệp vụ
 
@@ -126,7 +126,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_proj
 ### 3.3. Chọn phạm vi và chi tiết — Đã làm
 
 - Cột module chỉ hiện icon, tên hiện ngay khi trỏ hoặc focus; menu trượt trên điện thoại hiện cả chữ.
-- Thanh bên hiển thị Tất cả → Space → Project → Epic, mặc định mở đến Project; chọn nút nào thì các view
+- Thanh bên hiển thị MyPM (tất cả) → Space → Project → Epic, mặc định mở đến Project; chọn nút nào thì các view
   hiển thị phạm vi đó.
 - Trình duyệt nhớ view và phạm vi cuối cùng, đóng mở ở Danh sách, Gantt, Mindmap và thanh bên, nhóm đang làm
   nổi. Không nhớ bộ lọc.
@@ -173,7 +173,7 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-loc-trang-thai-d
 
 | Chức năng | Mô tả |
 |---|---|
-| Tạo Space, sắp xếp mục | Tạo Space mới, đổi thứ tự, khôi phục mục đã xóa |
+| Sắp xếp, khôi phục mục | Đổi thứ tự, khôi phục mục đã xóa |
 | Dependency | Giữa Epic, Task, Subtask; co kéo ngày bắt đầu và kết thúc theo liên kết |
 | Kanban board | Xem và kéo thả theo trạng thái |
 
@@ -189,6 +189,16 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-loc-trang-thai-d
 | XOA-03 | Task trở lên: hộp xác nhận nêu số mục cấp dưới, xóa hẳn, không hoàn tác |
 | XOA-04 | ID, số và key đã cấp không dùng lại. Không xóa được Space cuối cùng |
 
+Thêm Space và thêm nhiều ([thiết kế](../docs/superpowers/specs/2026-11-29-them-space-them-nhieu-design.md)):
+
+| Mã | Quy tắc |
+|---|---|
+| THEM-04 | Nút **+** ở dòng **MyPM** trên thanh bên thêm Space; bắt buộc key chưa từng dùng |
+| THEM-05 | Epic, Task, Subtask thêm nhiều bằng chữ: số dấu `-` là độ sâu (tối đa 3 cấp), không nhảy cấp |
+| THEM-06 | Mỗi dòng `tiêu đề, bắt đầu, kết thúc, số ngày`; chỉ tiêu đề bắt buộc, thiếu ngày lấy theo cha; tối đa 50 dòng |
+| THEM-07 | Xem bảng phân tích trước khi tạo; còn lỗi thì không tạo; tạo tất cả hoặc không gì |
+| THEM-08 | Save ở bảng thêm, sửa: database nhận thì đóng bảng, báo kết quả ở thanh trạng thái; lỗi thì bảng ở lại |
+
 Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-design.md).
 
 ### 3.8. Lưu dữ liệu — Đã làm (local)
@@ -198,7 +208,7 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-
 | SAVE-01 | Dữ liệu dự án lưu trong database; trình duyệt chỉ giữ tùy chọn giao diện |
 | SAVE-02 | Trạng thái, Urgent, ngày, kéo thả, chuyển cha: tự lưu sau 5 giây không thao tác, tối đa 30 giây |
 | SAVE-03 | Tên, mô tả: lưu khi bấm Save; đóng bảng chi tiết khi chưa Save thì hỏi Lưu, Bỏ, Ở lại |
-| SAVE-04 | Thanh trạng thái cho biết đã lưu, đang chờ, đang lưu, lỗi (bên trái) và tên database đang dùng (ngay cạnh số phiên bản); không hiện tình trạng kết nối |
+| SAVE-04 | Thanh trạng thái: tên database và số phiên bản bên trái; trạng thái lưu (`Saved`, đang chờ, đang lưu, lỗi) bên phải; không hiện tình trạng kết nối |
 | SAVE-05 | Lưu lỗi thì bỏ thay đổi chưa lưu và tải lại dữ liệu; chữ tên, mô tả đã gõ được giữ để thử lại |
 | SAVE-06 | Nhiều nơi cùng sửa: ai lưu sau thì thắng |
 | SAVE-07 | Chuyển giữa PostgreSQL local và Supabase bằng biến `DB_TARGET`; Supabase luôn xác minh TLS, cấm lệnh xóa dữ liệu |

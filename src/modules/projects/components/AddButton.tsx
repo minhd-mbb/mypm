@@ -3,18 +3,19 @@ import { Tooltip } from '../../../shared/ui/Tooltip';
 import { childTypeOf } from '../domain/remove';
 import { TYPE_LABEL, type Item } from '../domain/types';
 import { useProjectRoute } from '../routing';
+import { ROOT_PARENT } from '../url';
 
-/**
- * Nút thêm cấp dưới ngay trên một mục. Hiện khi trỏ vào vùng mang lớp `group` hoặc khi focus; trên cảm
- * ứng luôn hiện. Subtask không có cấp dưới nên không có nút.
- */
-export function AddButton({ node, className = '' }: { node: Item; className?: string }) {
-  const { openCreate } = useProjectRoute();
-  const child = childTypeOf(node.type);
-  if (!child) return null;
-  const label = `Thêm ${TYPE_LABEL[child]} vào ${node.name}`;
+interface PlusProps {
+  tip: string;
+  label: string;
+  className?: string;
+  onClick: () => void;
+}
+
+/** Nút +: hiện khi trỏ vào vùng mang lớp `group` hoặc khi focus; trên cảm ứng luôn hiện. */
+function PlusButton({ tip, label, className = '', onClick }: PlusProps) {
   return (
-    <Tooltip content={`Thêm ${TYPE_LABEL[child]}`}>
+    <Tooltip content={tip}>
       <button
         type="button"
         aria-label={label}
@@ -23,11 +24,43 @@ export function AddButton({ node, className = '' }: { node: Item; className?: st
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => {
           e.stopPropagation();
-          openCreate(node.id);
+          onClick();
         }}
       >
         <Plus className="size-4" aria-hidden />
       </button>
     </Tooltip>
+  );
+}
+
+/** Thêm cấp dưới ngay trên một mục. Subtask không có cấp dưới nên không có nút. */
+export function AddButton({ node, className }: { node: Item; className?: string }) {
+  const { openCreate } = useProjectRoute();
+  const child = childTypeOf(node.type);
+  if (!child) return null;
+  return (
+    <PlusButton
+      tip={`Thêm ${TYPE_LABEL[child]}`}
+      label={`Thêm ${TYPE_LABEL[child]} vào ${node.name}`}
+      className={className}
+      onClick={() => openCreate(node.id)}
+    />
+  );
+}
+
+/** Thêm Space, đặt ở mục gốc của thanh bên. */
+export function AddSpaceButton({ onOpen }: { onOpen: () => void }) {
+  const { openCreate } = useProjectRoute();
+  const label = `Thêm ${TYPE_LABEL.space}`;
+  return (
+    <PlusButton
+      tip={label}
+      label={label}
+      onClick={() => {
+        openCreate(ROOT_PARENT);
+        // Đóng menu trượt trên điện thoại.
+        onOpen();
+      }}
+    />
   );
 }

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { registerLogoutGuard } from '../../../shared/auth/logout';
 import { Unauthorized, useSession } from '../../../shared/auth/session';
 import { duration } from '../../../shared/lib/dates';
-import type { Change, NewItem, SaveResult } from '../domain/changes';
+import type { Change, NewBatch, NewItem, SaveResult } from '../domain/changes';
 import { addItem, isLastSpace, removeSubtree } from '../domain/remove';
 import { restoreStatuses, setSubtreeStatus, setUrgent } from '../domain/status';
 import {
@@ -15,7 +15,7 @@ import {
   shiftSubtree,
 } from '../domain/tree';
 import type { Item, Items, ParentStatus, Status } from '../domain/types';
-import { createItem, fetchItems, Rejected, sendChanges } from '../sync/api';
+import { createItem, createItems, fetchItems, Rejected, sendChanges } from '../sync/api';
 import { applyToItems } from '../sync/apply';
 import { diffItems } from '../sync/diff';
 import { createQueue } from '../sync/queue';
@@ -90,6 +90,8 @@ interface DataState {
   remove: (id: string) => void;
   /** Tạo mục; chỉ hiện sau khi database nhận. */
   create: (input: NewItem) => Promise<CreateResult>;
+  /** Tạo nhiều mục một lần: tất cả hoặc không gì. */
+  createMany: (batch: NewBatch) => Promise<CreateResult>;
   undoLast: () => void;
   /** Bỏ cơ hội hoàn tác; mục đang chờ xóa thì xóa thật. */
   dismissUndo: () => void;
@@ -170,6 +172,28 @@ export const useData = create<DataState>()((set, get) => {
     );
   };
 
+  /** Tạo ở database trước, thêm vào màn hình sau. `ids`: mã của các mục xin tạo. */
+  const add = async (ids: string[], request: () => Promise<Item[]>): Promise<CreateResult> => {
+    commitPending();
+    // Mục mới phụ thuộc dữ liệu trước đó nên gửi hết phần đang chờ rồi mới tạo.
+    if (!(await queue.flush())) return { ok: false, error: CREATE_FAILED };
+    try {
+      const made = await request();
+      confirmed = made.reduce(addItem, confirmed);
+      set((s) => ({ items: made.reduce(addItem, s.items), undo: null }));
+      return { ok: true };
+    } catch (error) {
+      console.warn('Không tạo được mục.', error);
+      // Database có thể đã nhận dù phản hồi bị mất: tải lại, thấy đủ mục thì coi như xong.
+      await get().load();
+      if (ids.every((id) => Object.hasOwn(get().items, id))) {
+        set({ undo: null });
+        return { ok: true };
+      }
+      return { ok: false, error: error instanceof Rejected ? error.message : CREATE_FAILED };
+    }
+  };
+
   return {
     items: {},
     loadState: 'loading',
@@ -232,20 +256,8 @@ export const useData = create<DataState>()((set, get) => {
       void commit((items) => removeSubtree(items, id));
       void queue.flush();
     },
-    create: async (input) => {
-      commitPending();
-      // Mục mới phụ thuộc dữ liệu trước đó nên gửi hết phần đang chờ rồi mới tạo.
-      if (!(await queue.flush())) return { ok: false, error: CREATE_FAILED };
-      try {
-        const item = await createItem(input);
-        confirmed = addItem(confirmed, item);
-        set((s) => ({ items: addItem(s.items, item), undo: null }));
-        return { ok: true };
-      } catch (error) {
-        console.warn('Không tạo được mục.', error);
-        return { ok: false, error: error instanceof Rejected ? error.message : CREATE_FAILED };
-      }
-    },
+    create: (input) => add([input.id], async () => [await createItem(input)]),
+    createMany: (batch) => add(batch.items.map((item) => item.id), () => createItems(batch)),
     undoLast: () => {
       const { undo } = get();
       if (!undo) return;

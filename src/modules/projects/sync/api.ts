@@ -1,6 +1,6 @@
 /** Gọi API. Phản hồi là dữ liệu không tin cậy nên được kiểm tra trước khi dùng. */
 import { apiFetch } from '../../../shared/auth/session';
-import type { Change, NewItem, SaveResult } from '../domain/changes';
+import type { Change, NewBatch, NewItem, SaveResult } from '../domain/changes';
 import type { Item, Items } from '../domain/types';
 import { isItem, isItems } from '../domain/validate';
 import { KEEPALIVE_MAX_BYTES, REQUEST_TIMEOUT_MS } from './policy';
@@ -47,18 +47,32 @@ export async function sendChanges(changes: Change[], { keepalive = false }: Send
 /** Lý do API từ chối, dùng được để hiển thị cho người dùng. */
 export class Rejected extends Error {}
 
-export async function createItem(input: NewItem): Promise<Item> {
-  const response = await apiFetch('/api/items', {
+/** Gửi yêu cầu tạo; API từ chối kèm lý do thì ném `Rejected`. */
+async function postNew(url: string, body: NewItem | NewBatch): Promise<unknown> {
+  const response = await apiFetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(input),
+    body: JSON.stringify(body),
     signal: timeout(),
   });
   if (response.status === 409) {
     const { error } = (await response.json()) as { error?: unknown };
     if (typeof error === 'string') throw new Rejected(error);
   }
-  const { item } = (await readJson(response)) as { item?: unknown };
+  return readJson(response);
+}
+
+export async function createItems(batch: NewBatch): Promise<Item[]> {
+  const { items } = (await postNew('/api/items/batch', batch)) as { items?: unknown };
+  const matches = (item: unknown, index: number) => isItem(item) && item.id === batch.items[index].id;
+  if (!Array.isArray(items) || items.length !== batch.items.length || !items.every(matches)) {
+    throw new Error('Phản hồi tạo mục không hợp lệ.');
+  }
+  return items as Item[];
+}
+
+export async function createItem(input: NewItem): Promise<Item> {
+  const { item } = (await postNew('/api/items', input)) as { item?: unknown };
   if (!isItem(item) || item.id !== input.id || item.parentId !== input.parentId) {
     throw new Error('Phản hồi tạo mục không hợp lệ.');
   }

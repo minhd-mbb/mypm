@@ -29,6 +29,11 @@ body {
   .field {
     @apply rounded-md border border-slate-300 bg-white px-2 py-1 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900;
   }
+  /* Dấu * của ô bắt buộc; không nằm trong chữ của nhãn. Ô nhập mang `aria-required`. */
+  .required::after {
+    content: ' *';
+    color: var(--color-bg-danger);
+  }
   .btn {
     @apply inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800;
   }
@@ -68,6 +73,21 @@ body {
     --st-bg: var(--color-flag-urgent-bg);
     --st-text: var(--color-flag-urgent-text);
     --st-border: var(--color-flag-urgent-border);
+  }
+}
+
+/* Thông báo kết quả ở thanh trạng thái: nhấp nháy 2 lần. */
+@keyframes notice-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
+.notice-blink {
+  animation: notice-blink 0.5s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notice-blink {
+    animation: none;
   }
 }
 

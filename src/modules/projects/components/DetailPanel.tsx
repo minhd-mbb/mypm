@@ -1,6 +1,7 @@
 import { Flame, RefreshCw, RotateCcw, Save, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { duration, formatDate } from '../../../shared/lib/dates';
+import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { Dialog } from '../../../shared/ui/Dialog';
@@ -31,6 +32,15 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   const [saving, setSaving] = useState(false);
   /** Mã mục đang hỏi xác nhận xóa. */
   const [deleting, setDeleting] = useState<string | null>(null);
+  const showNotice = useNotice((s) => s.show);
+  /** Giá trị mới nhất, dùng sau khi chờ database; `null` khi bảng đã rời màn hình. */
+  const latest = useRef<{ itemId: string | null; openDetail: (id: string | null) => void } | null>(null);
+  useEffect(() => {
+    latest.current = { itemId, openDetail };
+    return () => {
+      latest.current = null;
+    };
+  });
 
   if (!node) return null;
   const isParent = node.childIds.length > 0;
@@ -39,11 +49,20 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   const draft = drafts[node.id];
   const dirty = Object.keys(changedText(draft, node)).length > 0;
 
+  /** Lưu tên, mô tả; `true` khi database đã nhận và không còn chữ gõ thêm. */
   const saveText = async () => {
+    const id = node.id;
     setSaving(true);
-    const saved = await save(node.id);
+    const saved = await save(id);
     setSaving(false);
-    return saved;
+    if (!saved || useDrafts.getState().drafts[id]) return false;
+    showNotice(`Đã cập nhật “${useData.getState().items[id]?.name}”`);
+    return true;
+  };
+  /** Lưu xong thì đóng bảng, trừ khi người dùng đã sang mục khác. */
+  const saveAndClose = async () => {
+    const id = node.id;
+    if ((await saveText()) && latest.current?.itemId === id) latest.current.openDetail(null);
   };
   /** Đóng bảng hoặc sang mục khác: còn chữ chưa lưu thì hỏi trước. */
   const go = (id: string | null) => {
@@ -212,7 +231,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           iconStart={<Save className="size-4" />}
           disabled={!dirty}
           loading={saving}
-          onClick={() => void saveText()}
+          onClick={() => void saveAndClose()}
         >
           Save
         </Button>
@@ -236,7 +255,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
               variant="neutral"
               className={BAR_BUTTON}
               iconStart={<RefreshCw className="size-4" />}
-              onClick={() => void saveText()}
+              onClick={() => void saveAndClose()}
             >
               Thử lại
             </Button>

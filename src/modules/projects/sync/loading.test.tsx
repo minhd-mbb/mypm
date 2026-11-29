@@ -55,13 +55,13 @@ describe('SaveStatus', () => {
     resetStore();
     render(<SaveStatus />);
     await wait(0);
-    expect(screen.getByText('Đã lưu')).toBeInTheDocument();
+    expect(screen.getByText('Saved')).toBeInTheDocument();
     act(() => void useData.getState().update(LEAF, { status: 'pending' }));
     expect(screen.getByText('1 thay đổi chờ lưu (còn 5 giây)')).toBeInTheDocument();
     await wait(2000);
     expect(screen.getByText('1 thay đổi chờ lưu (còn 3 giây)')).toBeInTheDocument();
     await wait(3000);
-    expect(screen.getByText('Đã lưu')).toBeInTheDocument();
+    expect(screen.getByText('Saved')).toBeInTheDocument();
   });
 
   it('lỗi thì hiện Chưa lưu được', async () => {
@@ -100,6 +100,6 @@ describe('SaveStatus khi chưa có dữ liệu', () => {
     resetStore();
     useData.setState({ items: {}, loadState: 'error' });
     render(<SaveStatus />);
-    expect(screen.queryByText('Đã lưu')).not.toBeInTheDocument();
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
   });
 });

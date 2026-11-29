@@ -2,11 +2,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMemo } from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetStore, type FakeApi } from '../../../test/api';
 import { buildTree } from '../domain/tree';
 import { useData } from '../store/data';
-import { clearDrafts } from '../store/drafts';
+import { clearDrafts, useDrafts } from '../store/drafts';
+import { useNotice } from '../../../shared/lib/notice';
 import { DetailPanel } from './DetailPanel';
 
 const TASK = 's1-p1-e1-t3';
@@ -60,7 +61,7 @@ describe('Save tên và mô tả', () => {
     await typeName();
     await userEvent.type(descriptionBox(), 'Ghi chú');
     await userEvent.click(save());
-    await waitFor(() => expect(save()).toBeDisabled());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.sent).toEqual([
       [{ op: 'patch', id: LEAF, fields: { name: `${original()} mới`, description: 'Ghi chú' } }],
     ]);
@@ -207,5 +208,68 @@ describe('thanh trên và thanh dưới của bảng', () => {
     expect(button('Đóng').closest('header')!.className).toContain('bg-bar');
     expect(button('Xóa').parentElement!.className).toContain('bg-bar');
     expect(nameBox().closest('.bg-bar')).toBeNull();
+  });
+});
+
+describe('Save thì đóng bảng và báo kết quả', () => {
+  const notice = () => useNotice.getState().notice?.text ?? null;
+  const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  beforeEach(() => useNotice.setState({ notice: null }));
+
+  it('thành công: đóng bảng, báo tên mới', async () => {
+    show();
+    await typeName();
+    await userEvent.click(save());
+    await gone();
+    expect(notice()).toBe(`Đã cập nhật “${original()} mới”`);
+  });
+
+  it('lỗi: bảng ở lại, không báo thành công; Thử lại được thì đóng', async () => {
+    show();
+    api.failWrites = true;
+    await typeName();
+    await userEvent.click(save());
+    expect(await screen.findByText('Chưa lưu được')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(notice()).toBeNull();
+    api.failWrites = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await gone();
+    expect(notice()).toContain('Đã cập nhật');
+  });
+
+  it('chọn Lưu trong hộp hỏi cũng báo kết quả', async () => {
+    show();
+    await typeName();
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    await userEvent.click(within(question()!).getByRole('button', { name: 'Lưu' }));
+    await gone();
+    expect(notice()).toContain('Đã cập nhật');
+  });
+
+  it('còn chữ gõ thêm trong lúc lưu thì bảng ở lại', async () => {
+    show();
+    await typeName();
+    const real = globalThis.fetch;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url === '/api/changes') await gate;
+      return real(url, init);
+    });
+    await userEvent.click(save());
+    act(() => useDrafts.getState().edit(LEAF, 'name', 'Gõ tiếp'));
+    await act(async () => release());
+    await waitFor(() => expect(stored().name).toContain('mới'));
+    expect(nameBox()).toHaveValue('Gõ tiếp');
+    expect(notice()).toBeNull();
+  });
+
+  it('Reset không đóng bảng, không báo', async () => {
+    show();
+    await typeName();
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(notice()).toBeNull();
   });
 });

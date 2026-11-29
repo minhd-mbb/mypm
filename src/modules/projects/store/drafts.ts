@@ -82,6 +82,8 @@ export interface CreateDraft {
   end: string;
   status: Status;
   urgent: boolean;
+  /** Danh sách đang gõ ở chế độ Thêm nhiều. */
+  bulk: string;
 }
 
 interface CreateDraftState {
@@ -102,7 +104,7 @@ export const useCreateDrafts = create<CreateDraftState>()((set) => ({
 }));
 
 registerUnsaved(
-  () => Object.values(useCreateDrafts.getState().drafts).some((d) => d.name.trim() !== ''),
+  () => Object.values(useCreateDrafts.getState().drafts).some((d) => d.name.trim() !== '' || d.bulk.trim() !== ''),
   () => useCreateDrafts.setState({ drafts: {} }),
 );
 

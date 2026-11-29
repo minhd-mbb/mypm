@@ -4,8 +4,10 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_NAME_LENGTH,
   type Change,
+  type NewBatch,
   type NewItem,
 } from '../../src/modules/projects/domain/changes';
+import { MAX_BULK_LINES } from '../../src/modules/projects/domain/bulk';
 import { CODE_PATTERN } from '../../src/modules/projects/domain/identity';
 import { STATUSES } from '../../src/modules/projects/domain/types';
 import { isDate, isItemId } from '../../src/modules/projects/domain/validate';
@@ -39,11 +41,13 @@ const changeSet = z.strictObject({
     .max(MAX_CHANGES),
 });
 
+const name = text(MAX_NAME_LENGTH).refine((value) => value.trim().length > 0);
+
 const newItem = z
   .strictObject({
     id,
-    parentId: id,
-    name: text(MAX_NAME_LENGTH).refine((value) => value.trim().length > 0),
+    parentId: id.nullable(),
+    name,
     description: text(MAX_DESCRIPTION_LENGTH),
     start: date,
     end: date,
@@ -57,6 +61,27 @@ const newItem = z
 export function parseNewItem(body: unknown): NewItem | null {
   const parsed = newItem.safeParse(body);
   return parsed.success ? (parsed.data as NewItem) : null;
+}
+
+const newBatch = z.strictObject({
+  parentId: id,
+  items: z
+    .array(
+      z
+        .strictObject({ id, parent: z.int().min(0).nullable(), name, start: date, end: date })
+        .refine((value) => value.start <= value.end),
+    )
+    .min(1)
+    .max(MAX_BULK_LINES)
+    // Cha đứng trước con nên không thể có vòng; mã không lặp.
+    .refine((list) => list.every((item, index) => item.parent === null || item.parent < index))
+    .refine((list) => new Set(list.map((item) => item.id)).size === list.length),
+});
+
+/** Kiểm tra thân `POST /api/items/batch`. Sai dạng thì trả `null`. */
+export function parseNewBatch(body: unknown): NewBatch | null {
+  const parsed = newBatch.safeParse(body);
+  return parsed.success ? parsed.data : null;
 }
 
 /** Kiểm tra thân `POST /api/changes`. Sai dạng thì trả `null`. */
