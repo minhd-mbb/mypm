@@ -47,6 +47,7 @@ describe('cổng đăng nhập', () => {
     expect(screen.queryByRole('navigation', { name: 'Module' })).not.toBeInTheDocument();
     expect(screen.queryByText(/DB:/)).not.toBeInTheDocument();
     expect(screen.getByText(/MyPM · Build/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Feedback' })).not.toBeInTheDocument();
     expect(fetched.mock.calls.map(([url]) => url)).toEqual(expect.not.arrayContaining(['/api/items', '/api/health']));
     expect(api.reads).toBe(0);
   });
@@ -56,6 +57,7 @@ describe('cổng đăng nhập', () => {
     await form();
     await signIn();
     expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(button('Feedback')).toBeInTheDocument();
     expect(window.location.pathname + window.location.search).toBe('/projects/list?scope=s1-p1-e1');
   });
 
