@@ -38,6 +38,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Thanh trạng thái: phiên bản sang trái, `Saved` sang phải (REQ-20261129-09).
 - Save ở bảng thêm, sửa đóng bảng và báo kết quả nhấp nháy ở thanh trạng thái (REQ-20261129-10).
 - Review độc lập: mất phản hồi khi tạo không còn gây tạo trùng lúc thử lại; dòng dán có Tab báo lỗi thay vì lẫn vào tiêu đề; thêm một mục không còn xóa danh sách đang gõ ở Thêm nhiều (REQ-20261129-08).
+- Commit `7ded9b9` trên nhánh `feat/bulk-create`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-28
 
