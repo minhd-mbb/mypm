@@ -11,8 +11,12 @@ const env = (patch: Record<string, string | undefined> = {}) => ({
   SUPABASE_DATABASE_URL: RUN,
   SUPABASE_MIGRATION_URL: MIGRATE,
   APP_ORIGIN: undefined as string | undefined,
+  SUPABASE_CA_FILE: undefined as string | undefined,
   ...patch,
 });
+
+const supabaseEnv = (patch: Record<string, string | undefined> = {}) =>
+  env({ DB_TARGET: 'supabase', APP_ORIGIN: 'https://app.example.test', SUPABASE_CA_FILE: 'D:/chung-chi.crt', ...patch });
 
 describe('loadConfig', () => {
   it('đích local dùng một chuỗi cho cả chạy và migration', () => {
@@ -22,11 +26,13 @@ describe('loadConfig', () => {
       migrationUrl: LOCAL,
       apiPort: 8787,
       appOrigin: 'http://localhost:5173',
+      caFile: null,
     });
   });
 
   it('đích supabase dùng chuỗi chạy và chuỗi migration riêng', () => {
-    expect(loadConfig(env({ DB_TARGET: 'supabase', APP_ORIGIN: 'https://app.example.test' }))).toMatchObject({
+    expect(loadConfig(supabaseEnv())).toMatchObject({
+      caFile: 'D:/chung-chi.crt',
       target: 'supabase',
       databaseUrl: RUN,
       migrationUrl: MIGRATE,
@@ -71,8 +77,12 @@ describe('loadConfig', () => {
     },
   );
 
-  it('đích supabase bắt buộc có APP_ORIGIN', () => {
-    expect(() => loadConfig(env({ DB_TARGET: 'supabase' }))).toThrow('APP_ORIGIN');
+  it.each(['APP_ORIGIN', 'SUPABASE_CA_FILE'])('đích supabase bắt buộc có %s', (name) => {
+    expect(() => loadConfig(supabaseEnv({ [name]: '' }))).toThrow(name);
+  });
+
+  it('bỏ dấu nháy bao quanh đường dẫn chứng chỉ', () => {
+    expect(loadConfig(supabaseEnv({ SUPABASE_CA_FILE: '"D:/chung-chi.crt"' })).caFile).toBe('D:/chung-chi.crt');
   });
 
   it('API_PORT đọc được', () => {

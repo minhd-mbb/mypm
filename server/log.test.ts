@@ -28,6 +28,13 @@ describe('errorText', () => {
     expect(text).not.toContain('bi-mat');
   });
 
+  it('che tên máy chủ Supabase trong lỗi kết nối', () => {
+    const error = Object.assign(new Error('write CONNECT_TIMEOUT aws-0-vung.pooler.supabase.com:6543'), { code: 'CONNECT_TIMEOUT' });
+    expect(errorText(error)).not.toContain('aws-0-vung');
+    expect(errorText(new Error('getaddrinfo ENOTFOUND db.abcxyz.supabase.co'))).not.toContain('abcxyz');
+    expect(errorText(error)).toContain('CONNECT_TIMEOUT');
+  });
+
   it.each([undefined, null, 'chuỗi'])('không hỏng với %j', (value) => {
     expect(typeof errorText(value)).toBe('string');
   });

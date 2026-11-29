@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { typed } from './prompt';
+import { askLine, typed } from './prompt';
 
 describe('gõ mật khẩu ẩn', () => {
   it('thêm chữ, gồm chữ có dấu và biểu tượng', () => {
@@ -22,5 +22,11 @@ describe('gõ mật khẩu ẩn', () => {
 
   it.each(['\x1b[D', '\x1b[3~', '\t', '\x1b'])('phím điều khiển %j bị bỏ qua', (key) => {
     expect(typed('a', key)).toEqual({ value: 'a', done: null });
+  });
+});
+
+describe('hỏi trong cửa sổ lệnh', () => {
+  it('không phải cửa sổ lệnh thì dừng, không tự coi là đồng ý', async () => {
+    await expect(askLine('Hỏi: ')).rejects.toThrow('cửa sổ lệnh');
   });
 });

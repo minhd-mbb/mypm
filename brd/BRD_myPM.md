@@ -201,7 +201,7 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-
 | SAVE-04 | Thanh trạng thái cho biết đã lưu, đang chờ, đang lưu, lỗi (bên trái) và tên database đang dùng (ngay cạnh số phiên bản); không hiện tình trạng kết nối |
 | SAVE-05 | Lưu lỗi thì bỏ thay đổi chưa lưu và tải lại dữ liệu; chữ tên, mô tả đã gõ được giữ để thử lại |
 | SAVE-06 | Nhiều nơi cùng sửa: ai lưu sau thì thắng |
-| SAVE-07 | Chuyển giữa PostgreSQL local và Supabase bằng một biến cấu hình (Supabase: **Tương lai**) |
+| SAVE-07 | Chuyển giữa PostgreSQL local và Supabase bằng biến `DB_TARGET`; Supabase luôn xác minh TLS, cấm lệnh xóa dữ liệu |
 
 Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 
@@ -215,7 +215,8 @@ Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 | AUTH-04 | Sai 5 lần (cùng tên và địa chỉ) hoặc 20 lần (cùng địa chỉ) trong 15 phút thì chặn 15 phút |
 | AUTH-05 | Hết phiên giữa chừng: không mất thay đổi chưa lưu, đăng nhập lại thì gửi tiếp |
 
-Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Supabase và Cloudflare: **Tương lai**.
+Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Chạy trên Cloudflare: đã có mã, chờ phát hành
+([hướng dẫn](../docs/DEPLOY_CLOUDFLARE.md)).
 
 ---
 

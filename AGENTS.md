@@ -66,16 +66,22 @@ hàm tiện ích, token, mẫu dữ liệu) thay vì viết riêng cho từng m�
 
 ## 3. Giai đoạn hiện tại
 
-Web lưu dữ liệu vào **PostgreSQL local qua API**, dữ liệu vẫn là dữ liệu giả lập. Cấu hình và lệnh:
-[docs/DATABASE_LOCAL.md](docs/DATABASE_LOCAL.md); quy tắc ghi: [docs/DATA_WRITE_POLICY.md](docs/DATA_WRITE_POLICY.md).
+Web chạy trên máy, lưu qua API vào **PostgreSQL local hoặc Supabase** (biến `DB_TARGET`), dữ liệu vẫn là dữ
+liệu giả lập. Cấu hình và lệnh: [docs/DATABASE_LOCAL.md](docs/DATABASE_LOCAL.md),
+[docs/DATABASE_SUPABASE.md](docs/DATABASE_SUPABASE.md); quy tắc ghi: [docs/DATA_WRITE_POLICY.md](docs/DATA_WRITE_POLICY.md).
 
-Chưa tự thêm kết nối Supabase, cấu hình deploy hoặc xác thực khi chưa được yêu cầu.
+Supabase là database production: agent **không chạy lệnh ghi** lên đó (`db:migrate`, `db:seed`, `user`), không
+nới chốt cấm `--reset`, `rollback`.
+
+Đưa lên Cloudflare: [docs/DEPLOY_CLOUDFLARE.md](docs/DEPLOY_CLOUDFLARE.md). Agent chỉ chạy lệnh tác động tới
+Cloudflare (`npm run deploy`, `wrangler login`, `cert`, `hyperdrive`, `secret`, `rollback`) khi chủ dự án đồng ý
+từng lần.
 
 | Giai đoạn | Nội dung |
 |---|---|
 | 1 | Web tĩnh, dữ liệu giả lập lưu trong localStorage (đã xong) |
-| 2 (hiện tại) | PostgreSQL local và API |
-| 3 | Production: Supabase và Cloudflare |
+| 2 | PostgreSQL local và API (đã xong) |
+| 3 (hiện tại) | Production: Supabase (đã dùng) và Cloudflare (đã có mã, chờ phát hành) |
 | Sau đó | Ứng dụng Android |
 
 ## 4. Ràng buộc nền tảng

@@ -11,10 +11,14 @@
     "test:watch": "vitest",
     "test:db": "node --env-file=.env.local node_modules/vitest/vitest.mjs run -c vitest.db.config.ts",
     "db:generate": "drizzle-kit generate",
+    "db:check": "node --env-file=.env.local --import ./scripts/ts-resolve.mjs server/db/cli.ts check",
     "db:migrate": "node --env-file=.env.local --import ./scripts/ts-resolve.mjs server/db/cli.ts migrate",
     "db:rollback": "node --env-file=.env.local --import ./scripts/ts-resolve.mjs server/db/cli.ts rollback",
     "db:seed": "node --env-file=.env.local --import ./scripts/ts-resolve.mjs server/db/cli.ts seed",
     "user": "node --env-file=.env.local --import ./scripts/ts-resolve.mjs scripts/user.ts",
+    "dev:worker": "node --env-file=.env.local --import ./scripts/ts-resolve.mjs scripts/worker-dev.ts",
+    "cf:config": "node --import ./scripts/ts-resolve.mjs scripts/cf-config.ts",
+    "deploy": "node --import ./scripts/ts-resolve.mjs scripts/deploy.ts",
     "version:stamp": "node scripts/stamp-version.mjs"
   },
   "dependencies": {
