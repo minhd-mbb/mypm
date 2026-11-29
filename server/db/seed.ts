@@ -17,11 +17,18 @@ export async function seedDatabase(db: Database, items: Items, { reset }: { rese
 
   await db.transaction(async (tx) => {
     const [{ existing }] = await tx.select({ existing: count() }).from(itemsTable);
-    if (existing > 0 && !reset) {
-      throw new Error('Database đã có dữ liệu. Thêm --reset để xóa và nạp lại.');
+    if (reset) {
+      await tx.delete(itemsTable);
+      await tx.delete(retiredCodes);
+    } else {
+      // Không reset thì không xóa gì: key đã bỏ cũng là dữ liệu.
+      const [{ retired }] = await tx.select({ retired: count() }).from(retiredCodes);
+      if (existing > 0 || retired > 0) {
+        throw new Error(
+          'Database đã có dữ liệu nên không nạp đè. Trên database local có thể thêm --reset để xóa và nạp lại.',
+        );
+      }
     }
-    await tx.delete(itemsTable);
-    await tx.delete(retiredCodes);
     for (let from = 0; from < rows.length; from += BATCH) {
       await tx.insert(itemsTable).values(rows.slice(from, from + BATCH));
     }

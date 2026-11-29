@@ -13,6 +13,8 @@ export interface Config {
   apiPort: number;
   /** Địa chỉ web được phép gửi request ghi. */
   appOrigin: string;
+  /** File chứng chỉ CA để xác minh máy chủ Supabase; `null` khi chạy local. */
+  caFile: string | null;
 }
 
 type Env = Record<string, string | undefined>;
@@ -59,14 +61,21 @@ function readPort(value: string | undefined): number {
 }
 
 /** Chỉ gồm giao thức, máy, cổng: đúng dạng trình duyệt gửi trong header `Origin`. */
-function readOrigin(value: string | undefined, fallback?: string): string {
+export function readOrigin(value: string | undefined, fallback?: string): string {
   const origin = value?.trim() || fallback;
-  if (!origin) throw new Error('Thiếu biến APP_ORIGIN trong .env.local.');
+  if (!origin) throw new Error('Thiếu biến APP_ORIGIN.');
   const url = URL.canParse(origin) ? new URL(origin) : null;
   if (!url || !/^https?:$/.test(url.protocol) || url.origin !== origin) {
     throw new Error('Biến APP_ORIGIN phải có dạng http://<máy>:<cổng> hoặc https://<máy>, không có đường dẫn.');
   }
   return origin;
+}
+
+function requireCaFile(value: string | undefined): string {
+  // Đường dẫn Windows hay được dán kèm dấu nháy.
+  const path = value?.trim().replace(/^(["'])(.*)\1$/, '$2');
+  if (!path) throw new Error('Thiếu biến SUPABASE_CA_FILE trong .env.local.');
+  return path;
 }
 
 export function loadConfig(env: Env): Config {
@@ -82,6 +91,7 @@ export function loadConfig(env: Env): Config {
       migrationUrl: requireUrl(env, 'SUPABASE_MIGRATION_URL'),
       apiPort,
       appOrigin: readOrigin(env.APP_ORIGIN),
+      caFile: requireCaFile(env.SUPABASE_CA_FILE),
     };
   }
   const url = requireUrl(env, 'LOCAL_DATABASE_URL');
@@ -94,5 +104,6 @@ export function loadConfig(env: Env): Config {
     migrationUrl: url,
     apiPort,
     appOrigin: readOrigin(env.APP_ORIGIN, LOCAL_APP_ORIGIN),
+    caFile: null,
   };
 }

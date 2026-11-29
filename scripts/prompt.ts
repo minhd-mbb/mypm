@@ -1,4 +1,19 @@
-/** Hỏi trong cửa sổ lệnh mà không hiện chữ gõ vào (dùng cho mật khẩu). */
+/** Hỏi người dùng trong cửa sổ lệnh. */
+import { createInterface } from 'node:readline/promises';
+
+const NOT_A_TERMINAL = 'Chạy lệnh này trực tiếp trong cửa sổ lệnh.';
+
+/** Hỏi một dòng chữ. Không phải cửa sổ lệnh thì lỗi, không tự coi là đã trả lời. */
+export async function askLine(question: string): Promise<string> {
+  if (!process.stdin.isTTY) throw new Error(NOT_A_TERMINAL);
+  const reader = createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    return await reader.question(question);
+  } finally {
+    reader.close();
+  }
+}
+
 export interface Typed {
   value: string;
   done: 'enter' | 'cancel' | null;
@@ -19,9 +34,10 @@ export function typed(value: string, chunk: string): Typed {
   return { value: chars.join(''), done: null };
 }
 
+/** Hỏi mà không hiện chữ gõ vào (dùng cho mật khẩu). */
 export function askHidden(question: string): Promise<string> {
   const { stdin, stdout } = process;
-  if (!stdin.isTTY) return Promise.reject(new Error('Chạy lệnh này trực tiếp trong cửa sổ lệnh.'));
+  if (!stdin.isTTY) return Promise.reject(new Error(NOT_A_TERMINAL));
   stdout.write(question);
   stdin.setRawMode(true);
   stdin.setEncoding('utf8');

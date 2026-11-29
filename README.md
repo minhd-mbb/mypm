@@ -1,7 +1,9 @@
 # MyPM — Quản lý dự án cá nhân
 
 Phân cấp Space → Project → Epic → Task → Subtask, xem bằng Danh sách, Lịch tháng, Gantt và Mindmap.
-Giai đoạn hiện tại: web chạy local, lưu vào PostgreSQL local qua API; dữ liệu giả lập.
+Giai đoạn hiện tại: web chạy local, lưu qua API vào PostgreSQL local hoặc Supabase; dữ liệu giả lập.
+Dùng Supabase: [docs/DATABASE_SUPABASE.md](docs/DATABASE_SUPABASE.md). Đưa lên Cloudflare:
+[docs/DEPLOY_CLOUDFLARE.md](docs/DEPLOY_CLOUDFLARE.md).
 
 ## Chạy
 
@@ -66,4 +68,4 @@ lưu hiện ở đáy màn hình. Quy tắc: [docs/DATA_WRITE_POLICY.md](docs/DA
 
 ## Chưa làm
 
-Dependency, Kanban, tạo Space, quản trị người dùng, Supabase, đưa lên Cloudflare, Android.
+Dependency, Kanban, tạo Space, quản trị người dùng, Android.

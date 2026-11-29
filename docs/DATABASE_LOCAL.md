@@ -111,4 +111,4 @@ nhập và ghi từ địa chỉ `APP_ORIGIN` (mặc định `http://localhost:5
 
 ## Chuyển sang Supabase
 
-Đổi `DB_TARGET=supabase` và điền hai biến `SUPABASE_*`. Dùng được từ giai đoạn 2.
+Xem [DATABASE_SUPABASE.md](DATABASE_SUPABASE.md): cần thêm chứng chỉ, `APP_ORIGIN`, và các lệnh ghi bị giới hạn.

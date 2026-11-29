@@ -1,0 +1,22 @@
+// Mẫu cấu hình Cloudflare Workers. Tạo wrangler.jsonc (không commit) bằng:
+//   npm run cf:config -- <ID Hyperdrive>
+// Không ghi chuỗi kết nối, địa chỉ web hay bí mật vào file này. Cách làm: docs/DEPLOY_CLOUDFLARE.md
+{
+  "name": "mypm",
+  "main": "server/worker.ts",
+  "compatibility_date": "2026-07-01",
+  // Thư viện postgres cần các API của Node.
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // Chỉ một địa chỉ công khai, vì API chỉ nhận request ghi từ APP_ORIGIN.
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    // Chỉ /api/* chạy mã; còn lại là file tĩnh (không tốn CPU của Worker).
+    "run_worker_first": ["/api/*"]
+  },
+  // Hyperdrive phải tắt bộ đệm.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "ID_HYPERDRIVE_CUA_BAN" }],
+  "vars": { "DB_TARGET": "supabase" }
+}

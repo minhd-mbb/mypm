@@ -20,6 +20,13 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Đăng xuất: chặn thao tác trong lúc gửi nốt và đăng xuất, để không mất thay đổi làm giữa chừng (REQ-20261129-01).
 - Quay lại sau đăng nhập giữ cả phần sau dấu `#`; thêm test database: lỗi database lúc đăng nhập không đưa mật khẩu vào log (REQ-20261129-01).
 - Commit `01665e2` trên nhánh `feat/auth-login`; ghi mã commit vào `TRACEABILITY.md`.
+- Kết nối Supabase từ máy: bắt buộc TLS xác minh bằng `SUPABASE_CA_FILE`, lệnh ghi phải gõ xác nhận, cấm `--reset` và `rollback`; thêm `npm run db:check`; migration `0003_revoke_api_roles`; tài liệu `docs/DATABASE_SUPABASE.md` (REQ-20261129-04).
+- Review kết nối Supabase: `db:seed` không `--reset` không còn xóa danh sách key đã bỏ; migration `0003` thu hồi cả quyền mặc định cho bảng tạo sau; `db:check` kiểm mọi bảng và sequence; tài liệu thêm bước kiểm lại sau migrate (REQ-20261129-04).
+- `npm run db:check` trên Supabase (chỉ đọc): TLS xác minh trên cả hai kết nối; chưa có bảng của ứng dụng; log chưa đạt vì `auto_explain.log_min_duration = 10s`, thêm hướng dẫn chỉnh vào `docs/DATABASE_SUPABASE.md` (REQ-20261129-04).
+- Sửa lỗi dùng Supabase: sau đăng nhập ứng dụng treo rồi báo `Không kết nối được`. Nguyên nhân: nhiều truy vấn gửi nối đuôi trên một kết nối qua pooler cổng 6543 bị treo; kết nối chạy nay đặt `max_pipeline: 1` (REQ-20261129-04).
+- Chủ dự án chọn giữ lớp database hiện tại và nối qua Hyperdrive; viết thiết kế đưa lên Cloudflare `docs/superpowers/specs/2026-11-29-cloudflare-design.md`, chờ duyệt (REQ-20261129-05).
+- Chạy được trên Cloudflare Workers: `server/worker.ts` nối qua Hyperdrive, header bảo mật (`dist/_headers`), `wrangler.example.jsonc`, lệnh `dev:worker`, `cf:config`, `deploy`, tài liệu `docs/DEPLOY_CLOUDFLARE.md`; chủ dự án bỏ phần đo CPU; chưa phát hành (REQ-20261129-05).
+- Review phần Cloudflare: Wrangler tự đọc `.env.local` ở mọi lệnh, nay mọi lệnh kèm `--env-file wrangler.empty.env` (file rỗng); hướng dẫn deploy thêm kiểm header, 401, `Origin`, xóa biến chứa chuỗi kết nối, bỏ đường dẫn riêng; `.gitignore` thêm tên cấu hình Wrangler khác (REQ-20261129-05).
 
 ## 2026-11-28
 
