@@ -97,15 +97,67 @@ curl.exe -si -X POST -H "Origin: https://khac.example" <địa chỉ>/api/auth/l
 
 ## Phát hành các lần sau
 
-Chạy migration trước nếu bản mới cần (`npm run db:migrate` với `DB_TARGET=supabase`), rồi `npm run deploy`.
-Cập nhật số phiên bản trước đó bằng `npm run version:stamp`. Quay lại bản trước:
+Chọn một trong hai cách. Cả hai đều **không** chạy migration.
+
+| Cách | Khi nào phát hành |
+|---|---|
+| Từ máy | Khi bạn chạy `npm run deploy` (cập nhật số phiên bản trước bằng `npm run version:stamp`) |
+| Tự động từ GitHub | Mỗi lần gộp vào `main` |
+
+### Tự động từ GitHub (Workers Builds), nối một lần
+
+Điều kiện: đã làm xong phần "Cấu hình một lần", và `main` có mã Cloudflare. Trong dashboard: **Workers & Pages →
+Worker `mypm` → Settings → Build**, nối kho GitHub rồi điền (tên mục trên dashboard có thể khác đôi chút):
+
+| Mục | Giá trị |
+|---|---|
+| Nhánh production | `main` |
+| Build command | `npm test` (test lỗi thì không phát hành) |
+| Deploy command | `npm run cf:config -- $HYPERDRIVE_ID && npm run deploy` |
+| Biến build `HYPERDRIVE_ID` | ID Hyperdrive (32 ký tự) |
+| Build cho nhánh khác `main` | Tắt |
+
+- Phải đổi Deploy command mặc định của Cloudflare (gọi thẳng Wrangler), vì repo không chứa `wrangler.jsonc`.
+- Cloudflare đề nghị mở pull request để thêm cấu hình thì không nhận.
+- `APP_ORIGIN` khai ở Variables and Secrets (loại **Secret**) được giữ qua các lần build.
+- Chuỗi kết nối database chỉ nằm trong Hyperdrive, không khai ở phần build.
+- Cloudflare được cấp quyền đọc kho GitHub.
+
+## Quy trình cho mỗi thay đổi
+
+1. Đặt `DB_TARGET=local` trong `.env.local`. Để `supabase` thì mọi thử nghiệm trên máy sửa dữ liệu production.
+2. Lấy `main` mới nhất và tạo nhánh:
+
+```powershell
+git switch main; git pull; git switch -c feat/ten-tinh-nang
+```
+
+3. Cập nhật database local rồi phát triển, thử:
+
+```powershell
+npm run db:migrate
+```
+
+```powershell
+npm run dev
+```
+
+4. Trước khi gộp: `npm test` và `npm run test:db`. Thay đổi lớn ở API thì thử thêm `npm run dev:worker`.
+5. Có migration mới: sao lưu nếu migration sửa hoặc xóa dữ liệu, đặt `DB_TARGET=supabase`, chạy
+   `npm run db:migrate` **trước khi gộp**, rồi đổi lại `local`. Từ lúc đó tới khi bản mới chạy, bản cũ dùng cấu
+   trúc mới: thêm bảng, thêm cột thì an toàn; đổi tên, xóa phải tính trước.
+6. Push, gộp vào `main` (hoặc `npm run deploy` nếu phát hành từ máy).
+7. Mở bản thật, xem số build ở đáy trang đã đổi.
+
+## Quay lại bản trước
 
 ```powershell
 npx wrangler rollback --env-file wrangler.empty.env
 ```
 
 Quay lại mã không hoàn tác thay đổi database. Mỗi phiên bản giữ bí mật của riêng nó: đừng quay về bản ở bước 5
-(chưa có `APP_ORIGIN`), mọi API sẽ trả lỗi.
+của phần "Cấu hình một lần" (chưa có `APP_ORIGIN`), mọi API sẽ trả lỗi. Phát hành tự động đang bật thì lần gộp
+sau sẽ đưa mã trên `main` lên lại: sửa hoặc hoàn tác commit lỗi trên `main`.
 
 ## Khi lỗi
 
@@ -123,8 +175,10 @@ npx wrangler tail --env-file wrangler.empty.env
 | Lỗi 1102 | Request vượt 10 ms CPU của gói Free |
 | `npm run deploy` báo chưa có `wrangler.jsonc` | Chạy bước 4 |
 
-## Chưa kiểm chứng
+## Hiện trạng kiểm chứng
 
-Mã đã thử bằng bộ chạy Workers trên máy với database local. **Chưa** thử trên Cloudflare thật, qua Hyperdrive
-thật, và **chưa đo CPU** (chủ dự án chọn bỏ phần đo). Worker thử của đợt đo trước (`mypm-probe`) và cấu hình
-Hyperdrive của nó không dùng lại; xóa trong dashboard khi không cần.
+- 2026-11-29: phát hành lần đầu từ máy; chủ dự án đăng nhập được và xóa được mục trên bản thật.
+- **Chưa kiểm:** build trên máy chủ Cloudflare (phát hành tự động), **thời gian CPU** (chủ dự án chọn bỏ phần đo),
+  tải nhiều request cùng lúc trên Hyperdrive thật.
+- Worker thử của đợt đo trước (`mypm-probe`) và cấu hình Hyperdrive của nó không dùng lại; xóa trong dashboard
+  khi không cần.

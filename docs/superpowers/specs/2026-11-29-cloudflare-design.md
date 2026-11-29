@@ -69,6 +69,8 @@ Hai chế độ đầu không đổi. `dev:worker` từ chối chuỗi kết n�
   (AI chọn). Agent chỉ chạy lệnh Cloudflare khi được đồng ý từng lần.
 - Migration không chạy lúc deploy; chạy từ máy bằng lệnh hiện có, **trước** khi deploy bản cần nó.
 - Quay lại bản trước: `wrangler rollback`. Rollback không hoàn tác database.
+- **Bổ sung 2026-11-29:** sau lần phát hành đầu, chủ dự án hỏi phát hành tự động khi gộp vào `main`; cách làm
+  (Workers Builds) là một lựa chọn, ghi ở [DEPLOY_CLOUDFLARE.md](../../DEPLOY_CLOUDFLARE.md). Không cần đổi mã.
 
 ## 9. Đo hiệu năng: đã bỏ
 

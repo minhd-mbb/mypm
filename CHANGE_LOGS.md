@@ -27,7 +27,9 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Chủ dự án chọn giữ lớp database hiện tại và nối qua Hyperdrive; viết thiết kế đưa lên Cloudflare `docs/superpowers/specs/2026-11-29-cloudflare-design.md`, chờ duyệt (REQ-20261129-05).
 - Chạy được trên Cloudflare Workers: `server/worker.ts` nối qua Hyperdrive, header bảo mật (`dist/_headers`), `wrangler.example.jsonc`, lệnh `dev:worker`, `cf:config`, `deploy`, tài liệu `docs/DEPLOY_CLOUDFLARE.md`; chủ dự án bỏ phần đo CPU; chưa phát hành (REQ-20261129-05).
 - Review phần Cloudflare: Wrangler tự đọc `.env.local` ở mọi lệnh, nay mọi lệnh kèm `--env-file wrangler.empty.env` (file rỗng); hướng dẫn deploy thêm kiểm header, 401, `Origin`, xóa biến chứa chuỗi kết nối, bỏ đường dẫn riêng; `.gitignore` thêm tên cấu hình Wrangler khác (REQ-20261129-05).
+- Phát hành lần đầu lên Cloudflare (`npm run deploy` từ máy), đã đăng nhập và xóa mục trên bản thật; `docs/DEPLOY_CLOUDFLARE.md` thêm phát hành tự động từ GitHub, quy trình cho mỗi thay đổi; ghi `REQ-20261129-04`, `-05` là `Đã deploy` (mã commit `a0cf57f`).
 - Bảng chi tiết: Save, Reset, Xóa cùng cỡ và kiểu, chỉ khác màu (thêm `Button` kiểu `neutral`); thanh trên và thanh dưới có nền xám nhạt, token `bar` (REQ-20261129-06).
+- Commit `2314a0e` trên nhánh `feat/detail-panel-bars`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-28
 

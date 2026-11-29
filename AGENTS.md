@@ -81,7 +81,7 @@ từng lần.
 |---|---|
 | 1 | Web tĩnh, dữ liệu giả lập lưu trong localStorage (đã xong) |
 | 2 | PostgreSQL local và API (đã xong) |
-| 3 (hiện tại) | Production: Supabase (đã dùng) và Cloudflare (đã có mã, chờ phát hành) |
+| 3 (hiện tại) | Production: Supabase và Cloudflare (đã phát hành) |
 | Sau đó | Ứng dụng Android |
 
 ## 4. Ràng buộc nền tảng
