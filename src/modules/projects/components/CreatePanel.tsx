@@ -1,10 +1,13 @@
 import { Flame, X } from 'lucide-react';
-import { useState } from 'react';
-import { addDays, duration } from '../../../shared/lib/dates';
+import { useEffect, useRef, useState } from 'react';
+import { addDays, duration, todayIso } from '../../../shared/lib/dates';
+import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { Drawer } from '../../../shared/ui/Drawer';
+import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
+import { canBulk, parseBulk } from '../domain/bulk';
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
 import { CODE_PATTERN } from '../domain/identity';
 import { childTypeOf } from '../domain/remove';
@@ -14,81 +17,165 @@ import { useProjectRoute } from '../routing';
 import { useData } from '../store/data';
 import { useCreateDrafts, type CreateDraft } from '../store/drafts';
 import { useProjectsUi } from '../store/ui';
+import { ROOT_PARENT } from '../url';
+import { BulkReview } from './BulkReview';
 import { DurationInput } from './DurationInput';
 
 /** Mã chuỗi ngẫu nhiên cho URL; API kiểm tra trùng. */
 const newId = () =>
   `n-${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 
-/** Ngày điền sẵn bằng ngày của cha nên thêm mục không làm cha đổi ngày. */
-const defaults = (parent: Computed): CreateDraft => ({
-  code: '',
-  name: '',
-  description: '',
-  start: parent.start,
-  end: parent.end,
-  status: 'todo',
-  urgent: false,
-});
+/** Ngày điền sẵn bằng ngày của cha nên thêm mục không làm cha đổi ngày; Space thì hôm nay. */
+const defaults = (parent: Computed | null): CreateDraft => {
+  const today = todayIso();
+  return {
+    code: '',
+    name: '',
+    description: '',
+    start: parent?.start ?? today,
+    end: parent?.end ?? today,
+    status: 'todo',
+    urgent: false,
+    bulk: '',
+  };
+};
 
 const LABEL = 'mb-1 block text-xs font-medium text-slate-500';
+const EXAMPLE = 'Phân tích, 05/10, 3\n-Khảo sát\n--Phỏng vấn, 05/10, 06/10\n-Viết tài liệu, , 15/10';
+
+type Mode = 'one' | 'many';
 
 export function CreatePanel({ tree }: { tree: Tree }) {
   const { newParentId } = useProjectRoute();
-  const parent = newParentId ? tree.byId[newParentId] : undefined;
+  const parent = newParentId && newParentId !== ROOT_PARENT ? tree.byId[newParentId] : null;
+  if (!newParentId || parent === undefined) return null;
   // key: sang cha khác thì bỏ lỗi và hộp xác nhận đang mở.
-  return parent ? <Form key={parent.id} parent={parent} /> : null;
+  return <Form key={newParentId} parent={parent} />;
 }
 
-function Form({ parent }: { parent: Computed }) {
-  const { view, openCreate } = useProjectRoute();
+/** `parent` là `null` khi thêm Space. */
+function Form({ parent }: { parent: Computed | null }) {
+  const { view, openCreate, showScope } = useProjectRoute();
   const create = useData((s) => s.create);
+  const createMany = useData((s) => s.createMany);
   const items = useData((s) => s.items);
   const setExpanded = useProjectsUi((s) => s.setExpanded);
   const { drafts, edit, discard } = useCreateDrafts();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
+  // Gửi lại sau lỗi dùng đúng mã cũ, nên database không tạo trùng nếu lần trước thật ra đã nhận.
+  const singleId = useRef<string | null>(null);
+  const batchIds = useRef<{ text: string; ids: string[] } | null>(null);
+  const showNotice = useNotice((s) => s.show);
+  /** Bảng đã bị đóng trong lúc chờ database thì không điều hướng nữa. */
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
-  const type = childTypeOf(parent.type)!;
+  const key = parent?.id ?? ROOT_PARENT;
+  const type = parent ? childTypeOf(parent.type)! : 'space';
   const initial = defaults(parent);
-  const values = drafts[parent.id] ?? initial;
-  const change = (patch: Partial<CreateDraft>) => edit(parent.id, { ...values, ...patch });
-  const dirty = (Object.keys(initial) as (keyof CreateDraft)[]).some((key) => values[key] !== initial[key]);
+  const values = drafts[key] ?? initial;
+  const change = (patch: Partial<CreateDraft>) => edit(key, { ...values, ...patch });
+  const dirty = (Object.keys(initial) as (keyof CreateDraft)[]).some((field) => values[field] !== initial[field]);
 
-  const isProject = type === 'project';
-  const codeTaken = isProject && Object.values(items).some((item) => item.code === values.code);
-  const ready = values.name.trim() !== '' && (!isProject || (CODE_PATTERN.test(values.code) && !codeTaken));
+  const bulkAllowed = canBulk(type);
+  // Mở lại bảng còn danh sách đang gõ thì vào thẳng Thêm nhiều.
+  const [mode, setMode] = useState<Mode>(values.bulk ? 'many' : 'one');
+  const many = bulkAllowed && mode === 'many';
+
+  const needsKey = type === 'space' || type === 'project';
+  const codeTaken = needsKey && Object.values(items).some((item) => item.code === values.code);
+  const ready = many
+    ? values.bulk.trim() !== ''
+    : values.name.trim() !== '' && (!needsKey || (CODE_PATTERN.test(values.code) && !codeTaken));
   const closed = isClosed(values.status);
-  const title = `Thêm ${TYPE_LABEL[type]} vào ${parent.name}`;
+  const title = parent ? `Thêm ${TYPE_LABEL[type]} vào ${parent.name}` : `Thêm ${TYPE_LABEL[type]}`;
+
+  const analysis =
+    reviewing && parent
+      ? parseBulk(values.bulk, { type, parent: { start: parent.start, end: parent.end }, today: todayIso() })
+      : null;
+
+  /** Mở các nhánh để thấy mục vừa tạo. */
+  const reveal = (ids: string[]) => {
+    if (view !== 'calendar') setExpanded(Object.fromEntries(ids.map((id) => [`${view}:${id}`, true])));
+  };
 
   const save = async () => {
     setSaving(true);
     setError(null);
+    const id = (singleId.current ??= newId());
     const result = await create({
-      id: newId(),
-      parentId: parent.id,
+      id,
+      parentId: parent?.id ?? null,
       name: values.name.trim(),
       description: values.description,
       start: values.start,
       end: values.end,
       status: values.status,
       urgent: values.urgent && !closed,
-      ...(isProject ? { code: values.code } : {}),
+      ...(needsKey ? { code: values.code } : {}),
     });
     setSaving(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
-    // Mở nhánh cha để thấy mục vừa tạo.
-    if (view !== 'calendar') setExpanded({ [`${view}:${parent.id}`]: true });
-    discard(parent.id);
-    openCreate(null);
+    // Danh sách đang gõ dở ở Thêm nhiều được giữ lại.
+    if (values.bulk.trim()) edit(key, { ...initial, bulk: values.bulk });
+    else discard(key);
+    showNotice(`Đã thêm ${TYPE_LABEL[type]} “${values.name.trim()}”`);
+    if (parent) reveal([parent.id]);
+    if (!mounted.current) return;
+    if (parent) openCreate(null);
+    else showScope(id);
+  };
+
+  const saveMany = async () => {
+    if (!parent || !analysis) return;
+    if (batchIds.current?.text !== values.bulk) {
+      batchIds.current = { text: values.bulk, ids: analysis.rows.map(newId) };
+    }
+    const { ids } = batchIds.current;
+    const entries = analysis.rows.map((row, index) => ({
+      id: ids[index],
+      parent: row.parent,
+      name: row.name,
+      start: row.start,
+      end: row.end,
+    }));
+    setSaving(true);
+    setError(null);
+    const result = await createMany({ parentId: parent.id, items: entries });
+    setSaving(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    const withChildren = new Set(entries.map((entry) => entry.parent));
+    discard(key);
+    reveal([parent.id, ...entries.filter((_, index) => withChildren.has(index)).map((entry) => entry.id)]);
+    showNotice(`Đã thêm ${entries.length} mục`);
+    if (mounted.current) openCreate(null);
+  };
+
+  const submit = () => {
+    if (!ready || saving) return;
+    if (many) {
+      setError(null);
+      setReviewing(true);
+    } else void save();
   };
 
   const close = () => {
-    discard(parent.id);
+    discard(key);
     openCreate(null);
   };
   const requestClose = () => (dirty ? setLeaving(true) : close());
@@ -106,108 +193,165 @@ function Form({ parent }: { parent: Computed }) {
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(e) => {
           e.preventDefault();
-          if (ready && !saving) void save();
+          submit();
         }}
       >
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
-          {isProject && (
-            <div>
-              <label className="block">
-                <span className={LABEL}>Project key</span>
-                <input
-                  className="field w-40 font-mono uppercase"
-                  value={values.code}
-                  maxLength={8}
-                  autoCapitalize="characters"
-                  aria-describedby="code-help"
-                onChange={(e) => change({ code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })}
-                />
-              </label>
-              <span id="code-help" className={`mt-1 block text-xs ${codeTaken ? 'text-danger' : 'text-muted'}`}>
-                {codeTaken ? 'Key đã được dùng.' : 'Từ 1 đến 8 chữ cái A–Z, không đổi được sau khi tạo.'}
-              </span>
-            </div>
+          {bulkAllowed && (
+            <SegmentedControl<Mode>
+              label="Cách thêm"
+              value={mode}
+              options={[
+                { value: 'one', label: 'Thêm 1' },
+                { value: 'many', label: 'Thêm nhiều' },
+              ]}
+              onChange={setMode}
+            />
           )}
 
-          <label className="block">
-            <span className={LABEL}>Tên</span>
-            <input
-              className="field w-full text-base font-medium"
-              value={values.name}
-              maxLength={MAX_NAME_LENGTH}
-              onChange={(e) => change({ name: e.target.value })}
-            />
-          </label>
+          {many ? (
+            <div>
+              <label className="block">
+                <span className={`${LABEL} required`}>Danh sách</span>
+                <textarea
+                  className="field min-h-60 w-full font-mono"
+                  aria-required
+                  aria-describedby="bulk-help"
+                  placeholder={EXAMPLE}
+                  spellCheck={false}
+                  value={values.bulk}
+                  onChange={(e) => change({ bulk: e.target.value })}
+                />
+              </label>
+              <p id="bulk-help" className="mt-1 text-xs text-muted">
+                Mỗi dòng một mục: <strong>tiêu đề, bắt đầu, kết thúc, số ngày</strong>; chỉ tiêu đề bắt buộc. Dấu{' '}
+                <code>-</code> đầu dòng là cấp dưới, <code>--</code> là dưới hai cấp. Ngày viết ngày/tháng hoặc
+                ngày/tháng/năm; không ghi thì lấy theo mục cha.
+              </p>
+            </div>
+          ) : (
+            <>
+              {needsKey && (
+                <div>
+                  <label className="block">
+                    <span className={`${LABEL} required`}>{TYPE_LABEL[type]} key</span>
+                    <input
+                      className="field w-40 font-mono uppercase"
+                      aria-required
+                      value={values.code}
+                      maxLength={8}
+                      autoCapitalize="characters"
+                      aria-describedby="code-help"
+                      onChange={(e) => change({ code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })}
+                    />
+                  </label>
+                  <span id="code-help" className={`mt-1 block text-xs ${codeTaken ? 'text-danger' : 'text-muted'}`}>
+                    {codeTaken ? 'Key đã được dùng.' : 'Từ 1 đến 8 chữ cái A–Z, không đổi được sau khi tạo.'}
+                  </span>
+                </div>
+              )}
 
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="block">
-              <span className={LABEL}>Trạng thái</span>
-              <select className="field" value={values.status} onChange={(e) => change({ status: e.target.value as Status })}>
-                {STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {STATUS_LABEL[status]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button
-              size="sm"
-              aria-pressed={values.urgent && !closed}
-              disabled={closed}
-              className={values.urgent && !closed ? 'flag-urgent border-(--st-border)! bg-(--st-bg)! text-(--st-text)!' : ''}
-              iconStart={<Flame className="size-4" />}
-              onClick={() => change({ urgent: !values.urgent })}
-            >
-              Urgent
-            </Button>
-          </div>
+              <label className="block">
+                <span className={`${LABEL} required`}>Tên</span>
+                <input
+                  className="field w-full text-base font-medium"
+                  aria-required
+                  value={values.name}
+                  maxLength={MAX_NAME_LENGTH}
+                  onChange={(e) => change({ name: e.target.value })}
+                />
+              </label>
 
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block">
-              <span className={LABEL}>Bắt đầu</span>
-              <DateInput
-                className="field w-full"
-                value={values.start}
-                onCommit={(start) => change({ start, end: start > values.end ? start : values.end })}
-              />
-            </label>
-            <label className="block">
-              <span className={LABEL}>Kết thúc</span>
-              <DateInput className="field w-full" value={values.end} min={values.start} onCommit={(end) => change({ end })} />
-            </label>
-            <label className="block">
-              <span className={LABEL}>Số ngày</span>
-              <DurationInput
-                className="field w-full"
-                value={duration(values.start, values.end)}
-                onCommit={(days) => change({ end: addDays(values.start, days - 1) })}
-              />
-            </label>
-          </div>
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="block">
+                  <span className={LABEL}>Trạng thái</span>
+                  <select
+                    className="field"
+                    value={values.status}
+                    onChange={(e) => change({ status: e.target.value as Status })}
+                  >
+                    {STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {STATUS_LABEL[status]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button
+                  size="sm"
+                  aria-pressed={values.urgent && !closed}
+                  disabled={closed}
+                  className={
+                    values.urgent && !closed ? 'flag-urgent border-(--st-border)! bg-(--st-bg)! text-(--st-text)!' : ''
+                  }
+                  iconStart={<Flame className="size-4" />}
+                  onClick={() => change({ urgent: !values.urgent })}
+                >
+                  Urgent
+                </Button>
+              </div>
 
-          <label className="block">
-            <span className={LABEL}>Mô tả</span>
-            <textarea
-              className="field min-h-28 w-full"
-              value={values.description}
-              maxLength={MAX_DESCRIPTION_LENGTH}
-              onChange={(e) => change({ description: e.target.value })}
-            />
-          </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className={LABEL}>Bắt đầu</span>
+                  <DateInput
+                    className="field w-full"
+                    value={values.start}
+                    onCommit={(start) => change({ start, end: start > values.end ? start : values.end })}
+                  />
+                </label>
+                <label className="block">
+                  <span className={LABEL}>Kết thúc</span>
+                  <DateInput className="field w-full" value={values.end} min={values.start} onCommit={(end) => change({ end })} />
+                </label>
+                <label className="block">
+                  <span className={LABEL}>Số ngày</span>
+                  <DurationInput
+                    className="field w-full"
+                    value={duration(values.start, values.end)}
+                    onCommit={(days) => change({ end: addDays(values.start, days - 1) })}
+                  />
+                </label>
+              </div>
+
+              <label className="block">
+                <span className={LABEL}>Mô tả</span>
+                <textarea
+                  className="field min-h-28 w-full"
+                  value={values.description}
+                  maxLength={MAX_DESCRIPTION_LENGTH}
+                  onChange={(e) => change({ description: e.target.value })}
+                />
+              </label>
+            </>
+          )}
 
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {error && (
+            {error && !reviewing && (
               <span role="alert" className="text-sm font-semibold text-danger">
                 {error}
               </span>
             )}
-            <Button type="submit" size="sm" variant="primary" disabled={!ready} loading={saving}>
+            <Button type="submit" size="sm" variant="primary" disabled={!ready} loading={saving && !reviewing}>
               Save
             </Button>
           </div>
         </div>
       </form>
 
+      {analysis && (
+        <BulkReview
+          rows={analysis.rows}
+          problem={analysis.problem}
+          failure={error}
+          creating={saving}
+          onBack={() => {
+            setReviewing(false);
+            setError(null);
+          }}
+          onCreate={() => void saveMany()}
+        />
+      )}
       {leaving && (
         <Dialog
           open
@@ -218,7 +362,7 @@ function Form({ parent }: { parent: Computed }) {
             { label: 'Ở lại', autoFocus: true },
             { label: 'Bỏ', variant: 'danger', onClick: close },
             // Chưa đủ thông tin thì ở lại bảng để nhập tiếp.
-            { label: 'Lưu', variant: 'primary', onClick: () => ready && void save() },
+            { label: 'Lưu', variant: 'primary', onClick: submit },
           ]}
         />
       )}

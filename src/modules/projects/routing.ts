@@ -26,6 +26,8 @@ export function useProjectRoute() {
     newParentId,
     viewPath: (next: ViewKey) => `/projects/${next}${buildSearch({ scopeId, itemId: null })}`,
     setScope: (id: string | null) => navigate({ search: buildSearch({ scopeId: id, itemId: null }) }),
+    /** Chuyển phạm vi thay cho địa chỉ hiện tại, để Back không mở lại bảng vừa đóng. */
+    showScope: (id: string) => navigate({ search: buildSearch({ scopeId: id, itemId: null }) }, { replace: true }),
     openCreate: (parentId: string | null) => {
       if (parentId === null && state?.detailPushed) {
         navigate(-1);

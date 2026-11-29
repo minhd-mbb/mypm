@@ -30,6 +30,15 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Phát hành lần đầu lên Cloudflare (`npm run deploy` từ máy), đã đăng nhập và xóa mục trên bản thật; `docs/DEPLOY_CLOUDFLARE.md` thêm phát hành tự động từ GitHub, quy trình cho mỗi thay đổi; ghi `REQ-20261129-04`, `-05` là `Đã deploy` (mã commit `a0cf57f`).
 - Bảng chi tiết: Save, Reset, Xóa cùng cỡ và kiểu, chỉ khác màu (thêm `Button` kiểu `neutral`); thanh trên và thanh dưới có nền xám nhạt, token `bar` (REQ-20261129-06).
 - Commit `2314a0e` trên nhánh `feat/detail-panel-bars`; ghi mã commit vào `TRACEABILITY.md`.
+- Phát hành tự động qua Cloudflare Workers Builds đã chạy thành công sau khi khai biến build `HYPERDRIVE_ID`; `REQ-20261129-06` chuyển `Đã deploy`.
+- Viết thiết kế thêm Space từ thanh bên và thêm nhiều mục `docs/superpowers/specs/2026-11-29-them-space-them-nhieu-design.md`, chờ duyệt (REQ-20261129-07, -08).
+- Thiết kế cập nhật: dấu `-` đếm số cấp; thêm thanh trạng thái và Save đóng bảng kèm thông báo (REQ-20261129-08, -09, -10).
+- Thanh bên: `Tất cả` đổi thành MyPM, nút + thêm Space; API tạo được Space (REQ-20261129-07).
+- Thêm nhiều mục bằng chữ cho Epic, Task, Subtask, có bảng phân tích; API `POST /api/items/batch` (REQ-20261129-08).
+- Thanh trạng thái: phiên bản sang trái, `Saved` sang phải (REQ-20261129-09).
+- Save ở bảng thêm, sửa đóng bảng và báo kết quả nhấp nháy ở thanh trạng thái (REQ-20261129-10).
+- Review độc lập: mất phản hồi khi tạo không còn gây tạo trùng lúc thử lại; dòng dán có Tab báo lỗi thay vì lẫn vào tiêu đề; thêm một mục không còn xóa danh sách đang gõ ở Thêm nhiều (REQ-20261129-08).
+- Commit `7ded9b9` trên nhánh `feat/bulk-create`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-28
 

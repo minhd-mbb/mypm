@@ -50,8 +50,10 @@ Trên màn hình cảm ứng, Gantt chỉ để xem và chạm để mở chi ti
 
 ## Thêm và xóa
 
-Nút **+** trên mục ở Danh sách, Gantt, Mindmap để thêm cấp dưới. Nút **Xóa** nằm cuối bảng chi tiết, xóa cả
-cấp dưới; chỉ Subtask hoàn tác được (10 giây).
+Nút **+** trên mục ở Danh sách, Gantt, Mindmap để thêm cấp dưới; nút **+** ở dòng MyPM trên thanh bên để thêm
+Space. Thêm Epic, Task, Subtask có chế độ **Thêm nhiều**: mỗi dòng `tiêu đề, bắt đầu, kết thúc, số ngày`, dấu
+`-`, `--` là cấp dưới; xem bảng phân tích rồi mới tạo. Nút **Xóa** nằm cuối bảng chi tiết, xóa cả cấp dưới; chỉ
+Subtask hoàn tác được (10 giây).
 
 ## Lưu dữ liệu
 
@@ -68,4 +70,4 @@ lưu hiện ở đáy màn hình. Quy tắc: [docs/DATA_WRITE_POLICY.md](docs/DA
 
 ## Chưa làm
 
-Dependency, Kanban, tạo Space, quản trị người dùng, Android.
+Dependency, Kanban, sắp xếp mục, quản trị người dùng, Android.

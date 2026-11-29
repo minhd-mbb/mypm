@@ -1,7 +1,7 @@
 /** API giả cho test giao diện: thay `fetch` (ranh giới mạng), store và hàng đợi là mã thật. */
 import { vi } from 'vitest';
 import { useSession } from '../shared/auth/session';
-import type { Change, NewItem, SaveResult } from '../modules/projects/domain/changes';
+import type { Change, NewBatch, NewItem, SaveResult } from '../modules/projects/domain/changes';
 import { createSeed } from '../modules/projects/domain/seed';
 import { childTypeOf } from '../modules/projects/domain/remove';
 import type { Items } from '../modules/projects/domain/types';
@@ -21,12 +21,18 @@ export interface FakeApi {
   down: boolean;
   /** Các yêu cầu tạo mục đã nhận. */
   created: NewItem[];
+  /** Các gói tạo nhiều mục đã nhận. */
+  batches: NewBatch[];
   /** Lý do API từ chối tạo. */
   createError: string | null;
   /** Còn phiên đăng nhập; `false` thì API trả 401. */
   signedIn: boolean;
   /** Số lần đăng xuất đã nhận. */
   logouts: number;
+  /** Database nhận yêu cầu tạo nhưng phản hồi bị mất. */
+  loseResponse: boolean;
+  /** Mã mục của mọi lần xin tạo, kể cả lần bị từ chối. */
+  attempts: string[][];
 }
 
 export const FAKE_USER = { id: 'u1', username: 'thu-nghiem', role: 'superadmin' };
@@ -46,9 +52,12 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     reads: 0,
     down: false,
     created: [],
+    batches: [],
     createError: null,
     signedIn: true,
     logouts: 0,
+    loseResponse: false,
+    attempts: [],
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (api.down) throw new TypeError('Failed to fetch');
@@ -68,12 +77,39 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     if (url === '/api/health') return json({ ok: true, target: 'local' });
     if (url === '/api/items' && init?.method === 'POST') {
       const input = JSON.parse(init.body as string) as NewItem;
+      api.attempts.push([input.id]);
       if (api.createError) return json({ error: api.createError }, 409);
+      if (Object.hasOwn(api.items, input.id)) return json({ error: 'Mã mục đã tồn tại.' }, 409);
       api.created.push(input);
       const { urgent, parentId, ...rest } = input;
-      const type = childTypeOf(api.items[parentId].type)!;
-      const item = { ...rest, parentId, type, uid: 9999, ...(type === 'project' ? {} : { no: 99 }), ...(urgent ? { urgent } : {}) };
+      const type = parentId === null ? 'space' : childTypeOf(api.items[parentId].type)!;
+      const numbered = type !== 'space' && type !== 'project';
+      const item = { ...rest, parentId, type, uid: 9999, ...(numbered ? { no: 99 } : {}), ...(urgent ? { urgent } : {}) };
+      if (api.loseResponse) {
+        api.items = { ...api.items, [item.id]: item as Items[string] };
+        return json({}, 500);
+      }
       return json({ item }, 201);
+    }
+    if (url === '/api/items/batch') {
+      const batch = JSON.parse(init!.body as string) as NewBatch;
+      api.attempts.push(batch.items.map((entry) => entry.id));
+      if (api.createError) return json({ error: api.createError }, 409);
+      if (batch.items.some((entry) => Object.hasOwn(api.items, entry.id))) {
+        return json({ error: 'Mã mục đã tồn tại.' }, 409);
+      }
+      api.batches.push(batch);
+      const made: Items[string][] = [];
+      batch.items.forEach(({ parent, ...entry }, index) => {
+        const above = parent === null ? api.items[batch.parentId] : made[parent];
+        const type = childTypeOf(above.type)!;
+        made.push({ ...entry, parentId: above.id, type, description: '', status: 'todo', uid: 10000 + index, no: 90 + index });
+      });
+      if (api.loseResponse) {
+        api.items = { ...api.items, ...Object.fromEntries(made.map((item) => [item.id, item])) };
+        return json({}, 500);
+      }
+      return json({ items: made }, 201);
     }
     if (url === '/api/items') {
       api.reads++;

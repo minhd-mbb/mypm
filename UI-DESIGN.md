@@ -172,8 +172,10 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
 | `DateInput` | Chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
 | `Toggle` | Mở, đóng nhánh |
+| `SegmentedControl` | `label`, `value`, `options`, `onChange`; chọn một trong vài chế độ (radio) |
+| `FooterNotice` | Thông báo kết quả ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
 | `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
-| `VersionFooter` | Dòng phiên bản ở đáy ứng dụng; `status`: nội dung bên trái; `info`: nội dung ngay trước số phiên bản |
+| `VersionFooter` | Thanh trạng thái: `info` và số phiên bản bên trái; `notice` rồi `status` bên phải, `status` không bị cắt trước |
 | `Tooltip` | `content`, `side`; hiện ngay khi trỏ hoặc focus; Radix Tooltip |
 
 Khung bố cục (`src/shared/layout/`): `ModuleFrame`, `NotFoundPage`.
@@ -196,7 +198,7 @@ mờ dù đã Cancelled.
 Thông báo có thể phát sinh khi bảng trượt hoặc hộp thoại đang mở: Toast nằm ngoài không dùng được bằng
 bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo trong bảng, như `UndoBar`.
 
-**Đã được đồng ý, chưa dựng:** `Field`, `SegmentedControl`, `Badge`/`Tag`,
+**Đã được đồng ý, chưa dựng:** `Field`, `Badge`/`Tag`,
 `Toolbar`, `ProgressBar`. **Để sau:** `DataTable`, menu thả xuống.
 
 ### 5.1. Nút
@@ -281,6 +283,7 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 - Cột module chỉ có icon, mỗi mục có `aria-label` và `Tooltip` bên phải; nút đăng xuất (`LogoutButton`) ở đáy
   cột. Menu trượt hiện icon kèm chữ.
 - Logo ứng dụng: icon `ClipboardCheck` trên nền `primary`; favicon `public/favicon.svg` dùng cùng hình.
+- Ô bắt buộc: nhãn có lớp `required` (dấu `*`) và ô nhập có `aria-required`.
 - Bảng chi tiết: thanh trên và thanh dưới nền `bar` (xám nhạt), phần nội dung nền `surface`. Thanh dưới có
   **Save** (`primary`) và **Reset** (`neutral`) bên trái, **Xóa** (`danger`) bên phải: cùng cỡ, rộng 96px,
   đều có icon, chỉ khác màu.

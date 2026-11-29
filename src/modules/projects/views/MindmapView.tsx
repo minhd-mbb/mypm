@@ -94,7 +94,7 @@ function Card({ data }: NodeProps<CardNode>) {
           )}
         </>
       ) : (
-        <span className="text-center font-semibold">Tất cả dự án</span>
+        <span className="text-center font-semibold">MyPM</span>
       )}
       <Handle type="source" position={Position.Right} className={hidden} isConnectable={false} />
     </div>

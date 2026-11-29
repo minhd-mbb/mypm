@@ -105,7 +105,7 @@ function ViewPage() {
       sidebar={(onNavigate) => <Sidebar tree={tree} onNavigate={onNavigate} />}
       heading={
         <nav aria-label="Phạm vi" className="flex min-w-0 items-center gap-1 text-sm">
-          {crumbs.length === 0 && <span className="font-semibold">Tất cả</span>}
+          {crumbs.length === 0 && <span className="font-semibold">MyPM</span>}
           {crumbs.map((p, i) => {
             const last = i === crumbs.length - 1;
             return (

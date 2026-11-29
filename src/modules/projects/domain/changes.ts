@@ -10,13 +10,26 @@ export type Change =
   /** Xóa mục cùng toàn bộ cấp dưới. */
   | { op: 'delete'; id: string };
 
-/** Mục xin tạo. API suy ra cấp từ cha và tự cấp ID, số. */
+/** Mục xin tạo. API suy ra cấp từ cha và tự cấp ID, số. `parentId` là `null` khi tạo Space. */
 export type NewItem = Pick<Item, 'id' | 'name' | 'description' | 'start' | 'end' | 'status'> & {
-  parentId: string;
+  parentId: string | null;
   urgent: boolean;
-  /** Bắt buộc với Project, không dùng cho cấp khác. */
+  /** Bắt buộc với Space và Project, không dùng cho cấp khác. */
   code?: string;
 };
+
+/** Nhiều mục tạo một lần dưới cùng một mục, ở trạng thái To Do. */
+export interface NewBatch {
+  parentId: string;
+  items: {
+    id: string;
+    /** Vị trí (đứng trước) của mục cha trong gói; `null` khi nằm ngay dưới `parentId`. */
+    parent: number | null;
+    name: string;
+    start: string;
+    end: string;
+  }[];
+}
 
 /** Mục đã chuyển cha và số API cấp cho nó (`null` với Project, vốn dùng key chữ). */
 export interface Moved {

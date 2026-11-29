@@ -3,7 +3,7 @@ import { queue, useData } from '../store/data';
 
 const TICK_MS = 1000;
 
-/** Trạng thái lưu, đặt bên trái thanh trạng thái. */
+/** Trạng thái lưu, đặt bên phải thanh trạng thái. */
 export function SaveStatus() {
   const [status, setStatus] = useState(() => queue.status());
   const [now, setNow] = useState(() => Date.now());
@@ -35,7 +35,7 @@ export function SaveStatus() {
       ) : (
         <span className="truncate">
           {status.state === 'saving' && 'Đang lưu…'}
-          {status.state === 'saved' && 'Đã lưu'}
+          {status.state === 'saved' && 'Saved'}
           {status.state === 'paused' && `${status.count} thay đổi chờ đăng nhập`}
           {status.state === 'pending' && `${status.count} thay đổi chờ lưu (còn ${seconds} giây)`}
         </span>

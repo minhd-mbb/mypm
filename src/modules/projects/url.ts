@@ -11,10 +11,13 @@ export type ViewKey = (typeof VIEW_KEYS)[number];
 
 export const isViewKey = (value: unknown): value is ViewKey => VIEW_KEYS.includes(value as ViewKey);
 
+/** Giá trị của `new=` khi thêm Space (không trùng mã mục nào). */
+export const ROOT_PARENT = 'root';
+
 export interface ProjectQuery {
   scopeId: string | null;
   itemId: string | null;
-  /** Mục cha đang được thêm cấp dưới. */
+  /** Mục cha đang được thêm cấp dưới, hoặc `ROOT_PARENT`. */
   newParentId?: string;
 }
 
@@ -27,11 +30,14 @@ export function parseQuery(search: string, items: Items): ProjectQuery {
   const params = new URLSearchParams(search);
   const itemId = existingId(params.get('item'), items);
   // Đang xem chi tiết thì không mở bảng thêm; Subtask không có cấp dưới.
-  const parent = itemId ? null : existingId(params.get('new'), items);
+  const wanted = itemId ? null : params.get('new');
+  const parent = existingId(wanted, items);
+  const newParentId =
+    wanted === ROOT_PARENT ? ROOT_PARENT : parent && childTypeOf(items[parent].type) ? parent : null;
   return {
     scopeId: existingId(params.get('scope'), items),
     itemId,
-    ...(parent && childTypeOf(items[parent].type) ? { newParentId: parent } : {}),
+    ...(newParentId ? { newParentId } : {}),
   };
 }
 

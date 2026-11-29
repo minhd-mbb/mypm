@@ -59,13 +59,14 @@ describe('nút thêm', () => {
   it('Lịch không có nút thêm', async () => {
     open(`/projects/calendar?scope=${EPIC}`);
     await screen.findByRole('navigation', { name: 'Phạm vi' });
-    expect(screen.queryByRole('button', { name: /^Thêm / })).not.toBeInTheDocument();
+    // Chỉ xét phần nội dung: thanh bên luôn có nút Thêm Space.
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: /^Thêm / })).not.toBeInTheDocument();
   });
 
   it('Subtask không có nút thêm', async () => {
     open(`/projects/list?scope=${TASK}`);
     await screen.findByRole('table');
-    expect(screen.getAllByRole('button', { name: /^Thêm / })).toHaveLength(1);
+    expect(within(screen.getByRole('main')).getAllByRole('button', { name: /^Thêm / })).toHaveLength(1);
   });
 
   it('bấm thì mở bảng thêm mới, không mở đóng nhánh', async () => {

@@ -1,8 +1,9 @@
-/** Tạo một mục. API quyết định cấp, ID, số và thứ tự. */
-import { sql } from 'drizzle-orm';
-import type { NewItem } from '../../src/modules/projects/domain/changes';
+/** Tạo mục. API quyết định cấp, ID, số và thứ tự. */
+import { inArray, sql } from 'drizzle-orm';
+import type { NewBatch, NewItem } from '../../src/modules/projects/domain/changes';
+import { canBulk } from '../../src/modules/projects/domain/bulk';
 import { childTypeOf } from '../../src/modules/projects/domain/remove';
-import type { Item } from '../../src/modules/projects/domain/types';
+import type { Item, ItemType } from '../../src/modules/projects/domain/types';
 import type { Database } from '../db/client';
 import { items } from '../db/schema';
 import { lock, RuleError, usedChildNo, type Transaction } from './policy';
@@ -11,12 +12,14 @@ import { lock, RuleError, usedChildNo, type Transaction } from './policy';
 const UNIQUE_VIOLATION = '23505';
 
 async function insert(tx: Transaction, input: NewItem): Promise<Item> {
-  const parent = await lock(tx, input.parentId);
-  const type = parent && childTypeOf(parent.type);
-  if (!parent || !type) throw new RuleError('Không thêm được mục dưới mục này.');
+  // Không có cha là tạo Space.
+  const parent = input.parentId === null ? null : await lock(tx, input.parentId);
+  const type = parent === null ? 'space' : parent && childTypeOf(parent.type);
+  if (!type) throw new RuleError('Không thêm được mục dưới mục này.');
 
   const { code } = input;
-  if ((type === 'project') !== (code !== undefined)) throw new RuleError('Chỉ Project cần key, và bắt buộc phải có.');
+  const keyed = type === 'space' || type === 'project';
+  if (keyed !== (code !== undefined)) throw new RuleError('Chỉ Space và Project cần key, và bắt buộc phải có.');
   if (code !== undefined) {
     const used = await tx.execute(sql`
       select 1 from items where code = ${code}
@@ -27,9 +30,9 @@ async function insert(tx: Transaction, input: NewItem): Promise<Item> {
   const taken = await tx.execute(sql`select 1 from items where id = ${input.id}`);
   if (taken.length > 0) throw new RuleError('Mã mục đã tồn tại.');
 
-  // Project dùng key chữ; Epic trở xuống nhận số mới ở cha.
+  // Space, Project dùng key chữ; Epic trở xuống nhận số mới ở cha.
   let no: number | null = null;
-  if (type !== 'project') {
+  if (!keyed && parent) {
     no = (await usedChildNo(tx, parent)) + 1;
     await tx.execute(sql`update items set last_child_no = ${no}, updated_at = now() where id = ${parent.id}`);
   }
@@ -38,7 +41,7 @@ async function insert(tx: Transaction, input: NewItem): Promise<Item> {
     .values({
       id: input.id,
       type,
-      parentId: parent.id,
+      parentId: input.parentId,
       sortOrder: sql`(select coalesce(max(sort_order), 0) + 1 from items)`,
       name: input.name,
       description: input.description,
@@ -68,12 +71,73 @@ async function insert(tx: Transaction, input: NewItem): Promise<Item> {
   };
 }
 
-export async function createItem(db: Database, input: NewItem): Promise<Item> {
+async function insertBatch(tx: Transaction, { parentId, items: entries }: NewBatch): Promise<Item[]> {
+  const parent = await lock(tx, parentId);
+  const top = parent && childTypeOf(parent.type);
+  if (!parent || !top || !canBulk(top)) throw new RuleError('Không thêm nhiều mục dưới mục này được.');
+
+  const taken = await tx
+    .select({ id: items.id })
+    .from(items)
+    .where(inArray(items.id, entries.map((entry) => entry.id)))
+    .limit(1);
+  if (taken.length > 0) throw new RuleError('Mã mục đã tồn tại.');
+
+  let topNo = await usedChildNo(tx, parent);
+  const [{ last }] = await tx.execute<{ last: number }>(sql`select coalesce(max(sort_order), 0) as last from items`);
+  const rows: (typeof items.$inferInsert & { type: ItemType; no: number })[] = [];
+  for (const [index, entry] of entries.entries()) {
+    const above = entry.parent === null ? null : rows[entry.parent];
+    const type = above ? childTypeOf(above.type) : top;
+    if (!type) throw new RuleError('Có mục nằm dưới cấp không thể có cấp dưới.');
+    // Mục dưới mục vừa tạo được đánh số từ 1; số lớn nhất đã cấp ghi luôn vào mục cha mới.
+    const no = above ? (above.lastChildNo = (above.lastChildNo ?? 0) + 1) : ++topNo;
+    rows.push({
+      id: entry.id,
+      type,
+      parentId: above ? above.id : parent.id,
+      sortOrder: last + index + 1,
+      name: entry.name.trim(),
+      startDate: entry.start,
+      endDate: entry.end,
+      status: 'todo',
+      no,
+    });
+  }
+
+  await tx.execute(sql`update items set last_child_no = ${topNo}, updated_at = now() where id = ${parent.id}`);
+  // Một câu chèn cho cả gói: số truy vấn không tăng theo số mục.
+  const saved = await tx.insert(items).values(rows).returning({ uid: items.uid, id: items.id });
+  const uids = new Map(saved.map((row) => [row.id, row.uid]));
+  return rows.map((row) => ({
+    uid: uids.get(row.id)!,
+    id: row.id,
+    type: row.type,
+    parentId: row.parentId!,
+    name: row.name,
+    description: '',
+    start: row.startDate,
+    end: row.endDate,
+    status: 'todo',
+    no: row.no,
+    ...(row.lastChildNo ? { lastChildNo: row.lastChildNo } : {}),
+  }));
+}
+
+/** Lỗi trùng giá trị duy nhất đổi thành lỗi quy tắc. */
+async function inTransaction<T>(db: Database, run: (tx: Transaction) => Promise<T>): Promise<T> {
   try {
-    return await db.transaction((tx) => insert(tx, input));
+    return await db.transaction(run);
   } catch (error) {
     const { code, cause } = error as { code?: string; cause?: { code?: string } };
     if ((cause?.code ?? code) === UNIQUE_VIOLATION) throw new RuleError('Key hoặc mã mục đã được dùng.');
     throw error;
   }
 }
+
+export const createItem = (db: Database, input: NewItem): Promise<Item> =>
+  inTransaction(db, (tx) => insert(tx, input));
+
+/** Tạo cả gói hoặc không tạo gì. */
+export const createBatch = (db: Database, batch: NewBatch): Promise<Item[]> =>
+  inTransaction(db, (tx) => insertBatch(tx, batch));

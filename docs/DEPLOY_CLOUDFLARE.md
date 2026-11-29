@@ -178,7 +178,9 @@ npx wrangler tail --env-file wrangler.empty.env
 ## Hiện trạng kiểm chứng
 
 - 2026-11-29: phát hành lần đầu từ máy; chủ dự án đăng nhập được và xóa được mục trên bản thật.
-- **Chưa kiểm:** build trên máy chủ Cloudflare (phát hành tự động), **thời gian CPU** (chủ dự án chọn bỏ phần đo),
+- 2026-11-29: phát hành tự động khi gộp vào `main` đã chạy thành công (test, build, deploy trên Cloudflare). Lần
+  đầu lỗi vì chưa khai biến build `HYPERDRIVE_ID`.
+- **Chưa kiểm:** **thời gian CPU** (chủ dự án chọn bỏ phần đo),
   tải nhiều request cùng lúc trên Hyperdrive thật.
 - Worker thử của đợt đo trước (`mypm-probe`) và cấu hình Hyperdrive của nó không dùng lại; xóa trong dashboard
   khi không cần.

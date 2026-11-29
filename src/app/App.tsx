@@ -6,6 +6,7 @@ import { useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
 import { ProjectsDbTarget, ProjectsStatus } from '../modules/projects';
 import { useSession } from '../shared/auth/session';
+import { FooterNotice } from '../shared/ui/FooterNotice';
 import { VersionFooter } from '../shared/ui/VersionFooter';
 import { AuthGate } from './auth/AuthGate';
 import { LoginPage } from './auth/LoginPage';
@@ -61,7 +62,11 @@ function Shell() {
             </ErrorBoundary>
           </AuthGate>
         </div>
-        <VersionFooter status={<ProjectsStatus />} info={signedIn ? <ProjectsDbTarget /> : undefined} />
+        <VersionFooter
+          info={signedIn ? <ProjectsDbTarget /> : undefined}
+          notice={signedIn ? <FooterNotice /> : undefined}
+          status={<ProjectsStatus />}
+        />
       </div>
     </ShellContext.Provider>
   );

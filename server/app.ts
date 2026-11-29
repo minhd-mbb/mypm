@@ -10,9 +10,9 @@ import { limitBody, sameOrigin, sameOriginJson } from './http';
 import { logError } from './log';
 import { readItemsJson } from './read/items';
 import { applyChanges } from './write/apply';
-import { createItem } from './write/create';
+import { createBatch, createItem } from './write/create';
 import { RuleError } from './write/policy';
-import { parseChangeSet, parseNewItem } from './write/schema';
+import { parseChangeSet, parseNewBatch, parseNewItem } from './write/schema';
 
 /** Đủ cho một gói thay đổi bình thường; gói lớn hơn bị từ chối trước khi phân tích. */
 const MAX_BODY_BYTES = 2_000_000;
@@ -56,6 +56,12 @@ export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
     const input = parseNewItem(await c.req.json().catch(() => null));
     if (!input) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
     return c.json({ item: await withDb((db) => createItem(db, input)) }, 201);
+  });
+
+  app.post('/items/batch', sameOriginJson, limit, async (c) => {
+    const batch = parseNewBatch(await c.req.json().catch(() => null));
+    if (!batch) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
+    return c.json({ items: await withDb((db) => createBatch(db, batch)) }, 201);
   });
 
   app.post('/changes', sameOriginJson, limit, async (c) => {

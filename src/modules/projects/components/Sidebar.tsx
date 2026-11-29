@@ -3,6 +3,7 @@ import type { Tree } from '../domain/tree';
 import { Toggle } from '../../../shared/ui/Toggle';
 import { useProjectRoute } from '../routing';
 import { useProjectsUi } from '../store/ui';
+import { AddSpaceButton } from './AddButton';
 
 const ICON: Record<string, string> = { space: 'bg-violet-500', project: 'bg-sky-500', epic: 'bg-fuchsia-500' };
 
@@ -44,9 +45,12 @@ export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => vo
 
   return (
     <nav aria-label="Phạm vi dự án" className="p-2">
-      <button type="button" className={itemClass(scopeId === null)} onClick={() => pick(null)}>
-        <Layers className="size-4" /> Tất cả
-      </button>
+      <div className="group flex items-center gap-1">
+        <button type="button" className={itemClass(scopeId === null)} onClick={() => pick(null)}>
+          <Layers className="size-4" /> MyPM
+        </button>
+        <AddSpaceButton onOpen={onNavigate} />
+      </div>
       <ul className="mt-1">{tree.rootIds.map((id) => renderNode(id, 0))}</ul>
     </nav>
   );

@@ -14,7 +14,8 @@ Thao tác → store/data.ts (màn hình đổi ngay)
 ```
 
 Có ba loại thay đổi: `patch` (đổi trường của một mục), `move` (chuyển mục sang cha khác) và `delete` (xóa
-mục cùng cấp dưới). Tạo mục đi riêng bằng `POST /api/items`.
+mục cùng cấp dưới). Tạo mục đi riêng bằng `POST /api/items` (một mục, gồm Space)
+và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
 
 ## 2. Lúc gửi
 
@@ -25,6 +26,8 @@ mục cùng cấp dưới). Tạo mục đi riêng bằng `POST /api/items`.
 
 - Phân loại theo trường được đổi, không theo nơi sửa.
 - Tạo mục: gửi hết phần đang chờ rồi mới tạo; màn hình chỉ thêm mục khi database đã nhận.
+- Tạo bị lỗi hoặc mất phản hồi: tải lại dữ liệu; thấy đủ mục thì coi như thành công. Gửi lại cùng nội dung dùng
+  đúng mã cũ nên database không tạo trùng.
 - Xóa sau xác nhận: gửi ngay. Xóa Subtask: giữ 10 giây để hoàn tác, rồi gửi ngay; gửi sớm hơn khi đóng
   thông báo, có thao tác khác, rời module, ẩn hoặc đóng trang.
 - Xóa mục đã bị xóa (tab khác) coi như thành công.
@@ -37,7 +40,7 @@ mục cùng cấp dưới). Tạo mục đi riêng bằng `POST /api/items`.
 - Đóng bảng chi tiết khi có chữ chưa Save: hộp thoại **Lưu**, **Bỏ**, **Ở lại**. Đóng bằng nút Back của
   trình duyệt thì chữ vẫn được giữ trong phiên, mở lại mục là thấy.
 
-Thanh trạng thái bên trái: `Đã lưu`, `N thay đổi chờ lưu (còn X giây)`, `Đang lưu…`,
+Thanh trạng thái bên phải: `Saved`, `N thay đổi chờ lưu (còn X giây)`, `Đang lưu…`,
 `N thay đổi chờ đăng nhập`, `Chưa lưu được`. Cạnh số phiên bản là `DB: local` hoặc `DB: supabase`.
 
 ## 3. Khi lỗi
