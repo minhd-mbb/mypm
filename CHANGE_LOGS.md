@@ -19,6 +19,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Trang đăng nhập: màn hình thấp không còn cắt mất đầu khung (REQ-20261129-01).
 - Đăng xuất: chặn thao tác trong lúc gửi nốt và đăng xuất, để không mất thay đổi làm giữa chừng (REQ-20261129-01).
 - Quay lại sau đăng nhập giữ cả phần sau dấu `#`; thêm test database: lỗi database lúc đăng nhập không đưa mật khẩu vào log (REQ-20261129-01).
+- Commit `01665e2` trên nhánh `feat/auth-login`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-28
 
