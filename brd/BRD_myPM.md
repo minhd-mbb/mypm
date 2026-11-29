@@ -125,12 +125,14 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_proj
 
 ### 3.3. Chọn phạm vi và chi tiết — Đã làm
 
+- Cột module chỉ hiện icon, tên hiện ngay khi trỏ hoặc focus; menu trượt trên điện thoại hiện cả chữ.
 - Thanh bên hiển thị Tất cả → Space → Project → Epic, mặc định mở đến Project; chọn nút nào thì các view
   hiển thị phạm vi đó.
 - Trình duyệt nhớ view và phạm vi cuối cùng, đóng mở ở Danh sách, Gantt, Mindmap và thanh bên, nhóm đang làm
   nổi. Không nhớ bộ lọc.
 - Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày, số ngày và trạng thái theo BR-04, BR-10;
   bật tắt Urgent.
+- Đáy bảng chi tiết: **Save**, **Reset** (bỏ chữ tên, mô tả chưa lưu) bên trái; **Xóa** bên phải.
 
 ### 3.4. Views — Đã làm
 
@@ -164,8 +166,8 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-loc-trang-thai-d
 - 2 Space, 4 Project, 12 Epic, 60 Task, 240 Subtask.
 - Ngày của Subtask ngẫu nhiên (seed cố định) trong 01/09/2026 – 30/11/2026.
 - Có sẵn một số mục Cancelled, Hold và Urgent.
-- Nạp vào database bằng lệnh; Cài đặt → Dữ liệu chỉ hướng dẫn lệnh nạp lại (bỏ nút đặt lại, vì khi
-  lên mạng mà chưa có đăng nhập thì ai cũng xóa được).
+- Nạp vào database bằng lệnh; Cài đặt → Dữ liệu chỉ hướng dẫn lệnh nạp lại (bỏ nút đặt lại để không
+  xóa nhầm dữ liệu trên bản đưa lên mạng).
 
 ### 3.7. Quản lý dự án — Tương lai
 
@@ -202,6 +204,18 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-
 | SAVE-07 | Chuyển giữa PostgreSQL local và Supabase bằng một biến cấu hình (Supabase: **Tương lai**) |
 
 Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
+
+### 3.10. Đăng nhập — Đã làm (local)
+
+| Mã | Quy tắc |
+|---|---|
+| AUTH-01 | Một tài khoản superadmin, đăng nhập bằng tên và mật khẩu; không tự đăng ký |
+| AUTH-02 | Chưa đăng nhập: chỉ thấy trang đăng nhập; mọi API trả 401 rỗng, kể cả kiểm tra tình trạng |
+| AUTH-03 | Phiên hết sau 24 giờ không dùng, tối đa 7 ngày; đăng xuất hoặc đổi mật khẩu thu hồi phiên |
+| AUTH-04 | Sai 5 lần (cùng tên và địa chỉ) hoặc 20 lần (cùng địa chỉ) trong 15 phút thì chặn 15 phút |
+| AUTH-05 | Hết phiên giữa chừng: không mất thay đổi chưa lưu, đăng nhập lại thì gửi tiếp |
+
+Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Supabase và Cloudflare: **Tương lai**.
 
 ---
 
@@ -251,7 +265,7 @@ Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 | Chức năng | Mô tả | Lưu ý |
 |---|---|---|
 | Quản trị người dùng | Tạo, khóa, gán vai trò và Space | Web |
-| Xác thực | Đăng nhập, đăng xuất, đổi mật khẩu | Tự triển khai, không dùng Supabase Auth |
+| Xác thực | Đăng nhập, đăng xuất, đổi mật khẩu | Đã làm cho superadmin trên local (mục 3.10); không dùng Supabase Auth |
 | SSO | Cấp đăng nhập cho các ứng dụng cá nhân khác | Rủi ro cao; cân nhắc tách dịch vụ riêng, dùng thư viện đã kiểm chứng |
 | Nhập, xuất dữ liệu | Nhập và xuất dữ liệu dự án | Định dạng chưa chốt |
 | Quiz | Chức năng làm quiz | Cần BRD riêng |

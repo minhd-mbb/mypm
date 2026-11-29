@@ -1,4 +1,5 @@
 /** Gọi API. Phản hồi là dữ liệu không tin cậy nên được kiểm tra trước khi dùng. */
+import { apiFetch } from '../../../shared/auth/session';
 import type { Change, NewItem, SaveResult } from '../domain/changes';
 import type { Item, Items } from '../domain/types';
 import { isItem, isItems } from '../domain/validate';
@@ -13,7 +14,7 @@ async function readJson(response: Response): Promise<unknown> {
 }
 
 export async function fetchItems(): Promise<Items> {
-  const body = (await readJson(await fetch('/api/items', { cache: 'no-store', signal: timeout() }))) as {
+  const body = (await readJson(await apiFetch('/api/items', { cache: 'no-store', signal: timeout() }))) as {
     items?: unknown;
   };
   if (!Array.isArray(body.items)) throw new Error('Phản hồi thiếu danh sách mục.');
@@ -31,7 +32,7 @@ const isMoved = (value: unknown): boolean => {
 
 export async function sendChanges(changes: Change[], { keepalive = false }: SendOptions = {}): Promise<SaveResult> {
   const body = JSON.stringify({ changes });
-  const response = await fetch('/api/changes', {
+  const response = await apiFetch('/api/changes', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body,
@@ -47,7 +48,7 @@ export async function sendChanges(changes: Change[], { keepalive = false }: Send
 export class Rejected extends Error {}
 
 export async function createItem(input: NewItem): Promise<Item> {
-  const response = await fetch('/api/items', {
+  const response = await apiFetch('/api/items', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(input),
@@ -67,7 +68,7 @@ export async function createItem(input: NewItem): Promise<Item> {
 /** Database API đang dùng; `null` khi không hỏi được. */
 export async function fetchTarget(): Promise<'local' | 'supabase' | null> {
   try {
-    const response = await fetch('/api/health', { cache: 'no-store', signal: timeout() });
+    const response = await apiFetch('/api/health', { cache: 'no-store', signal: timeout() });
     const { target } = (await response.json()) as { target?: unknown };
     return target === 'local' || target === 'supabase' ? target : null;
   } catch {

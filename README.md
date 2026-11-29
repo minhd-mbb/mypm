@@ -6,7 +6,8 @@ Giai đoạn hiện tại: web chạy local, lưu vào PostgreSQL local qua API;
 ## Chạy
 
 Cần Node 26 và PostgreSQL. Làm một lần theo [docs/DATABASE_LOCAL.md](docs/DATABASE_LOCAL.md): tạo
-database, `.env.local`, `npm run db:migrate`, `npm run db:seed`.
+database, `.env.local`, `npm run db:migrate`, `npm run db:seed`, rồi tạo tài khoản đăng nhập
+(`npm run user -- create`).
 
 ```powershell
 npm install
@@ -19,6 +20,13 @@ npm run dev
 Mở http://localhost:5173 (`npm run dev` chạy cả web lẫn API). Kiểm thử: `npm test` (Vitest, React
 Testing Library), `npm run test:db` (cần PostgreSQL). Build: `npm run build`.
 Cập nhật số phiên bản: `npm run version:stamp`. Hướng dẫn phát triển: [AGENTS.md](AGENTS.md).
+
+## Đăng nhập
+
+Ứng dụng chỉ dùng được sau khi đăng nhập bằng tài khoản superadmin; mở đúng địa chỉ `http://localhost:5173`.
+Phiên hết sau 24 giờ không dùng, tối đa 7 ngày. Hết phiên khi còn thay đổi chưa lưu thì đăng nhập lại để gửi
+tiếp. Nút đăng xuất ở cuối thanh module (điện thoại: trong menu). Quên mật khẩu:
+`npm run user -- reset-password`. Đặc tả: [brd/mypm-auth-spec.md](brd/mypm-auth-spec.md).
 
 ## Quy tắc ngày tháng
 
@@ -58,4 +66,4 @@ lưu hiện ở đáy màn hình. Quy tắc: [docs/DATA_WRITE_POLICY.md](docs/DA
 
 ## Chưa làm
 
-Dependency, Kanban, tạo Space, đăng nhập, Supabase, đưa lên Cloudflare, Android.
+Dependency, Kanban, tạo Space, quản trị người dùng, Supabase, đưa lên Cloudflare, Android.

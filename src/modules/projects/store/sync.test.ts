@@ -2,7 +2,10 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetStore, type FakeApi } from '../../../test/api';
 import { createSeed } from '../domain/seed';
+import { logoutGuard } from '../../../shared/auth/logout';
+import { useSession } from '../../../shared/auth/session';
 import { queue, useData } from './data';
+import { clearDrafts, useDrafts } from './drafts';
 
 const state = () => useData.getState();
 const LEAF = 's1-p1-e1-t3-u1';
@@ -159,5 +162,81 @@ describe('rời trang', () => {
     void state().update(LEAF, { status: 'pending' });
     await act(() => loading);
     expect(state().items[LEAF].status).toBe('pending');
+  });
+});
+
+describe('hết phiên', () => {
+  const signIn = async () => {
+    api.signedIn = true;
+    act(() => useSession.setState({ status: 'in' }));
+    await wait(0);
+  };
+  beforeEach(() => clearDrafts());
+
+  it('401 khi ghi: giữ màn hình, không bỏ thay đổi; đăng nhập lại thì gửi tiếp', async () => {
+    api.signedIn = false;
+    void state().update(LEAF, { status: 'pending' });
+    await wait(5000);
+    expect(useSession.getState().status).toBe('out');
+    expect(state().items[LEAF].status).toBe('pending');
+    expect(queue.status()).toMatchObject({ state: 'paused', count: 1 });
+    expect(api.sent).toEqual([]);
+
+    await signIn();
+    expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { status: 'pending' } }]]);
+    expect(queue.status().state).toBe('saved');
+  });
+
+  it('chữ đã bấm Save được gửi sau khi đăng nhập lại, bản nháp tự hết', async () => {
+    api.signedIn = false;
+    useDrafts.getState().edit(LEAF, 'name', 'Tên khi hết phiên');
+    const saved = useDrafts.getState().save(LEAF);
+    await wait(0);
+    expect(useDrafts.getState().drafts[LEAF]?.name).toBe('Tên khi hết phiên');
+    await signIn();
+    await expect(saved).resolves.toBe(true);
+    expect(useDrafts.getState().drafts[LEAF]).toBeUndefined();
+  });
+
+  it('401 khi tạo mục: báo lỗi, không thêm mục', async () => {
+    api.signedIn = false;
+    const before = state().items;
+    const result = state().create({
+      id: 'n-x',
+      parentId: TASK,
+      name: 'Mới',
+      description: '',
+      start: '2026-10-01',
+      end: '2026-10-02',
+      status: 'todo',
+      urgent: false,
+    });
+    await wait(0);
+    await expect(result).resolves.toMatchObject({ ok: false });
+    expect(state().items).toEqual(before);
+  });
+
+  it('trước khi đăng xuất gửi hết phần đang chờ', async () => {
+    void state().update(LEAF, { status: 'pending' });
+    const flushed = logoutGuard.flush();
+    await wait(0);
+    await expect(flushed).resolves.toBe(true);
+    expect(api.sent).toHaveLength(1);
+  });
+
+  it('không gửi được thì báo để chưa đăng xuất', async () => {
+    api.signedIn = false;
+    void state().update(LEAF, { status: 'pending' });
+    const flushed = logoutGuard.flush();
+    await wait(0);
+    await expect(flushed).resolves.toBe(false);
+  });
+
+  it('báo còn chữ chưa lưu và bỏ được', () => {
+    expect(logoutGuard.hasUnsaved()).toBe(false);
+    useDrafts.getState().edit(LEAF, 'name', 'Chưa lưu');
+    expect(logoutGuard.hasUnsaved()).toBe(true);
+    logoutGuard.discard();
+    expect(logoutGuard.hasUnsaved()).toBe(false);
   });
 });

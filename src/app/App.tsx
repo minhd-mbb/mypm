@@ -5,18 +5,28 @@ import { ShellContext } from '../shared/layout/ShellContext';
 import { useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
 import { ProjectsDbTarget, ProjectsStatus } from '../modules/projects';
+import { useSession } from '../shared/auth/session';
 import { VersionFooter } from '../shared/ui/VersionFooter';
+import { AuthGate } from './auth/AuthGate';
+import { LoginPage } from './auth/LoginPage';
+import { LogoutButton } from './auth/LogoutButton';
 import { ErrorBoundary } from './ErrorBoundary';
 import { canAccess, MODULES } from './modules';
 import { ModuleSwitcher } from './ModuleSwitcher';
 
 const shell = {
-  renderModuleMenu: (onNavigate: () => void) => <ModuleSwitcher layout="list" onNavigate={onNavigate} />,
+  renderModuleMenu: (onNavigate: () => void) => (
+    <>
+      <ModuleSwitcher layout="list" onNavigate={onNavigate} />
+      <LogoutButton layout="list" />
+    </>
+  ),
 };
 
 function Shell() {
   const dark = useTheme((s) => s.dark);
   const moduleId = useLocation().pathname.split('/')[1] ?? '';
+  const signedIn = useSession((s) => s.status === 'in');
 
   useEffect(() => {
     const root = document.documentElement;
@@ -33,22 +43,25 @@ function Shell() {
     <ShellContext.Provider value={shell}>
       <div className="flex h-full flex-col">
         <div className="flex min-h-0 flex-1">
-          <aside className="hidden w-16 shrink-0 border-r border-line bg-surface lg:block">
-            <ModuleSwitcher layout="rail" />
-          </aside>
-          <ErrorBoundary key={moduleId}>
-            <Suspense fallback={<div className="flex-1"><EmptyState tone="loading" title="Đang tải…" /></div>}>
-              <Routes>
-                <Route index element={<Navigate to={`/${MODULES[0].id}`} replace />} />
-                {MODULES.filter(canAccess).map(({ id, Component }) => (
-                  <Route key={id} path={`${id}/*`} element={<Component />} />
-                ))}
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </Suspense>
-          </ErrorBoundary>
+          <AuthGate login={<LoginPage />}>
+            <aside className="hidden w-16 shrink-0 flex-col items-center justify-between border-r border-line bg-surface pb-2 lg:flex">
+              <ModuleSwitcher layout="rail" />
+              <LogoutButton layout="rail" />
+            </aside>
+            <ErrorBoundary key={moduleId}>
+              <Suspense fallback={<div className="flex-1"><EmptyState tone="loading" title="Đang tải…" /></div>}>
+                <Routes>
+                  <Route index element={<Navigate to={`/${MODULES[0].id}`} replace />} />
+                  {MODULES.filter(canAccess).map(({ id, Component }) => (
+                    <Route key={id} path={`${id}/*`} element={<Component />} />
+                  ))}
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
+            </ErrorBoundary>
+          </AuthGate>
         </div>
-        <VersionFooter status={<ProjectsStatus />} info={<ProjectsDbTarget />} />
+        <VersionFooter status={<ProjectsStatus />} info={signedIn ? <ProjectsDbTarget /> : undefined} />
       </div>
     </ShellContext.Provider>
   );

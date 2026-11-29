@@ -2,12 +2,16 @@
 import type { Queue } from '../sync/queue';
 
 /** Các nguồn nội dung chưa lưu ngoài hàng đợi (chữ đang gõ trong bảng chi tiết). */
-const unsaved = new Set<() => boolean>();
+const unsaved = new Set<{ check: () => boolean; discard: () => void }>();
 
-export function registerUnsaved(check: () => boolean): () => void {
-  unsaved.add(check);
-  return () => unsaved.delete(check);
+export function registerUnsaved(check: () => boolean, discard: () => void): () => void {
+  const source = { check, discard };
+  unsaved.add(source);
+  return () => unsaved.delete(source);
 }
+
+export const hasUnsaved = (): boolean => [...unsaved].some((source) => source.check());
+export const discardUnsaved = (): void => unsaved.forEach((source) => source.discard());
 
 /** `commitPending`: đưa vào hàng đợi những thao tác còn đang chờ hết hạn hoàn tác. */
 export function guardPage(queue: Queue, refresh: () => void, commitPending: () => void): void {
@@ -21,7 +25,7 @@ export function guardPage(queue: Queue, refresh: () => void, commitPending: () =
     commitPending();
     const { state, count } = queue.status();
     const waiting = state === 'saving' || count > 0;
-    if (!waiting && ![...unsaved].some((check) => check())) return;
+    if (!waiting && !hasUnsaved()) return;
     if (waiting) flush();
     event.preventDefault();
     event.returnValue = '';

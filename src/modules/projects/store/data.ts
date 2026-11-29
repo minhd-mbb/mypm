@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { registerLogoutGuard } from '../../../shared/auth/logout';
+import { Unauthorized, useSession } from '../../../shared/auth/session';
 import { duration } from '../../../shared/lib/dates';
 import type { Change, NewItem, SaveResult } from '../domain/changes';
 import { addItem, isLastSpace, removeSubtree } from '../domain/remove';
@@ -17,7 +19,7 @@ import { createItem, fetchItems, Rejected, sendChanges } from '../sync/api';
 import { applyToItems } from '../sync/apply';
 import { diffItems } from '../sync/diff';
 import { createQueue } from '../sync/queue';
-import { guardPage } from './lifecycle';
+import { discardUnsaved, guardPage, hasUnsaved } from './lifecycle';
 
 /** Thao tác đổi trạng thái cả nhánh gần nhất còn hoàn tác được. */
 export interface StatusUndo {
@@ -112,6 +114,8 @@ function withNumbers(items: Items, moved: SaveResult['moved']): Items {
 
 export const queue = createQueue({
   send: sendChanges,
+  // Hết phiên: giữ thay đổi, đăng nhập lại thì gửi tiếp.
+  shouldPause: (error) => error instanceof Unauthorized,
   onSaved: (result: SaveResult, changes: Change[]) => {
     confirmed = withNumbers(applyToItems(confirmed, changes), result.moved);
     useData.setState((s) => ({ items: withNumbers(s.items, result.moved) }));
@@ -270,6 +274,20 @@ export const useData = create<DataState>()((set, get) => {
       set({ undo: null });
     },
   };
+});
+
+useSession.subscribe((session, previous) => {
+  if (session.status === 'in' && previous.status !== 'in') queue.resume();
+});
+
+registerLogoutGuard({
+  flush: () => {
+    // Mục đang chờ xóa được xóa thật trước khi đăng xuất.
+    useData.getState().dismissUndo();
+    return queue.flush();
+  },
+  hasUnsaved,
+  discard: discardUnsaved,
 });
 
 guardPage(

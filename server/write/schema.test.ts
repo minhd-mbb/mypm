@@ -1,6 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../app';
+import type { Database } from '../db/client';
+import { TEST_ORIGIN } from '../test/session';
 import { parseChangeSet } from './schema';
 
 const patch = (fields: Record<string, unknown>, id = 's1') => ({ op: 'patch', id, fields });
@@ -49,9 +51,15 @@ describe('parseChangeSet', () => {
 });
 
 describe('POST /api/changes: chặn trước khi chạm database', () => {
-  const app = createApp({ target: 'local', withDb: () => Promise.reject(new Error('không được gọi')) });
+  // Chỉ câu tra phiên được trả lời; mọi lần ghi đều là lỗi của test.
+  const db = {
+    execute: async () => [{ id: 'u', username: 'thu-nghiem', role: 'superadmin' }],
+    transaction: () => Promise.reject(new Error('không được gọi')),
+  } as unknown as Database;
+  const app = createApp({ target: 'local', withDb: (run) => run(db), origin: TEST_ORIGIN, clientIp: () => 'local' });
+  const signed = { origin: TEST_ORIGIN, cookie: `__Host-mypm_session=${'a'.repeat(43)}` };
   const post = (body: string, headers: Record<string, string> = { 'content-type': 'application/json' }) =>
-    app.request('/api/changes', { method: 'POST', body, headers });
+    app.request('/api/changes', { method: 'POST', body, headers: { ...signed, ...headers } });
   const valid = JSON.stringify(many(1));
 
   it.each([JSON.stringify(many(501)), 'không phải JSON'])('thân sai thì 400', async (body) => {

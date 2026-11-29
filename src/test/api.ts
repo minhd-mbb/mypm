@@ -1,5 +1,6 @@
 /** API giả cho test giao diện: thay `fetch` (ranh giới mạng), store và hàng đợi là mã thật. */
 import { vi } from 'vitest';
+import { useSession } from '../shared/auth/session';
 import type { Change, NewItem, SaveResult } from '../modules/projects/domain/changes';
 import { createSeed } from '../modules/projects/domain/seed';
 import { childTypeOf } from '../modules/projects/domain/remove';
@@ -22,7 +23,15 @@ export interface FakeApi {
   created: NewItem[];
   /** Lý do API từ chối tạo. */
   createError: string | null;
+  /** Còn phiên đăng nhập; `false` thì API trả 401. */
+  signedIn: boolean;
+  /** Số lần đăng xuất đã nhận. */
+  logouts: number;
 }
+
+export const FAKE_USER = { id: 'u1', username: 'thu-nghiem', role: 'superadmin' };
+/** Mật khẩu giả mà API giả chấp nhận. */
+export const FAKE_PASSWORD = 'mat-khau-thu-nghiem-1';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -38,9 +47,24 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     down: false,
     created: [],
     createError: null,
+    signedIn: true,
+    logouts: 0,
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (api.down) throw new TypeError('Failed to fetch');
+    if (url === '/api/auth/login') {
+      const { password } = JSON.parse(init!.body as string) as { password: string };
+      if (password !== FAKE_PASSWORD) return json({ error: 'Tên đăng nhập hoặc mật khẩu không đúng.' }, 401);
+      api.signedIn = true;
+      return json({ user: FAKE_USER });
+    }
+    if (!api.signedIn) return new Response(null, { status: 401 });
+    if (url === '/api/auth/me') return json({ user: FAKE_USER });
+    if (url === '/api/auth/logout') {
+      api.signedIn = false;
+      api.logouts++;
+      return new Response(null, { status: 204 });
+    }
     if (url === '/api/health') return json({ ok: true, target: 'local' });
     if (url === '/api/items' && init?.method === 'POST') {
       const input = JSON.parse(init.body as string) as NewItem;
@@ -62,6 +86,7 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     return json({}, 404);
   });
   queue.clear();
+  useSession.setState({ status: 'in', user: FAKE_USER });
   useData.setState({ items, undo: null, loadState: 'ready' });
   return api;
 }

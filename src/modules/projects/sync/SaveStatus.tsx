@@ -36,6 +36,7 @@ export function SaveStatus() {
         <span className="truncate">
           {status.state === 'saving' && 'Đang lưu…'}
           {status.state === 'saved' && 'Đã lưu'}
+          {status.state === 'paused' && `${status.count} thay đổi chờ đăng nhập`}
           {status.state === 'pending' && `${status.count} thay đổi chờ lưu (còn ${seconds} giây)`}
         </span>
       )}

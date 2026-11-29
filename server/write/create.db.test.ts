@@ -6,6 +6,7 @@ import { createDb } from '../db/client';
 import { requireTestDatabaseUrl } from '../db/guard';
 import { runMigrations } from '../db/migrate';
 import { seedDatabase } from '../db/seed';
+import { signedIn, TEST_ORIGIN } from '../test/session';
 import { readItemsJson } from '../read/items';
 import { applyChanges } from './apply';
 import { createItem } from './create';
@@ -32,7 +33,12 @@ const count = async () => (await sql`select count(*)::int as n from items`)[0].n
 const retired = async () => (await sql`select code from retired_codes order by code`).map((r) => r.code as string);
 const remove = (id: string) => applyChanges(db, [{ op: 'delete', id }]);
 
-beforeAll(() => runMigrations(db));
+let session: Record<string, string>;
+
+beforeAll(async () => {
+  await runMigrations(db);
+  session = await signedIn(db);
+});
 beforeEach(() => seedDatabase(db, seed, { reset: true }).then(() => {}));
 afterAll(() => connection.close());
 
@@ -116,11 +122,11 @@ describe('xóa mục', () => {
 });
 
 describe('POST /api/items', () => {
-  const app = createApp({ target: 'local', withDb: (run) => run(db) });
+  const app = createApp({ target: 'local', withDb: (run) => run(db), origin: TEST_ORIGIN, clientIp: () => 'local' });
   const post = (body: unknown, headers: Record<string, string> = {}) =>
     app.request('/api/items', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...headers },
+      headers: { 'content-type': 'application/json', ...session, ...headers },
       body: JSON.stringify(body),
     });
 

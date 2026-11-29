@@ -38,9 +38,16 @@ mục cùng cấp dưới). Tạo mục đi riêng bằng `POST /api/items`.
   trình duyệt thì chữ vẫn được giữ trong phiên, mở lại mục là thấy.
 
 Thanh trạng thái bên trái: `Đã lưu`, `N thay đổi chờ lưu (còn X giây)`, `Đang lưu…`,
-`Chưa lưu được`. Cạnh số phiên bản là `DB: local` hoặc `DB: supabase`.
+`N thay đổi chờ đăng nhập`, `Chưa lưu được`. Cạnh số phiên bản là `DB: local` hoặc `DB: supabase`.
 
 ## 3. Khi lỗi
+
+**Hết phiên đăng nhập (401)** không phải lỗi bỏ dữ liệu: hàng đợi tạm dừng, giữ gói đang gửi và thay đổi mới
+(cùng trường thì giá trị mới thắng), màn hình và chữ đang gõ giữ nguyên, trang chuyển sang đăng nhập, thanh
+trạng thái ghi `N thay đổi chờ đăng nhập`. Đăng nhập lại thì gửi tiếp. Đóng, tải lại trang lúc này sẽ được cảnh
+báo. Tạo mục đang dở thì báo lỗi và giữ bản nháp. Đăng xuất chủ động chỉ thực hiện sau khi đã gửi hết; trong lúc đó một hộp thoại chặn thao tác để không có thay đổi mới.
+
+Các lỗi khác:
 
 - Không tự gửi lại.
 - Gói lỗi: bỏ cả thay đổi đang chờ phía sau (có thể dựa trên gói lỗi), đưa màn hình về dữ liệu đã được

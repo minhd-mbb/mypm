@@ -11,11 +11,14 @@ export interface Config {
   /** Chuỗi kết nối cho migration và nạp dữ liệu mẫu. */
   migrationUrl: string;
   apiPort: number;
+  /** Địa chỉ web được phép gửi request ghi. */
+  appOrigin: string;
 }
 
 type Env = Record<string, string | undefined>;
 
 const DEFAULT_API_PORT = 8787;
+const LOCAL_APP_ORIGIN = 'http://localhost:5173';
 const MAX_PORT = 65535;
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
@@ -55,6 +58,17 @@ function readPort(value: string | undefined): number {
   return port;
 }
 
+/** Chỉ gồm giao thức, máy, cổng: đúng dạng trình duyệt gửi trong header `Origin`. */
+function readOrigin(value: string | undefined, fallback?: string): string {
+  const origin = value?.trim() || fallback;
+  if (!origin) throw new Error('Thiếu biến APP_ORIGIN trong .env.local.');
+  const url = URL.canParse(origin) ? new URL(origin) : null;
+  if (!url || !/^https?:$/.test(url.protocol) || url.origin !== origin) {
+    throw new Error('Biến APP_ORIGIN phải có dạng http://<máy>:<cổng> hoặc https://<máy>, không có đường dẫn.');
+  }
+  return origin;
+}
+
 export function loadConfig(env: Env): Config {
   const target = env.DB_TARGET;
   if (target !== 'local' && target !== 'supabase') {
@@ -67,11 +81,18 @@ export function loadConfig(env: Env): Config {
       databaseUrl: requireUrl(env, 'SUPABASE_DATABASE_URL'),
       migrationUrl: requireUrl(env, 'SUPABASE_MIGRATION_URL'),
       apiPort,
+      appOrigin: readOrigin(env.APP_ORIGIN),
     };
   }
   const url = requireUrl(env, 'LOCAL_DATABASE_URL');
   if (!isLocalDatabase(url)) {
     throw new Error('Biến LOCAL_DATABASE_URL phải trỏ tới máy này (127.0.0.1 hoặc localhost).');
   }
-  return { target, databaseUrl: url, migrationUrl: url, apiPort };
+  return {
+    target,
+    databaseUrl: url,
+    migrationUrl: url,
+    apiPort,
+    appOrigin: readOrigin(env.APP_ORIGIN, LOCAL_APP_ORIGIN),
+  };
 }

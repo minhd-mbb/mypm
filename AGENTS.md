@@ -46,8 +46,9 @@ file này và quy trình → skill):
 - Spec ở `docs/superpowers/specs/`, kế hoạch ở `docs/superpowers/plans/`, viết tiếng Việt.
 - **Chỉ commit, push khi chủ dự án yêu cầu**, kể cả bước commit mà skill hướng dẫn.
 - Làm tại chỗ trên nhánh tính năng, không tạo git worktree; không làm thẳng trên `main`.
-- Thực thi kế hoạch trong phiên (`executing-plans`). Dùng subagent (gồm cả review) chỉ khi chủ dự
-  án đồng ý.
+- Thực thi kế hoạch trong phiên (`executing-plans`). Tác vụ phức tạp (nhiều lớp, đụng bảo mật, dữ
+  liệu) thì AI **chủ động đề xuất** dùng subagent, ví dụ review độc lập; việc đơn giản như sửa giao
+  diện hoặc tính năng nhỏ thì không cần đề xuất. Chỉ dùng subagent khi chủ dự án đồng ý.
 - Các quy tắc khác trong repo (bảo mật, giao diện, component, thư viện mới, repo công khai) vẫn áp
   dụng.
 

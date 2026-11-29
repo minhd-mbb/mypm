@@ -155,3 +155,28 @@ describe('rời bảng khi chưa Save', () => {
     expect(nameBox()).toHaveValue(`${original()} mới`);
   });
 });
+
+describe('hàng nút ở đáy bảng', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+
+  it('Save, Reset bên trái, Xóa bên phải, cùng một hàng', () => {
+    show();
+    const row = button('Xóa').parentElement!;
+    expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save', 'Reset', 'Xóa']);
+    expect(button('Xóa').className).toContain('ml-auto');
+  });
+
+  it('Reset trả tên và mô tả về bản đã lưu, không gửi gì', async () => {
+    show();
+    expect(button('Reset')).toBeDisabled();
+    await typeName();
+    await userEvent.type(descriptionBox(), ' thêm');
+    await userEvent.click(button('Reset'));
+    expect(nameBox()).toHaveValue(original());
+    expect(descriptionBox()).toHaveValue(api.items[LEAF].description);
+    expect(save()).toBeDisabled();
+    expect(button('Reset')).toBeDisabled();
+    expect(api.sent).toEqual([]);
+    expect(unload()).toBe(false);
+  });
+});

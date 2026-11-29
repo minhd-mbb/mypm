@@ -10,8 +10,14 @@ try {
   // Giai đoạn 1 chỉ ghi vào database local.
   assertLocalTarget(config);
   const { db } = createDb(config.databaseUrl);
-  const app = createApp({ target: config.target, withDb: (run) => run(db) });
-  // Chỉ nghe trên máy này: API chưa có đăng nhập.
+  const app = createApp({
+    target: config.target,
+    withDb: (run) => run(db),
+    origin: config.appOrigin,
+    // Chạy trên máy không có proxy đáng tin nào cho biết địa chỉ thật.
+    clientIp: () => 'local',
+  });
+  // Chỉ nghe trên máy này.
   serve({ fetch: app.fetch, port: config.apiPort, hostname: '127.0.0.1' }, ({ port }) => {
     console.log(`API: http://127.0.0.1:${port} (database ${config.target})`);
   });
