@@ -117,4 +117,17 @@ export const loginAttempts = authApp.table(
   ],
 );
 
+/** Feedback giai đoạn beta, mỗi người một bản. Tính năng tạm, sẽ gỡ. */
+export const feedback = authApp.table(
+  'feedback',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    content: text('content').notNull(),
+    updatedAt: moment('updated_at').defaultNow(),
+  },
+  (table) => [check('feedback_content_check', sql`char_length(${table.content}) <= 20000`)],
+);
+
 export type ItemRow = typeof items.$inferInsert;

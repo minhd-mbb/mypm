@@ -228,6 +228,16 @@ Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Chạy trên Cloudflare: đã phát hành
 ([hướng dẫn](../docs/DEPLOY_CLOUDFLARE.md)).
 
+### 3.11. Feedback giai đoạn beta — Đã làm (local), tạm thời
+
+| Mã | Quy tắc |
+|---|---|
+| FB-01 | Link Feedback ở thanh trạng thái, chỉ khi đã đăng nhập; mở popup có ô nhập lớn và nút Save |
+| FB-02 | Mỗi người dùng một bản: mở lại thấy nội dung đã lưu, Save ghi đè; nội dung trắng là xóa; tối đa 20.000 ký tự |
+| FB-03 | Không tải được bản cũ thì không cho lưu; lưu lỗi thì giữ nội dung đang gõ |
+
+Gỡ khi phát hành rộng. Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-29-feedback-beta-design.md).
+
 ---
 
 ## 4. Người dùng và phân quyền — Tương lai

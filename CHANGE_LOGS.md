@@ -39,6 +39,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Save ở bảng thêm, sửa đóng bảng và báo kết quả nhấp nháy ở thanh trạng thái (REQ-20261129-10).
 - Review độc lập: mất phản hồi khi tạo không còn gây tạo trùng lúc thử lại; dòng dán có Tab báo lỗi thay vì lẫn vào tiêu đề; thêm một mục không còn xóa danh sách đang gõ ở Thêm nhiều (REQ-20261129-08).
 - Commit `7ded9b9` trên nhánh `feat/bulk-create`; ghi mã commit vào `TRACEABILITY.md`.
+- Feedback giai đoạn beta (tạm thời): link ở thanh trạng thái, popup lưu theo người dùng; bảng `auth_app.feedback`, migration `0004_feedback` (cần `npm run db:migrate` trước khi phát hành), API `/api/feedback` (REQ-20261129-11).
 
 ## 2026-11-28
 

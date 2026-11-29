@@ -11,6 +11,7 @@ import { VersionFooter } from '../shared/ui/VersionFooter';
 import { AuthGate } from './auth/AuthGate';
 import { LoginPage } from './auth/LoginPage';
 import { LogoutButton } from './auth/LogoutButton';
+import { FeedbackButton } from './feedback/FeedbackButton';
 import { ErrorBoundary } from './ErrorBoundary';
 import { canAccess, MODULES } from './modules';
 import { ModuleSwitcher } from './ModuleSwitcher';
@@ -64,6 +65,7 @@ function Shell() {
         </div>
         <VersionFooter
           info={signedIn ? <ProjectsDbTarget /> : undefined}
+          action={signedIn ? <FeedbackButton /> : undefined}
           notice={signedIn ? <FooterNotice /> : undefined}
           status={<ProjectsStatus />}
         />
