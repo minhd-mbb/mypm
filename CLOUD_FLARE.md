@@ -13,7 +13,7 @@ Every change MUST stay within Free Tier limits—especially the 10 ms active CPU
 - Framework fit on 10 ms CPU:
   - Hono + TypeScript: Primary recommended choice for APIs, edge middleware, and lightweight routes due to minimal runtime overhead and fast routing.
   - Next.js: Use static assets / SPA-like client fetching or lightweight cached routes; avoid heavy uncached SSR component trees or large server bundles that exceed 10 ms CPU on Free tier.
-  - Supabase (Postgres / Auth): Use pooled connections / Supabase client for data access, and offload heavy password hashing (`bcrypt`/`argon2`) to Supabase Auth or an external auth service rather than running it in Worker CPU.
+  - Supabase (Postgres only): Use Supabase purely as the database, over pooled connections. Do not use Supabase Auth. Never hash passwords in Worker CPU; hash and verify them inside Postgres with `pgcrypto`.
 
 ---
 
@@ -43,8 +43,8 @@ Every change MUST stay within Free Tier limits—especially the 10 ms active CPU
 1. Delegate heavy filtering, sorting, pagination, and aggregation to Postgres: Use .select('id, ...'), .eq() / .in() / .range() / SQL WHERE / LIMIT / indexes. Never pull large tables into TypeScript memory to .filter(), .sort(), or .reduce().
 2. Keep JSON payloads compact: Select only needed columns and avoid serializing/deserializing large nested objects in the Worker.
 3. Respect subrequest & connection budgets: Track how many queries/subrequests a single endpoint makes (stay well below 50 subrequests and <= 6 concurrent connections).
-4. Never hash passwords (`bcrypt` / `argon2`) inside Free Worker: Offload password hashing and login flows to Supabase Auth or a dedicated auth endpoint instead of executing CPU-heavy hashing inside the Worker.
-5. Cache read-heavy endpoints: Where data tolerates caching, add Cache-Control or Worker Cache API logic to reduce repeated Postgres hits and save daily request quota.
+4. Never hash passwords (`bcrypt` / `argon2` / `scrypt`) inside the Free Worker: hash and verify them inside Postgres with `pgcrypto` (`crypt()` + `gen_salt('bf', 12)`), passing the password as a bound parameter and never logging it. The Worker keeps the login flow and sessions. Do not use Supabase Auth.
+5. Cache read-heavy endpoints: Where data tolerates caching, add Cache-Control or Worker Cache API logic to reduce repeated Postgres hits and save daily request quota. Never put authenticated or user-specific responses in a shared cache; send `Cache-Control: private, no-store` for them.
 
 ---
 
@@ -52,5 +52,5 @@ Every change MUST stay within Free Tier limits—especially the 10 ms active CPU
 For every feature, route, or refactor you output, include:
 1. Changed files & behavior: Concise summary of Hono/Next.js/TypeScript/Supabase changes.
 2. Limit & CPU assessment: Why the implementation fits within 10 ms CPU, 128 MB RAM, 50 subrequests, and 6 concurrent connections.
-3. Offloaded / deferred items: Any heavy task (e.g., password hashing, bulk processing, heavy SSR) moved outside the Worker or flagged for a paid/background worker.
+3. Offloaded / deferred items: Any heavy task (e.g., password hashing done in Postgres, bulk processing, heavy SSR) moved outside the Worker or flagged for a paid/background worker.
 4. Verification steps: Exact commands or checks (e.g., wrangler dev, TypeScript check, and inspecting CPU time in Worker metrics/logs).

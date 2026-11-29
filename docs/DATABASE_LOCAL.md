@@ -81,13 +81,33 @@ tên. Test database (xóa và tạo lại bảng trong `mypm_test`):
 npm run test:db
 ```
 
+## Tài khoản đăng nhập
+
+Sau `npm run db:migrate`, tạo tài khoản (một lần). Lệnh hỏi tên và mật khẩu; mật khẩu không hiện khi gõ, cần từ
+12 ký tự và tối đa 72 byte:
+
+```powershell
+npm run user -- create
+```
+
+Đổi mật khẩu (đồng thời đăng xuất mọi phiên):
+
+```powershell
+npm run user -- reset-password
+```
+
+Migration đăng nhập cài `pgcrypto` vào schema `extensions` và tạo schema `auth_app`. Không đưa mật khẩu vào
+file, tham số lệnh hay khung chat.
+
 ## Chạy ứng dụng
 
 ```powershell
 npm run dev
 ```
 
-Chạy web (cổng 5173) và API (cổng 8787, đổi bằng `API_PORT`). API chỉ nghe trên máy này.
+Chạy web (cổng 5173) và API (cổng 8787, đổi bằng `API_PORT`). API chỉ nghe trên máy này. API chỉ nhận đăng
+nhập và ghi từ địa chỉ `APP_ORIGIN` (mặc định `http://localhost:5173`); mở web bằng địa chỉ khác, ví dụ
+`127.0.0.1`, thì bị từ chối.
 
 ## Chuyển sang Supabase
 

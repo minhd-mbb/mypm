@@ -9,12 +9,15 @@ import { createDb } from '../db/client';
 import { requireTestDatabaseUrl } from '../db/guard';
 import { runMigrations } from '../db/migrate';
 import { seedDatabase } from '../db/seed';
+import { signedIn, TEST_ORIGIN } from '../test/session';
 
 const url = requireTestDatabaseUrl(process.env);
 // Hai kết nối để thử hai lượt ghi chạy cùng lúc.
 const first = createDb(url);
 const second = createDb(url);
-const appOf = (connection: typeof first) => createApp({ target: 'local', withDb: (run) => run(connection.db) });
+const appOf = (connection: typeof first) =>
+  createApp({ target: 'local', withDb: (run) => run(connection.db), origin: TEST_ORIGIN, clientIp: () => 'local' });
+let session: Record<string, string>;
 const app = appOf(first);
 const seed = createSeed();
 const LEAF = 's1-p1-e1-t1-u1';
@@ -23,17 +26,20 @@ const TASK = 's1-p1-e1-t1';
 const post = (changes: unknown[], target = app) =>
   target.request('/api/changes', {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...session },
     body: JSON.stringify({ changes }),
   });
 const read = async (): Promise<Items> => {
-  const { items } = (await (await app.request('/api/items')).json()) as { items: Item[] };
+  const { items } = (await (await app.request('/api/items', { headers: session })).json()) as { items: Item[] };
   return Object.fromEntries(items.map((item) => [item.id, item]));
 };
 const patch = (id: string, fields: Extract<Change, { op: 'patch' }>['fields']): Change => ({ op: 'patch', id, fields });
 const move = (id: string, parentId: string): Change => ({ op: 'move', id, parentId });
 
-beforeAll(() => runMigrations(first.db));
+beforeAll(async () => {
+  await runMigrations(first.db);
+  session = await signedIn(first.db);
+});
 beforeEach(async () => {
   await seedDatabase(first.db, seed, { reset: true });
 });

@@ -38,6 +38,7 @@ const FOREIGN_KEY_VIOLATION = '23503';
 
 beforeAll(async () => {
   await sql`drop table if exists items, retired_codes`;
+  await sql`drop schema if exists auth_app cascade`;
   await sql`drop schema if exists drizzle cascade`;
   await runMigrations(db);
 });
@@ -47,12 +48,17 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0002_auth');
+    expect((await sql`select to_regnamespace('auth_app') is null as gone`)[0].gone).toBe(true);
     expect(await rollbackLast(sql)).toBe('0001_retired_codes');
     expect(await tableExists()).toBe(true);
     expect(await rollbackLast(sql)).toBe('0000_init');
     expect(await tableExists()).toBe(false);
     await runMigrations(db);
     expect(await tableExists()).toBe(true);
+    // pgcrypto dùng được trong schema extensions.
+    const [hashed] = await sql`select extensions.crypt('x', extensions.gen_salt('bf', 4)) as h`;
+    expect(String(hashed.h).startsWith('$2a$04$')).toBe(true);
   });
 
   it('chạy lại khi đã mới nhất thì không đổi gì', async () => {

@@ -8,10 +8,12 @@ import {
   date,
   index,
   integer,
+  pgSchema,
   pgTable,
   text,
   timestamp,
   unique,
+  uuid,
 } from 'drizzle-orm/pg-core';
 import { CODE_PATTERN } from '../../src/modules/projects/domain/identity';
 import { STATUSES, TYPES } from '../../src/modules/projects/domain/types';
@@ -58,5 +60,61 @@ export const items = pgTable(
 export const retiredCodes = pgTable('retired_codes', {
   code: text('code').primaryKey(),
 });
+
+/** Bảng đăng nhập nằm trong schema riêng. */
+export const authApp = pgSchema('auth_app');
+
+const moment = (name: string) => timestamp(name, { withTimezone: true }).notNull();
+
+export const users = authApp.table(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Lưu chữ thường. */
+    username: text('username').notNull().unique(),
+    passwordHash: text('password_hash').notNull(),
+    /** Không ràng buộc danh sách giá trị: sau này có thêm cấp user. */
+    role: text('role').notNull().default('superadmin'),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: moment('created_at').defaultNow(),
+    updatedAt: moment('updated_at').defaultNow(),
+  },
+  (table) => [
+    check(
+      'users_username_check',
+      sql`char_length(${table.username}) between 3 and 64 and ${table.username} = lower(${table.username})`,
+    ),
+  ],
+);
+
+export const sessions = authApp.table(
+  'sessions',
+  {
+    /** SHA-256 của token; token gốc chỉ nằm trong cookie. */
+    tokenHash: text('token_hash').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: moment('created_at').defaultNow(),
+    lastSeenAt: moment('last_seen_at').defaultNow(),
+    expiresAt: moment('expires_at'),
+  },
+  (table) => [index('sessions_user_index').on(table.userId)],
+);
+
+export const loginAttempts = authApp.table(
+  'login_attempts',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
+    username: text('username').notNull(),
+    ip: text('ip').notNull(),
+    success: boolean('success').notNull().default(false),
+    attemptedAt: moment('attempted_at').defaultNow(),
+  },
+  (table) => [
+    index('login_attempts_user_ip_index').on(table.username, table.ip, table.attemptedAt),
+    index('login_attempts_ip_index').on(table.ip, table.attemptedAt),
+  ],
+);
 
 export type ItemRow = typeof items.$inferInsert;

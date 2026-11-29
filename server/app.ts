@@ -3,10 +3,11 @@
  * không dùng API riêng của Node. Cách mở kết nối database do nơi chạy cung cấp qua `withDb`.
  */
 import { sql } from 'drizzle-orm';
-import { Hono, type MiddlewareHandler } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
+import { Hono } from 'hono';
+import { authRoutes, requireUser, type AuthDeps } from './auth/routes';
 import type { DbTarget } from './config';
-import type { Database } from './db/client';
+import { limitBody, sameOrigin, sameOriginJson } from './http';
+import { logError } from './log';
 import { readItemsJson } from './read/items';
 import { applyChanges } from './write/apply';
 import { createItem } from './write/create';
@@ -16,38 +17,23 @@ import { parseChangeSet, parseNewItem } from './write/schema';
 /** Đủ cho một gói thay đổi bình thường; gói lớn hơn bị từ chối trước khi phân tích. */
 const MAX_BODY_BYTES = 2_000_000;
 
-export interface AppDeps {
+export interface AppDeps extends AuthDeps {
   target: DbTarget;
-  withDb: <T>(run: (db: Database) => Promise<T>) => Promise<T>;
+  /** Địa chỉ web được phép gửi request ghi, ví dụ `http://localhost:5173`. */
+  origin: string;
 }
 
-/** Ghi loại lỗi và lý do để gỡ lỗi, che chuỗi kết nối vì chứa mật khẩu. */
-function logError(where: string, error: unknown) {
-  const { name, message, code } = error as Error & { code?: string };
-  console.error(where, code ?? name, String(message).replace(/postgres(ql)?:\/\/\S+/gi, '[chuỗi kết nối]'));
-}
-
-/**
- * Chỉ trang của chính ứng dụng được ghi. Trang khác không đặt được content-type JSON mà không hỏi
- * trước (CORS không mở), và trình duyệt tự gửi header `sec-fetch-site`.
- */
-const sameOriginJson: MiddlewareHandler = async (c, next) => {
-  const site = c.req.header('sec-fetch-site');
-  if (site === 'cross-site' || site === 'same-site') return c.json({ error: 'Không được phép.' }, 403);
-  if (!c.req.header('content-type')?.startsWith('application/json')) {
-    return c.json({ error: 'Cần content-type application/json.' }, 415);
-  }
-  await next();
-};
-
-export function createApp({ target, withDb }: AppDeps) {
+export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
   const app = new Hono().basePath('/api');
 
   app.use('*', async (c, next) => {
     await next();
-    c.header('cache-control', 'no-store');
+    c.header('cache-control', 'private, no-store');
     c.header('x-content-type-options', 'nosniff');
   });
+  app.use('*', sameOrigin(origin));
+  app.use('*', requireUser({ withDb, clientIp }));
+  app.route('/auth', authRoutes({ withDb, clientIp }));
 
   app.get('/health', async (c) => {
     try {
@@ -64,24 +50,19 @@ export function createApp({ target, withDb }: AppDeps) {
     return c.body(`{"items":${items}}`, 200, { 'content-type': 'application/json; charset=utf-8' });
   });
 
-  const limitBody = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: (c) => c.json({ error: 'Gói quá lớn.' }, 413) });
+  const limit = limitBody(MAX_BODY_BYTES);
 
-  app.post('/items', sameOriginJson, limitBody, async (c) => {
+  app.post('/items', sameOriginJson, limit, async (c) => {
     const input = parseNewItem(await c.req.json().catch(() => null));
     if (!input) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
     return c.json({ item: await withDb((db) => createItem(db, input)) }, 201);
   });
 
-  app.post(
-    '/changes',
-    sameOriginJson,
-    limitBody,
-    async (c) => {
-      const changes = parseChangeSet(await c.req.json().catch(() => null));
-      if (!changes) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
-      return c.json(await withDb((db) => applyChanges(db, changes)));
-    },
-  );
+  app.post('/changes', sameOriginJson, limit, async (c) => {
+    const changes = parseChangeSet(await c.req.json().catch(() => null));
+    if (!changes) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
+    return c.json(await withDb((db) => applyChanges(db, changes)));
+  });
 
   app.notFound((c) => c.json({ error: 'Không tìm thấy.' }, 404));
   app.onError((error, c) => {

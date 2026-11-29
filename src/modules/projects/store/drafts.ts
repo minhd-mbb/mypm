@@ -101,11 +101,14 @@ export const useCreateDrafts = create<CreateDraftState>()((set) => ({
     }),
 }));
 
-registerUnsaved(() => Object.values(useCreateDrafts.getState().drafts).some((d) => d.name.trim() !== ''));
+registerUnsaved(
+  () => Object.values(useCreateDrafts.getState().drafts).some((d) => d.name.trim() !== ''),
+  () => useCreateDrafts.setState({ drafts: {} }),
+);
 
 registerUnsaved(() => {
   const { items } = useData.getState();
   return Object.entries(useDrafts.getState().drafts).some(
     ([id, draft]) => Object.keys(changedText(draft, items[id])).length > 0,
   );
-});
+}, clearDrafts);

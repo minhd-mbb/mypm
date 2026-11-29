@@ -11,25 +11,32 @@ export interface QueueDeps {
   send: (changes: Change[], options?: SendOptions) => Promise<SaveResult>;
   onSaved: (result: SaveResult, changes: Change[]) => void;
   onFailed: (error: unknown) => void;
+  /** Lỗi gỡ được (hết phiên): giữ thay đổi và dừng gửi tới khi `resume`. */
+  shouldPause?: (error: unknown) => boolean;
 }
 
 export interface QueueStatus {
-  state: 'saved' | 'pending' | 'saving' | 'error';
+  state: 'saved' | 'pending' | 'saving' | 'paused' | 'error';
   /** Số thay đổi đang chờ gửi. */
   count: number;
   /** Thời điểm dự kiến gửi, theo `Date.now()`. */
   dueAt: number | null;
 }
 
-type Waiter = (saved: boolean) => void;
+/** `flush`: người gọi `flush` cần biết ngay khi không gửi được; người gọi `push` chờ tới lúc gửi được. */
+interface Waiter {
+  resolve: (saved: boolean) => void;
+  flush: boolean;
+}
 
-export function createQueue({ send, onSaved, onFailed }: QueueDeps) {
+export function createQueue({ send, onSaved, onFailed, shouldPause }: QueueDeps) {
   const pending = new Map<string, Change>();
   const listeners = new Set<() => void>();
   let waiting: Waiter[] = [];
   let sending: Waiter[] = [];
   let inFlight = false;
   let failed = false;
+  let paused = false;
   /** Gửi ngay khi rảnh, không đợi hết thời gian chờ. */
   let immediate = false;
   let keepalive = false;
@@ -41,7 +48,8 @@ export function createQueue({ send, onSaved, onFailed }: QueueDeps) {
 
   const notify = () => listeners.forEach((listener) => listener());
   const dueAt = () => (oldestAt === null ? null : Math.min(lastAt + SAVE_IDLE_MS, oldestAt + SAVE_MAX_MS));
-  const settle = (waiters: Waiter[], saved: boolean) => waiters.forEach((resolve) => resolve(saved));
+  const settle = (waiters: Waiter[], saved: boolean) => waiters.forEach(({ resolve }) => resolve(saved));
+  const wait = (list: Waiter[], flush: boolean) => new Promise<boolean>((resolve) => list.push({ resolve, flush }));
 
   const reset = () => {
     clearTimeout(timer);
@@ -53,7 +61,7 @@ export function createQueue({ send, onSaved, onFailed }: QueueDeps) {
 
   function schedule() {
     clearTimeout(timer);
-    if (!inFlight && pending.size > 0) {
+    if (!inFlight && !paused && pending.size > 0) {
       if (immediate) {
         void sendNext();
         return;
@@ -64,7 +72,7 @@ export function createQueue({ send, onSaved, onFailed }: QueueDeps) {
   }
 
   async function sendNext() {
-    if (inFlight || pending.size === 0) return;
+    if (inFlight || paused || pending.size === 0) return;
     clearTimeout(timer);
     // Chuyển cha đứng trước: API cấp số trước khi ghi các trường khác.
     const ordered = [...pending.entries()].sort(([, a], [, b]) => Number(b.op === 'move') - Number(a.op === 'move'));
@@ -95,6 +103,7 @@ export function createQueue({ send, onSaved, onFailed }: QueueDeps) {
       schedule();
     } catch (error) {
       if (started !== generation) return;
+      if (shouldPause?.(error)) return pause(batch);
       // Thay đổi đang chờ có thể dựa trên gói lỗi nên bỏ cùng; không tự gửi lại.
       const lost = [...sending, ...waiting];
       sending = [];
@@ -106,6 +115,25 @@ export function createQueue({ send, onSaved, onFailed }: QueueDeps) {
       settle(lost, false);
       notify();
     }
+  }
+
+  /** Trả gói chưa gửi được về đầu hàng; thay đổi mới hơn đè lên nó. */
+  function pause(batch: [string, Change][]) {
+    const newer = [...pending.values()];
+    pending.clear();
+    batch.forEach(([key, change]) => pending.set(key, change));
+    newer.forEach(merge);
+    inFlight = false;
+    paused = true;
+    immediate = false;
+    keepalive = false;
+    lastAt = Date.now();
+    oldestAt ??= lastAt;
+    const all = [...sending, ...waiting];
+    sending = [];
+    waiting = all.filter((waiter) => !waiter.flush);
+    settle(all.filter((waiter) => waiter.flush), false);
+    notify();
   }
 
   function merge(change: Change) {
@@ -127,24 +155,32 @@ export function createQueue({ send, onSaved, onFailed }: QueueDeps) {
       oldestAt ??= lastAt;
       failed = false;
       if (changes.some(isTextChange)) immediate = true;
-      const saved = new Promise<boolean>((resolve) => waiting.push(resolve));
+      const saved = wait(waiting, false);
       schedule();
       return saved;
     },
     /** Gửi ngay mọi thứ đang chờ. */
     flush(options: SendOptions = {}): Promise<boolean> {
       if (pending.size === 0 && !inFlight) return Promise.resolve(true);
+      if (paused) return Promise.resolve(false);
       if (pending.size > 0) {
         immediate = true;
         keepalive = !!options.keepalive;
       }
-      const target = pending.size > 0 ? waiting : sending;
-      const saved = new Promise<boolean>((resolve) => target.push(resolve));
+      const saved = wait(pending.size > 0 ? waiting : sending, true);
       schedule();
       return saved;
     },
+    /** Gửi tiếp sau khi hết lý do dừng. */
+    resume() {
+      if (!paused) return;
+      paused = false;
+      immediate = true;
+      schedule();
+    },
     clear() {
       generation++;
+      paused = false;
       const lost = [...sending, ...waiting];
       sending = [];
       waiting = [];
@@ -161,8 +197,9 @@ export function createQueue({ send, onSaved, onFailed }: QueueDeps) {
       return () => listeners.delete(listener);
     },
     status(): QueueStatus {
-      const state = inFlight ? 'saving' : pending.size > 0 ? 'pending' : failed ? 'error' : 'saved';
-      return { state, count: pending.size, dueAt: inFlight ? null : dueAt() };
+      const idle = paused ? 'paused' : pending.size > 0 ? 'pending' : failed ? 'error' : 'saved';
+      const state = inFlight ? 'saving' : idle;
+      return { state, count: pending.size, dueAt: inFlight || paused ? null : dueAt() };
     },
   };
 }

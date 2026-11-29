@@ -10,16 +10,23 @@ const env = (patch: Record<string, string | undefined> = {}) => ({
   LOCAL_DATABASE_URL: LOCAL,
   SUPABASE_DATABASE_URL: RUN,
   SUPABASE_MIGRATION_URL: MIGRATE,
+  APP_ORIGIN: undefined as string | undefined,
   ...patch,
 });
 
 describe('loadConfig', () => {
   it('đích local dùng một chuỗi cho cả chạy và migration', () => {
-    expect(loadConfig(env())).toEqual({ target: 'local', databaseUrl: LOCAL, migrationUrl: LOCAL, apiPort: 8787 });
+    expect(loadConfig(env())).toEqual({
+      target: 'local',
+      databaseUrl: LOCAL,
+      migrationUrl: LOCAL,
+      apiPort: 8787,
+      appOrigin: 'http://localhost:5173',
+    });
   });
 
   it('đích supabase dùng chuỗi chạy và chuỗi migration riêng', () => {
-    expect(loadConfig(env({ DB_TARGET: 'supabase' }))).toMatchObject({
+    expect(loadConfig(env({ DB_TARGET: 'supabase', APP_ORIGIN: 'https://app.example.test' }))).toMatchObject({
       target: 'supabase',
       databaseUrl: RUN,
       migrationUrl: MIGRATE,
@@ -52,6 +59,21 @@ describe('loadConfig', () => {
       expect(() => loadConfig(env({ LOCAL_DATABASE_URL: url }))).toThrow('LOCAL_DATABASE_URL');
     },
   );
+
+  it('APP_ORIGIN đọc được', () => {
+    expect(loadConfig(env({ APP_ORIGIN: 'http://localhost:5174' })).appOrigin).toBe('http://localhost:5174');
+  });
+
+  it.each(['localhost:5173', 'http://localhost:5173/', 'https://app.example.test/duong-dan', 'ftp://x'])(
+    'APP_ORIGIN=%j thì lỗi',
+    (APP_ORIGIN) => {
+      expect(() => loadConfig(env({ APP_ORIGIN }))).toThrow('APP_ORIGIN');
+    },
+  );
+
+  it('đích supabase bắt buộc có APP_ORIGIN', () => {
+    expect(() => loadConfig(env({ DB_TARGET: 'supabase' }))).toThrow('APP_ORIGIN');
+  });
 
   it('API_PORT đọc được', () => {
     expect(loadConfig(env({ API_PORT: '9000' })).apiPort).toBe(9000);

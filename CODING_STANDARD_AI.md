@@ -193,7 +193,7 @@ db.select({ id: items.id }).from(items).where(eq(items.name, name));
 - Không có quyền và không tồn tại trả cùng một kiểu lỗi, tránh dò id.
 - Chức năng quản trị kiểm tra vai trò ở server; ẩn menu không phải phân quyền.
 
-### 6.5. Xác thực, session, mật mã — khi có đăng nhập
+### 6.5. Xác thực, session, mật mã — áp dụng ngay
 
 - Không tự viết thuật toán mã hóa. Dùng thư viện đã kiểm chứng.
 - Mật khẩu hash bằng Argon2id, scrypt, bcrypt hoặc PBKDF2 đủ số vòng, có salt; không MD5, SHA1,
@@ -253,7 +253,7 @@ db.select({ id: items.id }).from(items).where(eq(items.name, name));
 |---|---|---|
 | `Content-Security-Policy` | Chỉ tài nguyên cùng origin; script không `unsafe-inline` | Thẻ meta trong bản build (`vite.config.ts`) |
 | `Content-Security-Policy: frame-ancestors 'none'` | Chống clickjacking | Đặt bằng header khi deploy |
-| `X-Content-Type-Options` | `nosniff` | Khi deploy |
+| `X-Content-Type-Options` | `nosniff` | API đã đặt; trang tĩnh đặt khi deploy |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Thẻ meta trong `index.html` |
 | `Strict-Transport-Security` | Bật khi đã chắc dùng HTTPS | Khi deploy |
 | `Permissions-Policy` | Tắt camera, micro, vị trí nếu không dùng | Khi deploy |

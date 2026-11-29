@@ -173,23 +173,6 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           />
         </label>
 
-        {/* Tên, mô tả chỉ lưu khi bấm Save; các trường khác tự lưu. */}
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {draft?.failed && !saving && (
-            <>
-              <span role="alert" className="text-sm font-semibold text-danger">
-                Chưa lưu được
-              </span>
-              <Button size="sm" onClick={() => void saveText()}>
-                Thử lại
-              </Button>
-            </>
-          )}
-          <Button size="sm" variant="primary" disabled={!dirty} loading={saving} onClick={() => void saveText()}>
-            Save
-          </Button>
-        </div>
-
         {isParent && (
           <div>
             <span className="mb-1 block text-xs font-medium text-slate-500">Mục con ({node.childIds.length})</span>
@@ -217,10 +200,29 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           </div>
         )}
       </div>
+      {/* Tên, mô tả chỉ lưu khi bấm Save; các trường khác tự lưu. */}
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-2">
+        <Button size="sm" variant="primary" disabled={!dirty} loading={saving} onClick={() => void saveText()}>
+          Save
+        </Button>
+        <Button size="sm" disabled={!dirty || saving} onClick={() => discard(node.id)}>
+          Reset
+        </Button>
+        {draft?.failed && !saving && (
+          <>
+            <span role="alert" className="text-sm font-semibold text-danger">
+              Chưa lưu được
+            </span>
+            <Button size="sm" onClick={() => void saveText()}>
+              Thử lại
+            </Button>
+          </>
+        )}
+        {lastSpace && <span className="ml-auto text-xs text-muted">Không xóa được Space cuối cùng.</span>}
         <Button
           size="sm"
           variant="danger"
+          className={lastSpace ? '' : 'ml-auto'}
           disabled={lastSpace}
           iconStart={<Trash2 className="size-4" />}
           // Subtask hoàn tác được nên không hỏi trước.
@@ -228,7 +230,6 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         >
           Xóa
         </Button>
-        {lastSpace && <span className="text-xs text-muted">Không xóa được Space cuối cùng.</span>}
       </div>
       {undo && <UndoBar key={undo.id} undo={undo} />}
       {deleting === node.id && (

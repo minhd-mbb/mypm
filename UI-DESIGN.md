@@ -178,6 +178,8 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 
 Khung bố cục (`src/shared/layout/`): `ModuleFrame`, `NotFoundPage`.
 
+Cấp ứng dụng (`src/app/auth/`, không dùng lại ở module): `AuthGate`, `LoginPage`, `LogoutButton`.
+
 Riêng module Dự án: `TypeBadge`, `StatusIcon`, `StatusPill`, `UrgentFlag`, `StatusField`,
 `StatusLetters`, `StatusLegend` (tham số `letters`), `UndoToast`, `UndoBar` (đổi trạng thái cả nhánh,
 co giãn ngày), `DurationInput` (số ngày 1–3650, lưu khi Enter hoặc rời ô), `AddButton` (nút + trên mục: hiện khi trỏ
@@ -274,7 +276,11 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 ```
 
 - URL: `/<module>/<chức năng>`; tải lại trang hoặc chia sẻ liên kết mở đúng màn hình.
-- Mọi màn hình dùng `ModuleFrame`.
+- Mọi màn hình dùng `ModuleFrame`, trừ trang đăng nhập (`LoginPage`, không có thanh module).
+- Cột module chỉ có icon, mỗi mục có `aria-label` và `Tooltip` bên phải; nút đăng xuất (`LogoutButton`) ở đáy
+  cột. Menu trượt hiện icon kèm chữ.
+- Logo ứng dụng: icon `ClipboardCheck` trên nền `primary`; favicon `public/favicon.svg` dùng cùng hình.
+- Đáy bảng chi tiết: **Save** (primary) và **Reset** bên trái, **Xóa** (danger) bên phải.
 - Màn hình hẹp: cột module và sidebar gộp vào menu trượt; thanh dưới dành cho chức năng của module.
 
 

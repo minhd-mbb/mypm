@@ -10,6 +10,7 @@ const config = (patch: Partial<Config> = {}): Config => ({
   databaseUrl: LOCAL,
   migrationUrl: LOCAL,
   apiPort: 8787,
+  appOrigin: 'http://localhost:5173',
   ...patch,
 });
 

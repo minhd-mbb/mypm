@@ -3,6 +3,24 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2026-11-29
+
+- `CLOUD_FLARE.md`: mật khẩu băm và kiểm tra trong Postgres bằng `pgcrypto`, không băm trong Worker; không cache dùng chung cho phản hồi cần đăng nhập.
+- Thêm đặc tả đăng nhập `brd/mypm-auth-spec.md` (REQ-20261129-01).
+- Sửa đặc tả sau review: theo stack hiện tại (Vite, Hono, Hyperdrive tắt bộ đệm); xác thực hoàn toàn trong MyPM; `/api/health` không trả gì khi chưa đăng nhập; bổ sung xử lý hết phiên, kiểm tra log, cách đếm lần thử, header bảo mật (REQ-20261129-01).
+- Chủ dự án duyệt đặc tả đăng nhập; thêm kế hoạch phần chạy local `docs/superpowers/plans/2026-11-29-dang-nhap-local.md` (REQ-20261129-01).
+- `AGENTS.md`: AI chủ động đề xuất subagent cho tác vụ phức tạp, vẫn cần đồng ý.
+- Cột module chỉ còn icon, tooltip hiện ngay; logo `ClipboardCheck` và favicon `public/favicon.svg` (REQ-20261129-02).
+- Bảng chi tiết: Save và Reset chuyển xuống đáy bên trái, Xóa bên phải (REQ-20261129-03).
+- Đăng nhập chạy local: migration `0002_auth` (cần `npm run db:migrate`), API `/api/auth/*`, mọi route cần phiên, chống dò, `npm run user`, trang đăng nhập, nút đăng xuất (REQ-20261129-01).
+- Hết phiên không làm mất thay đổi: hàng đợi tạm dừng, đăng nhập lại thì gửi tiếp (REQ-20261129-01).
+- Log lỗi database chỉ còn mã và tên lỗi, vì thông báo cũ kèm câu lệnh và tham số (có thể lộ mật khẩu).
+- Review độc lập phần đăng nhập: đăng nhập bị từ chối vì sai địa chỉ (403) nay báo đúng nguyên nhân thay vì lỗi kết nối (REQ-20261129-01).
+- Trang đăng nhập: màn hình thấp không còn cắt mất đầu khung (REQ-20261129-01).
+- Đăng xuất: chặn thao tác trong lúc gửi nốt và đăng xuất, để không mất thay đổi làm giữa chừng (REQ-20261129-01).
+- Quay lại sau đăng nhập giữ cả phần sau dấu `#`; thêm test database: lỗi database lúc đăng nhập không đưa mật khẩu vào log (REQ-20261129-01).
+- Commit `01665e2` trên nhánh `feat/auth-login`; ghi mã commit vào `TRACEABILITY.md`.
+
 ## 2026-11-28
 
 - Đưa Superpowers thành quy trình bắt buộc khi code (trừ yêu cầu ghi "bỏ qua superpowers") trong `AGENTS.md`, quy trình và coding standard (REQ-20261128-21).

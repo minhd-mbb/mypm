@@ -1,6 +1,7 @@
 /** Lệnh database: `npm run db:migrate`, `db:rollback`, `db:seed -- --reset`. */
 import { createSeed } from '../../src/modules/projects/domain/seed';
 import { loadConfig } from '../config';
+import { errorText } from '../log';
 import { createDb } from './client';
 import { assertLocalTarget } from './guard';
 import { rollbackLast, runMigrations } from './migrate';
@@ -30,7 +31,7 @@ async function main() {
   }
 }
 
-main().catch((error: Error) => {
-  console.error(error.message);
+main().catch((error: unknown) => {
+  console.error(errorText(error));
   process.exitCode = 1;
 });
