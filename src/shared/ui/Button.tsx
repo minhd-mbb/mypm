@@ -1,7 +1,7 @@
 import { LoaderCircle } from 'lucide-react';
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
-export type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger' | 'icon';
+export type ButtonVariant = 'primary' | 'neutral' | 'outline' | 'ghost' | 'danger' | 'icon';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -19,6 +19,7 @@ const VARIANT: Record<ButtonVariant, string> = {
   outline: 'border-line-strong bg-surface text-ink hover:bg-hover',
   ghost: 'border-transparent text-ink hover:bg-hover',
   danger: 'border-transparent bg-danger text-inverse hover:opacity-90',
+  neutral: 'border-transparent bg-neutral text-inverse hover:bg-neutral-hover',
   icon: 'border-transparent text-secondary hover:bg-hover hover:text-ink',
 };
 

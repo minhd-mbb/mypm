@@ -215,7 +215,7 @@ Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 | AUTH-04 | Sai 5 lần (cùng tên và địa chỉ) hoặc 20 lần (cùng địa chỉ) trong 15 phút thì chặn 15 phút |
 | AUTH-05 | Hết phiên giữa chừng: không mất thay đổi chưa lưu, đăng nhập lại thì gửi tiếp |
 
-Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Chạy trên Cloudflare: đã có mã, chờ phát hành
+Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Chạy trên Cloudflare: đã phát hành
 ([hướng dẫn](../docs/DEPLOY_CLOUDFLARE.md)).
 
 ---

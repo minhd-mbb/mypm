@@ -166,7 +166,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 
 | Component | Tùy chọn |
 |---|---|
-| `Button` | `variant` 5 loại, `size` sm/md/lg, `iconStart`, `iconEnd`, `loading` |
+| `Button` | `variant` 6 loại, `size` sm/md/lg, `iconStart`, `iconEnd`, `loading` |
 | `Dialog` | `actions` 1–3 nút, `size`, `dismissible`, nội dung tùy ý |
 | `Drawer` | `side` trái/phải, `footer` |
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
@@ -204,6 +204,7 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 | Loại | Dùng cho |
 |---|---|
 | `primary` | Hành động chính, **tối đa một** trên mỗi toolbar hoặc footer |
+| `neutral` | Nút đặc màu xám đậm, đi cùng `primary`, `danger` ở thanh dưới của bảng |
 | `outline` | Mặc định cho nút thường |
 | `ghost` | Hành động phụ, trong danh sách |
 | `danger` | Phá hủy; tách riêng, trong menu đặt cuối sau đường chia |
@@ -280,7 +281,9 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 - Cột module chỉ có icon, mỗi mục có `aria-label` và `Tooltip` bên phải; nút đăng xuất (`LogoutButton`) ở đáy
   cột. Menu trượt hiện icon kèm chữ.
 - Logo ứng dụng: icon `ClipboardCheck` trên nền `primary`; favicon `public/favicon.svg` dùng cùng hình.
-- Đáy bảng chi tiết: **Save** (primary) và **Reset** bên trái, **Xóa** (danger) bên phải.
+- Bảng chi tiết: thanh trên và thanh dưới nền `bar` (xám nhạt), phần nội dung nền `surface`. Thanh dưới có
+  **Save** (`primary`) và **Reset** (`neutral`) bên trái, **Xóa** (`danger`) bên phải: cùng cỡ, rộng 96px,
+  đều có icon, chỉ khác màu.
 - Màn hình hẹp: cột module và sidebar gộp vào menu trượt; thanh dưới dành cho chức năng của module.
 
 
