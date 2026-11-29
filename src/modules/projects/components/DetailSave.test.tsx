@@ -180,3 +180,32 @@ describe('hàng nút ở đáy bảng', () => {
     expect(unload()).toBe(false);
   });
 });
+
+describe('thanh trên và thanh dưới của bảng', () => {
+  const button = (name: string) => screen.getByRole('button', { name });
+  /** Class của nút sau khi bỏ phần màu và vị trí. */
+  const shape = (name: string) =>
+    button(name)
+      .className.split(' ')
+      .filter((c) => c && !/bg-|opacity-90|^ml-auto$/.test(c))
+      .sort();
+
+  it('Save, Reset, Xóa cùng kích thước và kiểu, chỉ khác màu', () => {
+    show();
+    expect(shape('Reset')).toEqual(shape('Save'));
+    expect(shape('Xóa')).toEqual(shape('Save'));
+    // Bề rộng cố định: trên cảm ứng, quy tắc vùng chạm của Button ghi đè mọi min-width.
+    expect(shape('Save')).toContain('w-24');
+    for (const name of ['Save', 'Reset', 'Xóa']) expect(button(name).querySelector('svg')).not.toBeNull();
+    expect(button('Save').className).toContain('bg-primary');
+    expect(button('Reset').className).toContain('bg-neutral');
+    expect(button('Xóa').className).toContain('bg-danger');
+  });
+
+  it('thanh trên và thanh dưới có nền riêng, phần nội dung thì không', () => {
+    show();
+    expect(button('Đóng').closest('header')!.className).toContain('bg-bar');
+    expect(button('Xóa').parentElement!.className).toContain('bg-bar');
+    expect(nameBox().closest('.bg-bar')).toBeNull();
+  });
+});

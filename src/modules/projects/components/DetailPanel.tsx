@@ -1,4 +1,4 @@
-import { Flame, Trash2, X } from 'lucide-react';
+import { Flame, RefreshCw, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { duration, formatDate } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
@@ -17,6 +17,9 @@ import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
 import { DurationInput } from './DurationInput';
 import { StatusField } from './StatusField';
 import { UndoBar } from './UndoBar';
+
+/** Nút ở thanh dưới: cùng kích thước và kiểu, chỉ khác màu. */
+const BAR_BUTTON = 'w-24';
 
 export function DetailPanel({ tree }: { tree: Tree }) {
   const { itemId, openDetail } = useProjectRoute();
@@ -59,9 +62,9 @@ export function DetailPanel({ tree }: { tree: Tree }) {
 
   return (
     <Drawer open side="right" title={`Chi tiết ${node.name}`} onClose={() => go(null)}>
-      <header className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
+      <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bar px-4 py-3">
         <TypeBadge type={node.type} />
-        <nav className="min-w-0 flex-1 truncate text-xs text-slate-500">
+        <nav className="min-w-0 flex-1 truncate text-xs text-secondary">
           {pathTo(items, node.id)
             .slice(0, -1)
             .map((p) => (
@@ -73,7 +76,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
               </span>
             ))}
         </nav>
-        <Button variant="icon" size="sm" aria-label="Đóng" onClick={() => go(null)}>
+        <Button variant="icon" size="sm" className="hover:bg-surface!" aria-label="Đóng" onClick={() => go(null)}>
           <X className="size-5" />
         </Button>
       </header>
@@ -201,19 +204,40 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         )}
       </div>
       {/* Tên, mô tả chỉ lưu khi bấm Save; các trường khác tự lưu. */}
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line px-4 py-2">
-        <Button size="sm" variant="primary" disabled={!dirty} loading={saving} onClick={() => void saveText()}>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-bar px-4 py-2">
+        <Button
+          size="sm"
+          variant="primary"
+          className={BAR_BUTTON}
+          iconStart={<Save className="size-4" />}
+          disabled={!dirty}
+          loading={saving}
+          onClick={() => void saveText()}
+        >
           Save
         </Button>
-        <Button size="sm" disabled={!dirty || saving} onClick={() => discard(node.id)}>
+        <Button
+          size="sm"
+          variant="neutral"
+          className={BAR_BUTTON}
+          iconStart={<RotateCcw className="size-4" />}
+          disabled={!dirty || saving}
+          onClick={() => discard(node.id)}
+        >
           Reset
         </Button>
         {draft?.failed && !saving && (
           <>
-            <span role="alert" className="text-sm font-semibold text-danger">
+            <span role="alert" className="text-sm font-semibold text-danger dark:text-red-300">
               Chưa lưu được
             </span>
-            <Button size="sm" onClick={() => void saveText()}>
+            <Button
+              size="sm"
+              variant="neutral"
+              className={BAR_BUTTON}
+              iconStart={<RefreshCw className="size-4" />}
+              onClick={() => void saveText()}
+            >
               Thử lại
             </Button>
           </>
@@ -222,7 +246,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         <Button
           size="sm"
           variant="danger"
-          className={lastSpace ? '' : 'ml-auto'}
+          className={lastSpace ? BAR_BUTTON : `${BAR_BUTTON} ml-auto`}
           disabled={lastSpace}
           iconStart={<Trash2 className="size-4" />}
           // Subtask hoàn tác được nên không hỏi trước.

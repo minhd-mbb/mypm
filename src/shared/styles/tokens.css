@@ -3,6 +3,8 @@
   --color-bg-page: #f8fafc;
   --color-bg-surface: #ffffff;
   --color-bg-hover: #f1f5f9;
+  /* Nền thanh trên, thanh dưới của bảng: xám nhạt, tách khỏi phần nội dung. */
+  --color-bg-bar: #eef1f5;
   --color-bg-selected: #e0e7ff;
   --color-bg-overlay: rgba(2, 6, 23, 0.4);
   --color-border-default: #e2e8f0;
@@ -18,6 +20,8 @@
   --color-bg-primary: #4f46e5;
   --color-bg-primary-hover: #4338ca;
   --color-bg-danger: #b91c1c;
+  --color-bg-neutral: #475569;
+  --color-bg-neutral-hover: #334155;
   --color-bg-letter: #e5e7eb;
   --color-status-todo-bg: #e5e7eb;
   --color-status-todo-text: #4b5563;
@@ -44,6 +48,7 @@
   --color-bg-page: #020617;
   --color-bg-surface: #0f172a;
   --color-bg-hover: #1e293b;
+  --color-bg-bar: #1c273a;
   --color-bg-selected: #312e81;
   --color-bg-overlay: rgba(2, 6, 23, 0.6);
   --color-border-default: #1e293b;
@@ -97,5 +102,8 @@
   --color-primary: var(--color-bg-primary);
   --color-primary-hover: var(--color-bg-primary-hover);
   --color-danger: var(--color-bg-danger);
+  --color-bar: var(--color-bg-bar);
+  --color-neutral: var(--color-bg-neutral);
+  --color-neutral-hover: var(--color-bg-neutral-hover);
   --color-letter: var(--color-bg-letter);
 }
