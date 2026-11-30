@@ -1,5 +1,5 @@
 /** Thêm và xóa mục. ID, key của mục mới do API cấp. */
-import { buildTree, subtreeIds } from './tree';
+import { buildTree, keepRollup, subtreeIds } from './tree';
 import { depthOf, TYPES, type Item, type Items, type ItemType } from './types';
 
 /** Cấp ngay dưới; Subtask không có cấp dưới. */
@@ -23,13 +23,8 @@ export function removeSubtree(items: Items, id: string): Items {
   const parentId = target.parentId;
   if (!parentId || !next[parentId]) return next;
   let parent = keepNo(next[parentId], target.no);
-  // Cha mất con cuối cùng thì giữ lại ngày và trạng thái đã tính (BR-08).
-  if (tree.byId[parentId].childIds.length === 1) {
-    const { start, end, status } = tree.byId[parentId];
-    if (start !== parent.start || end !== parent.end || status !== parent.status) {
-      parent = { ...parent, start, end, status };
-    }
-  }
+  // Cha mất con cuối cùng thì giữ lại ngày, trạng thái và % đã tính (BR-08).
+  if (tree.byId[parentId].childIds.length === 1) parent = keepRollup(parent, tree.byId[parentId]);
   next[parentId] = parent;
   return next;
 }

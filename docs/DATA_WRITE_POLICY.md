@@ -21,7 +21,7 @@ và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
 
 | Thay đổi | Lúc gửi |
 |---|---|
-| Trạng thái, Urgent, ngày, kéo thả, chuyển cha | Sau 5 giây không thao tác thêm; tối đa 30 giây kể từ thay đổi cũ nhất |
+| Trạng thái, %, Urgent, ngày, kéo thả, chuyển cha | Sau 5 giây không thao tác thêm; tối đa 30 giây kể từ thay đổi cũ nhất |
 | Tên, mô tả | Khi bấm **Save**; gửi ngay, kèm mọi thay đổi đang chờ |
 
 - Phân loại theo trường được đổi, không theo nơi sửa.
@@ -32,6 +32,8 @@ và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
   thông báo, có thao tác khác, rời module, ẩn hoặc đóng trang.
 - Xóa mục đã bị xóa (tab khác) coi như thành công.
 - Ô ngày gõ tay và ô Số ngày chỉ nhận giá trị khi Enter hoặc rời ô, nên thời gian chờ tính từ lúc đó.
+- % của mục cha tính khi đọc; chỉ ghi vào mục đó khi nó mất con cuối cùng (giữ số đã tính, không còn gì để tính thì 0).
+- Đổi % hoặc trạng thái gửi cả hai trường nếu cùng đổi.
 - Co giãn ngày mục cha gửi mọi mục cấp dưới bị đổi trong cùng một gói.
 - Các thay đổi cùng trường của một mục được gộp, chỉ gửi giá trị cuối.
 - Mỗi lúc chỉ một gói đang gửi. Chuyển cha đứng đầu gói.

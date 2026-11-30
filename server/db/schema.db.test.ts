@@ -49,6 +49,7 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0004_item_progress');
     expect(await rollbackLast(sql)).toBe('0003_revoke_api_roles');
     expect(await rollbackLast(sql)).toBe('0002_auth');
     expect((await sql`select to_regnamespace('auth_app') is null as gone`)[0].gone).toBe(true);

@@ -28,7 +28,7 @@ describe('ghi qua hàng đợi', () => {
     expect(state().items[LEAF].status).toBe('pending');
     expect(api.sent).toEqual([]);
     await wait(5000);
-    expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { status: 'pending' } }]]);
+    expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { status: 'pending', progress: 99 } }]]);
     expect(queue.status().state).toBe('saved');
   });
 
@@ -183,7 +183,7 @@ describe('hết phiên', () => {
     expect(api.sent).toEqual([]);
 
     await signIn();
-    expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { status: 'pending' } }]]);
+    expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { status: 'pending', progress: 99 } }]]);
     expect(queue.status().state).toBe('saved');
   });
 

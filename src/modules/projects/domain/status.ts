@@ -1,10 +1,14 @@
+import { storeProgress, withStatus } from './progress';
 import { buildTree, subtreeIds } from './tree';
-import { isClosed, type Items, type ParentStatus, type Status } from './types';
+import { isClosed, type Item, type Items, type ParentStatus } from './types';
+
+/** Giá trị bị đổi trạng thái ghi đè, đủ để hoàn tác. */
+export type StatusSnapshot = Record<string, Pick<Item, 'status' | 'progress'>>;
 
 export interface SubtreeStatusResult {
   items: Items;
-  /** Trạng thái lưu trước đó của những mục bị ghi đè, dùng để hoàn tác. */
-  previous: Record<string, Status>;
+  /** Trạng thái và % lưu trước đó của những mục bị ghi đè, dùng để hoàn tác. */
+  previous: StatusSnapshot;
   /** Số mục có trạng thái hiển thị sẽ khác đi, và trong đó số mục đang Done. */
   changed: number;
   changedDone: number;
@@ -23,16 +27,19 @@ export function setSubtreeStatus(items: Items, id: string, status: ParentStatus)
       if (shown === 'done') result.changedDone++;
     }
     if (next[childId].status === status) continue;
-    result.previous[childId] = next[childId].status;
-    next[childId] = { ...next[childId], status };
+    const { status: old, progress = 0 } = next[childId];
+    result.previous[childId] = { status: old, progress };
+    // % của mục cha tính từ cấp con nên không ghi.
+    const isParent = tree.byId[childId].childIds.length > 0;
+    next[childId] = isParent ? { ...next[childId], status } : withStatus(next[childId], status);
   }
   return { ...result, items: next };
 }
 
-export function restoreStatuses(items: Items, previous: Record<string, Status>): Items {
+export function restoreStatuses(items: Items, previous: StatusSnapshot): Items {
   const next = { ...items };
-  for (const [id, status] of Object.entries(previous)) {
-    if (next[id]) next[id] = { ...next[id], status };
+  for (const [id, { status, progress = 0 }] of Object.entries(previous)) {
+    if (next[id]) next[id] = storeProgress({ ...next[id], status }, progress);
   }
   return next;
 }

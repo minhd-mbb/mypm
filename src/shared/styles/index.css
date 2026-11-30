@@ -91,6 +91,39 @@ body {
   }
 }
 
+/*
+ * Ô gọn trong bảng: trông như chữ thường, viền và icon lịch chỉ hiện khi trỏ hoặc focus; kích thước không
+ * đổi. Dùng cùng `.field`; đặt ngoài @layer để thắng class tiện ích. Firefox vẫn hiện icon lịch.
+ */
+.field-quiet:not(:hover, :focus) {
+  border-color: transparent;
+  background-color: transparent;
+}
+.field-quiet:not(:hover, :focus)::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+.field-quiet[type='number'] {
+  appearance: textfield;
+}
+.field-quiet[type='number']::-webkit-inner-spin-button,
+.field-quiet[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+/* Phần trống dưới bảng Danh sách: đường kẻ ngang cùng màu và khoảng cách với dòng dữ liệu (`--row-h`). */
+.list-filler {
+  --row-line: var(--color-slate-100);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--row-h) - 1px),
+    var(--row-line) calc(var(--row-h) - 1px) var(--row-h)
+  );
+}
+.dark .list-filler {
+  --row-line: var(--color-slate-800);
+}
+
 /* Thanh Gantt và sự kiện lịch. Đặt ngoài @layer để thắng class tiện ích và style của thư viện. */
 .mark-event {
   border: 1px solid var(--st-border);

@@ -56,6 +56,13 @@ describe('patch', () => {
     expect((await read())[LEAF]).toStrictEqual({ ...seed[LEAF], status: 'pending', urgent: true });
   });
 
+  it('ghi % rồi đọc lại; về 0 thì trường vắng', async () => {
+    await post([patch(LEAF, { status: 'in_progress', progress: 40 })]);
+    expect((await read())[LEAF].progress).toBe(40);
+    await post([patch(LEAF, { progress: 0 })]);
+    expect('progress' in (await read())[LEAF]).toBe(false);
+  });
+
   it('tắt Urgent thì trường vắng khi đọc lại', async () => {
     await post([patch('s1-p1-e1-t3-u2', { urgent: false })]);
     expect('urgent' in (await read())['s1-p1-e1-t3-u2']).toBe(false);

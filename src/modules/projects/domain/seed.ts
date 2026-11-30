@@ -110,4 +110,9 @@ function addSamples(items: Items) {
   }
   patch('s1-p1-e1-t3-u2', { status: 'todo', urgent: true });
   patch('s1-p1-e1-t3-u3', { status: 'in_progress', urgent: true });
+  // Mục đang làm có % dở dang, gán xoay vòng.
+  const parents = new Set(Object.values(items).map((item) => item.parentId));
+  Object.values(items)
+    .filter((item) => item.status === 'in_progress' && !parents.has(item.id))
+    .forEach((item, index) => patch(item.id, { progress: [20, 40, 60, 80][index % 4] }));
 }

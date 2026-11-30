@@ -39,6 +39,8 @@ export const items = pgTable(
     endDate: date('end_date', { mode: 'string' }).notNull(),
     status: text('status').notNull(),
     urgent: boolean('urgent').notNull().default(false),
+    /** % hoàn thành của mục không có con. */
+    progress: integer('progress').notNull().default(0),
     code: text('code').unique(),
     no: integer('no'),
     lastChildNo: integer('last_child_no'),
@@ -49,6 +51,7 @@ export const items = pgTable(
     index('items_parent_sort_index').on(table.parentId, table.sortOrder),
     check('items_type_check', oneOf(table.type, TYPES)),
     check('items_status_check', oneOf(table.status, STATUSES)),
+    check('items_progress_check', sql`${table.progress} between 0 and 100`),
     check('items_dates_check', sql`${table.endDate} >= ${table.startDate}`),
     check('items_root_check', sql`(${table.type} = 'space') = (${table.parentId} is null)`),
     check('items_code_check', sql`${table.code} ~ ${sql.raw(`'${CODE_PATTERN.source}'`)}`),

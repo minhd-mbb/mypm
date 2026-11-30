@@ -16,6 +16,9 @@ export function isDate(value: unknown): value is string {
 const isOptionalCount = (value: unknown): boolean =>
   value === undefined || (Number.isSafeInteger(value) && (value as number) > 0);
 
+const isOptionalPercent = (value: unknown): boolean =>
+  value === undefined || (Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 100);
+
 /** Một mục đúng dạng (chưa xét quan hệ với mục cha). */
 export function isItem(value: unknown): value is Item {
   if (typeof value !== 'object' || value === null) return false;
@@ -32,6 +35,7 @@ export function isItem(value: unknown): value is Item {
     item.start <= item.end &&
     STATUSES.includes(item.status as Item['status']) &&
     (item.urgent === undefined || typeof item.urgent === 'boolean') &&
+    isOptionalPercent(item.progress) &&
     isOptionalCount(item.uid) &&
     isOptionalCount(item.no) &&
     isOptionalCount(item.lastChildNo) &&

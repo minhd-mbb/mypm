@@ -2,7 +2,7 @@
 import type { Item } from './types';
 
 /** Trường người dùng đổi được. ID, key, số do API quản lý; đổi cha đi bằng `move`. */
-export type PatchFields = Partial<Pick<Item, 'name' | 'description' | 'status' | 'urgent' | 'start' | 'end'>>;
+export type PatchFields = Partial<Pick<Item, 'name' | 'description' | 'status' | 'progress' | 'urgent' | 'start' | 'end'>>;
 
 export type Change =
   | { op: 'patch'; id: string; fields: PatchFields }

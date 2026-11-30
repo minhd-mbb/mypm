@@ -184,7 +184,7 @@ Cấp ứng dụng (`src/app/auth/`, không dùng lại ở module): `AuthGate`,
 
 Riêng module Dự án: `TypeBadge`, `StatusIcon`, `StatusPill`, `UrgentFlag`, `StatusField`,
 `StatusLetters`, `StatusLegend` (tham số `letters`), `UndoToast`, `UndoBar` (đổi trạng thái cả nhánh,
-co giãn ngày), `DurationInput` (số ngày 1–3650, lưu khi Enter hoặc rời ô), `AddButton` (nút + trên mục: hiện khi trỏ
+co giãn ngày), `NumberInput` (số nguyên trong khoảng `min`–`max`: số ngày, %; lưu khi Enter hoặc rời ô, Esc bỏ, lăn chuột thì rời ô), `AddButton` (nút + trên mục: hiện khi trỏ
 hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`,
 `SaveStatus` (trạng thái lưu; lỗi dùng màu `danger`, đọc bằng trình đọc màn hình; số giây đếm ngược
 không được đọc liên tục), `DbTarget` (tên database), `FilterArea` (phủ thông báo khi không mục nào
@@ -314,7 +314,7 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc |
+| Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và ô % dùng class `field-quiet` (như chữ thường, trỏ hoặc focus mới hiện viền, nền, icon lịch; không đổi kích thước); cột % căn phải, cột Tiến độ chỉ có thanh (`progressbar`); dòng cao cố định 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp |
 | Lịch tháng | Lọc theo cấp; quá nhiều thì gộp "+ thêm" |
 | Gantt | Mục cha là thanh mảnh, tiến độ là dải màu ở đáy; vạch hôm nay; cảm ứng chỉ xem |
 | Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút |

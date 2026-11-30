@@ -23,6 +23,7 @@ const fields = z
     description: text(MAX_DESCRIPTION_LENGTH).optional(),
     status: z.enum(STATUSES as [string, ...string[]]).optional(),
     urgent: z.boolean().optional(),
+    progress: z.int().min(0).max(100).optional(),
     start: date.optional(),
     end: date.optional(),
   })
