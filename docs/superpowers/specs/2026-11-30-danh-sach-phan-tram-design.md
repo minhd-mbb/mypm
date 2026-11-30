@@ -113,7 +113,7 @@ TT   Công việc        Trạng thái  Bắt đầu     Kết thúc    Số ng�
 
 ## 5. Dữ liệu và API
 
-- Cột mới `items.progress`: số nguyên, không rỗng, mặc định 0, ràng buộc 0–100. Migration `0004` kèm file
+- Cột mới `items.progress`: số nguyên, không rỗng, mặc định 0, ràng buộc 0–100. Migration `0005` kèm file
   rollback; không sửa dữ liệu có sẵn (mục 3.1 suy ra đúng giá trị).
 - `Item.progress` là tùy chọn, vắng nghĩa là 0. `PatchFields` thêm `progress`; API kiểm số nguyên 0–100.
 - Đọc, ghi, so khác biệt, kiểm dữ liệu, nạp dữ liệu mẫu và Hoàn tác xóa đều mang theo `progress`.

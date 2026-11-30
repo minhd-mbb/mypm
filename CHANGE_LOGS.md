@@ -11,7 +11,9 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Migration `0004_item_progress` thêm cột `items.progress`: cần `npm run db:migrate` (Supabase: chạy trước khi gộp vào `main`) (REQ-20261130-01).
 - Danh sách: cột %, ô ngày và ô % gọn (viền hiện khi trỏ hoặc focus), cột Tiến độ chỉ còn thanh, đường kẻ ở phần trống; bảng chi tiết thêm ô % hoàn thành (REQ-20261130-01).
 - `DurationInput` đổi thành `NumberInput` nhận `min`, `max` (REQ-20261130-01).
+- Gộp `main` (có Feedback) vào nhánh; migration % đổi số thành `0005_item_progress`, giữ mốc thời gian cũ (thay tên `0004_item_progress` ở dòng trên) (REQ-20261130-01).
 - Sửa sau review độc lập: đổi trạng thái cả nhánh không ghi % cho mục cha; mục toàn Cancelled mất con cuối không còn hiện % cũ (REQ-20261130-01).
+- Lưu ý: database đã chạy migration % trước khi có `0004_feedback` sẽ bị bỏ qua migration Feedback; chạy `npm run db:rollback` rồi `npm run db:migrate` (mất % đã nhập trên database đó) (REQ-20261130-01).
 
 ## 2026-11-29
 
