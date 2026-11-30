@@ -175,7 +175,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `SegmentedControl` | `label`, `value`, `options`, `onChange`; chọn một trong vài chế độ (radio) |
 | `FooterNotice` | Thông báo kết quả ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
 | `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
-| `VersionFooter` | Thanh trạng thái: `info` và số phiên bản bên trái; `notice` rồi `status` bên phải, `status` không bị cắt trước |
+| `VersionFooter` | Thanh trạng thái: `info`, số phiên bản và `action` (không bị cắt khi hẹp) bên trái; `notice` rồi `status` bên phải, `status` không bị cắt trước |
 | `Tooltip` | `content`, `side`; hiện ngay khi trỏ hoặc focus; Radix Tooltip |
 
 Khung bố cục (`src/shared/layout/`): `ModuleFrame`, `NotFoundPage`.

@@ -33,6 +33,12 @@ export interface FakeApi {
   loseResponse: boolean;
   /** Mã mục của mọi lần xin tạo, kể cả lần bị từ chối. */
   attempts: string[][];
+  /** Feedback đã lưu. */
+  feedback: { content: string; updatedAt: string | null };
+  /** Nội dung của mọi lần lưu feedback thành công. */
+  feedbackSaves: string[];
+  /** Lần lưu feedback chờ lời hứa này rồi mới trả lời. */
+  hold: Promise<void> | null;
 }
 
 export const FAKE_USER = { id: 'u1', username: 'thu-nghiem', role: 'superadmin' };
@@ -58,6 +64,9 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     logouts: 0,
     loseResponse: false,
     attempts: [],
+    feedback: { content: '', updatedAt: null },
+    feedbackSaves: [],
+    hold: null,
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (api.down) throw new TypeError('Failed to fetch');
@@ -75,6 +84,15 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       return new Response(null, { status: 204 });
     }
     if (url === '/api/health') return json({ ok: true, target: 'local' });
+    if (url === '/api/feedback' && init?.method === 'POST') {
+      await api.hold;
+      if (api.failWrites) return json({}, 500);
+      const { content } = JSON.parse(init.body as string) as { content: string };
+      api.feedbackSaves.push(content);
+      api.feedback = { content, updatedAt: new Date().toISOString() };
+      return json({ updatedAt: api.feedback.updatedAt });
+    }
+    if (url === '/api/feedback') return api.failReads ? json({}, 500) : json(api.feedback);
     if (url === '/api/items' && init?.method === 'POST') {
       const input = JSON.parse(init.body as string) as NewItem;
       api.attempts.push([input.id]);

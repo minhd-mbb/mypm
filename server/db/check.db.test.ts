@@ -12,7 +12,7 @@ const { db, sql } = connection;
 beforeAll(async () => {
   await runMigrations(db);
   await seedDatabase(db, createSeed(), { reset: true });
-  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts`;
+  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback`;
 });
 afterAll(() => connection.close());
 

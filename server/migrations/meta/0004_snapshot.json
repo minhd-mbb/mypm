@@ -1,9 +1,61 @@
 {
-  "id": "8fce823c-d647-4ca2-a98d-4ff700163928",
+  "id": "75ebc86e-f450-4525-84c1-741da3cdc509",
   "prevId": "a9bd04ed-3a05-48c9-93fd-ff513a924a6a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "auth_app.feedback": {
+      "name": "feedback",
+      "schema": "auth_app",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "feedback_user_id_users_id_fk": {
+          "name": "feedback_user_id_users_id_fk",
+          "tableFrom": "feedback",
+          "tableTo": "users",
+          "schemaTo": "auth_app",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "feedback_content_check": {
+          "name": "feedback_content_check",
+          "value": "char_length(\"auth_app\".\"feedback\".\"content\") <= 20000"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.items": {
       "name": "items",
       "schema": "",
@@ -86,13 +138,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "progress": {
-          "name": "progress",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         },
         "code": {
           "name": "code",
@@ -192,10 +237,6 @@
         "items_status_check": {
           "name": "items_status_check",
           "value": "\"items\".\"status\" in ('todo', 'in_progress', 'done', 'cancelled', 'pending')"
-        },
-        "items_progress_check": {
-          "name": "items_progress_check",
-          "value": "\"items\".\"progress\" between 0 and 100"
         },
         "items_dates_check": {
           "name": "items_dates_check",

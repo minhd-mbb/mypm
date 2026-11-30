@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { authRoutes, requireUser, type AuthDeps } from './auth/routes';
 import type { DbTarget } from './config';
+import { feedbackRoutes } from './feedback/routes';
 import { limitBody, sameOrigin, sameOriginJson } from './http';
 import { logError } from './log';
 import { readItemsJson } from './read/items';
@@ -34,6 +35,7 @@ export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
   app.use('*', sameOrigin(origin));
   app.use('*', requireUser({ withDb, clientIp }));
   app.route('/auth', authRoutes({ withDb, clientIp }));
+  app.route('/feedback', feedbackRoutes({ withDb }));
 
   app.get('/health', async (c) => {
     try {

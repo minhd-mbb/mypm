@@ -10,6 +10,14 @@ describe('VersionFooter', () => {
   });
 });
 
+describe('VersionFooter có thao tác', () => {
+  it('đứng ngay sau số build và không bị cắt', () => {
+    render(<VersionFooter status="Saved" action={<button type="button">Feedback</button>} />);
+    expect(screen.getByRole('contentinfo').textContent).toBe(`MyPM · Build ${version.build}FeedbackSaved`);
+    expect(screen.getByRole('button').parentElement?.className).toContain('shrink-0');
+  });
+});
+
 describe('VersionFooter trên màn hình hẹp', () => {
   it('trạng thái lưu giữ đủ chữ; thông báo và phiên bản co trước', () => {
     render(<VersionFooter status="Saved" notice="kết quả" />);
