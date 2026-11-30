@@ -88,9 +88,16 @@ describe('DetailPanel', () => {
     expect(screen.getByText(/1\/4 mục cuối nhánh đã xong/)).toBeInTheDocument();
   });
 
-  it.each([TASK, LEAF])('không còn gì để tính tiến độ thì nói rõ (%s)', (id) => {
+  it('mục cha không còn gì để tính tiến độ thì nói rõ', () => {
     useData.getState().setSubtreeStatus(TASK, 'cancelled');
-    show(id);
+    show(TASK);
     expect(screen.getByText(/Không có mục nào để tính tiến độ/)).toBeInTheDocument();
+  });
+
+  it('mục lá Cancelled vẫn hiện % nhưng không sửa được', () => {
+    useData.getState().setSubtreeStatus(TASK, 'cancelled');
+    show(LEAF);
+    expect(screen.getByLabelText('% hoàn thành')).toBeDisabled();
+    expect(screen.queryByText(/Không có mục nào để tính tiến độ/)).not.toBeInTheDocument();
   });
 });

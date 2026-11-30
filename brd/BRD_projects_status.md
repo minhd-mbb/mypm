@@ -54,8 +54,9 @@ Mã màu cụ thể (sáng và tối) ở `UI-DESIGN.md` mục 1.4; trạng thá
 | ST-12 | Mục Cancelled không tính vào ngày và tiến độ của cha. Nếu mọi con đều Cancelled thì ngày của cha tính từ tất cả con như BR-01 (Q9) |
 | ST-13 | Mục cha bị chuyển hết con đi trở thành mục cuối nhánh và giữ trạng thái đã tính gần nhất (Q10) |
 | ST-14 | Mục Done hoặc Cancelled đang có cờ Urgent: giữ cờ nhưng không hiện, không đếm, không bật tắt được; mở lại thì hiện lại |
-| ST-15 | Không còn mục cuối nhánh nào để tính (đều Cancelled) thì tiến độ hiện `—` |
+| ST-15 | Mục cha không còn mục cuối nhánh nào để tính (đều Cancelled) thì % và tiến độ hiện `—`. Mục cuối nhánh Cancelled vẫn hiện % đã lưu. Mục cha kiểu này mất con cuối cùng thì % là 0 |
 | ST-16 | Hoàn tác của ST-09 giữ 10 giây, dừng đếm khi trỏ hoặc focus vào; mất khi có thay đổi dữ liệu khác, tải lại trang hoặc rời module. Chỉ thao tác gần nhất |
+| ST-17 | Đổi trạng thái mục cuối nhánh làm % đổi theo và ngược lại (BR-11). Đặt To Do cho cả nhánh đưa % về 0; Cancelled giữ %; Hoàn tác trả cả trạng thái và % |
 
 ### Thứ tự tính
 

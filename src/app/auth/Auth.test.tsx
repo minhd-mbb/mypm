@@ -119,7 +119,7 @@ describe('cổng đăng nhập', () => {
     expect(screen.getByText('1 thay đổi chờ đăng nhập')).toBeInTheDocument();
     await signIn();
     expect(await screen.findByRole('textbox', { name: 'Tên' })).toHaveValue(`${api.items[LEAF].name} đang gõ`);
-    await waitFor(() => expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { status: 'pending' } }]]));
+    await waitFor(() => expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { status: 'pending', progress: 99 } }]]));
   });
 });
 

@@ -9,6 +9,7 @@ function changedFields(before: Item, after: Item): PatchFields {
     if (before[key] !== after[key]) fields[key] = after[key];
   }
   if (!!before.urgent !== !!after.urgent) fields.urgent = !!after.urgent;
+  if ((before.progress ?? 0) !== (after.progress ?? 0)) fields.progress = after.progress ?? 0;
   return fields as PatchFields;
 }
 

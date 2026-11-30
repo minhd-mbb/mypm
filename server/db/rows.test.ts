@@ -20,6 +20,7 @@ describe('itemToRow', () => {
       endDate: item.end,
       status: 'todo',
       urgent: true,
+      progress: 0,
       code: null,
       no: item.no,
       lastChildNo: null,
@@ -28,6 +29,10 @@ describe('itemToRow', () => {
 
   it('trường tùy chọn không có thì thành null, urgent thành false', () => {
     expect(itemToRow(items.s1, 0)).toMatchObject({ parentId: null, urgent: false, code: 'CONGVIEC', no: null });
+  });
+
+  it('giữ % đã làm', () => {
+    expect(itemToRow({ ...items.s1, progress: 40 }, 0)).toMatchObject({ progress: 40 });
   });
 
   it('mục chưa được cấp ID thì lỗi', () => {

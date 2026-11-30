@@ -30,6 +30,7 @@ export async function writePatches(tx: Transaction, patches: Patch[]): Promise<v
       description = case when c.fields ? 'description' then c.fields ->> 'description' else items.description end,
       status = case when c.fields ? 'status' then c.fields ->> 'status' else items.status end,
       urgent = case when c.fields ? 'urgent' then (c.fields ->> 'urgent')::boolean else items.urgent end,
+      progress = case when c.fields ? 'progress' then (c.fields ->> 'progress')::int else items.progress end,
       start_date = case when c.fields ? 'start' then (c.fields ->> 'start')::date else items.start_date end,
       end_date = case when c.fields ? 'end' then (c.fields ->> 'end')::date else items.end_date end,
       updated_at = now()

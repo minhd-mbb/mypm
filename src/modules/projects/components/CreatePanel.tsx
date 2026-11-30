@@ -11,7 +11,7 @@ import { canBulk, parseBulk } from '../domain/bulk';
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
 import { CODE_PATTERN } from '../domain/identity';
 import { childTypeOf } from '../domain/remove';
-import type { Tree } from '../domain/tree';
+import { MAX_DURATION, type Tree } from '../domain/tree';
 import { isClosed, STATUS_LABEL, STATUSES, TYPE_LABEL, type Computed, type Status } from '../domain/types';
 import { useProjectRoute } from '../routing';
 import { useData } from '../store/data';
@@ -19,7 +19,7 @@ import { useCreateDrafts, type CreateDraft } from '../store/drafts';
 import { useProjectsUi } from '../store/ui';
 import { ROOT_PARENT } from '../url';
 import { BulkReview } from './BulkReview';
-import { DurationInput } from './DurationInput';
+import { NumberInput } from './NumberInput';
 
 /** Mã chuỗi ngẫu nhiên cho URL; API kiểm tra trùng. */
 const newId = () =>
@@ -306,8 +306,10 @@ function Form({ parent }: { parent: Computed | null }) {
                 </label>
                 <label className="block">
                   <span className={LABEL}>Số ngày</span>
-                  <DurationInput
+                  <NumberInput
                     className="field w-full"
+                    min={1}
+                    max={MAX_DURATION}
                     value={duration(values.start, values.end)}
                     onCommit={(days) => change({ end: addDays(values.start, days - 1) })}
                   />

@@ -69,7 +69,7 @@ describe('ngày và tiến độ', () => {
   it('không còn gì để tính thì tiến độ null', () => {
     const { byId } = buildTree(make([{ status: 'cancelled' }]));
     expect(progressPercent(byId.p)).toBeNull();
-    expect(progressPercent(byId.c1)).toBeNull();
+    expect(progressPercent(byId.c1)).toBe(0);
   });
 
   it('timeSpan gồm cả mục Cancelled nằm ngoài ngày của cha', () => {

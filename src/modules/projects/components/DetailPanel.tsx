@@ -9,13 +9,13 @@ import { Drawer } from '../../../shared/ui/Drawer';
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
 import { fullKey } from '../domain/identity';
 import { isLastSpace } from '../domain/remove';
-import { pathTo, progressPercent, subtreeIds, type Tree } from '../domain/tree';
+import { MAX_DURATION, pathTo, progressPercent, subtreeIds, type Tree } from '../domain/tree';
 import { isClosed, TYPE_LABEL } from '../domain/types';
 import { useData } from '../store/data';
 import { changedText, useDrafts } from '../store/drafts';
 import { useProjectRoute } from '../routing';
 import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
-import { DurationInput } from './DurationInput';
+import { NumberInput } from './NumberInput';
 import { StatusField } from './StatusField';
 import { UndoBar } from './UndoBar';
 
@@ -24,7 +24,7 @@ const BAR_BUTTON = 'w-24';
 
 export function DetailPanel({ tree }: { tree: Tree }) {
   const { itemId, openDetail } = useProjectRoute();
-  const { setDates, setStart, setDuration, setUrgent, remove, removeLater, items, undo } = useData();
+  const { setDates, setStart, setDuration, setProgress, setUrgent, remove, removeLater, items, undo } = useData();
   const node = itemId ? tree.byId[itemId] : undefined;
   const { drafts, edit, discard, save } = useDrafts();
   /** Việc đang chờ người dùng quyết định về chữ chưa lưu. */
@@ -45,7 +45,8 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   if (!node) return null;
   const isParent = node.childIds.length > 0;
   const closed = isClosed(node.status);
-  const noProgress = progressPercent(node) === null;
+  const percent = progressPercent(node);
+  const noProgress = percent === null;
   const draft = drafts[node.id];
   const dirty = Object.keys(changedText(draft, node)).length > 0;
 
@@ -168,12 +169,30 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           </label>
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-slate-500">Số ngày</span>
-            <DurationInput
+            <NumberInput
               key={node.id}
               className="field w-full"
+              min={1}
+              max={MAX_DURATION}
               value={duration(node.start, node.end)}
               onCommit={(days) => setDuration(node.id, days)}
             />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-500">% hoàn thành</span>
+            {!isParent && node.status !== 'cancelled' && percent !== null ? (
+              <NumberInput
+                key={node.id}
+                className="field w-full"
+                min={0}
+                max={100}
+                value={percent}
+                onCommit={(value) => setProgress(node.id, value)}
+              />
+            ) : (
+              // Mục cha tính từ cấp con; mục Cancelled không sửa được.
+              <input key={`${node.id}-khoa`} className="field w-full" value={percent ?? '—'} readOnly disabled />
+            )}
           </label>
         </div>
         {(isParent || noProgress) && (

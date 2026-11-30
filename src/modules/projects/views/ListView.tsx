@@ -3,6 +3,7 @@ import { Toggle } from '../../../shared/ui/Toggle';
 import { AddButton } from '../components/AddButton';
 import { rowTone, StatusIcon, StatusLegend, TypeBadge, UrgentFlag } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
+import { NumberInput } from '../components/NumberInput';
 import { StatusLetters } from '../components/StatusLetters';
 import { duration, formatDate } from '../../../shared/lib/dates';
 import { branchRange, rowNumbers } from '../domain/outline';
@@ -19,6 +20,7 @@ export function ListView({ tree }: { tree: Tree }) {
   const { openDetail, scopeId } = useProjectRoute();
   const setDates = useData((s) => s.setDates);
   const setStart = useData((s) => s.setStart);
+  const setProgress = useData((s) => s.setProgress);
   const numbers = rowNumbers(rows.map((r) => r.node));
   // Nhánh đang chọn: nhánh mở bằng nút mũi tên sau cùng, nhớ theo phạm vi.
   const focusKey = scopeId ?? '';
@@ -54,123 +56,156 @@ export function ListView({ tree }: { tree: Tree }) {
         empty={empty}
         className="overflow-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
       >
-        <table className="w-full table-fixed border-collapse text-sm md:min-w-[1040px]">
-          <thead className="sticky top-0 z-10 bg-slate-100 text-left text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-            <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
-              <th className="w-14 px-1.5! md:w-16 md:px-3!">TT</th>
-              <th>Công việc</th>
-              <th className="hidden w-44 md:table-cell pointer-coarse:w-64">Trạng thái</th>
-              <th className="w-19 px-1.5! md:w-36 md:px-3!">Bắt đầu</th>
-              <th className="w-19 px-1.5! md:w-36 md:px-3!">Kết thúc</th>
-              <th className="hidden w-20 text-right md:table-cell">Số ngày</th>
-              <th className="hidden w-36 md:table-cell">Tiến độ</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ node, depth, open, expandable, context }, index) => {
-              // Đang chọn nhánh thì chỉ nhóm của nó hiện thông tin từ cột Trạng thái, có khung bao.
-              const inGroup = !!range && index >= range.from && index <= range.to;
-              const detailed = !range || inGroup;
-              const frame = (side = '') =>
-                inGroup
-                  ? [
-                      index === range.from && 'border-t border-t-primary',
-                      index === range.to && 'border-b border-b-primary',
-                      side,
-                    ]
-                      .filter(Boolean)
-                      .join(' ')
-                  : '';
-              const isParent = node.childIds.length > 0;
-              const percent = progressPercent(node);
-              const tone = rowTone(node, filtering);
-              // Điện thoại chỉ hiển thị ngày; màn hình lớn sửa được, mục cha thì co giãn cấp dưới.
-              const dateCell = (field: 'start' | 'end') => (
-                <td
-                  className={`px-1.5 py-1 md:px-3 ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary' : '')}`}
-                >
-                  {detailed && (
-                  <span className="text-xs tabular-nums md:hidden">{formatDate(node[field])}</span>
-                  )}
-                  {detailed && (
-                    <DateInput
-                      className="field hidden w-full md:block"
-                      aria-label={`${field === 'start' ? 'Bắt đầu' : 'Kết thúc'} của ${node.name}`}
-                      value={node[field]}
-                      min={field === 'end' ? node.start : undefined}
-                      onCommit={(value) => {
-                        if (field === 'start') setStart(node.id, value);
-                        else setDates(node.id, node.start, value);
-                      }}
-                    />
-                  )}
-                </td>
-              );
-              return (
-                <tr
-                  key={node.id}
-                  className={`group border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''}`}
-                >
-                  <td className={`px-1.5 py-1 text-xs text-muted tabular-nums md:px-3 ${tone.row} ${frame('border-l border-l-primary')}`}>{numbers[node.id]}</td>
-                  {/* Bấm chỗ trống để mở, đóng nhánh; bàn phím dùng nút mũi tên. */}
+        {/* Chiều cao dòng cố định để đường kẻ ở phần trống khớp với dòng dữ liệu. */}
+        <div className="flex min-h-full flex-col [--row-h:40px] md:min-w-[1112px] pointer-coarse:[--row-h:56px]">
+          <table className="w-full table-fixed border-collapse text-sm">
+            <thead className="sticky top-0 z-10 bg-slate-100 text-left text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
+                <th className="w-14 px-1.5! md:w-16 md:px-3!">TT</th>
+                <th>Công việc</th>
+                <th className="hidden w-44 md:table-cell pointer-coarse:w-64">Trạng thái</th>
+                <th className="w-19 px-1.5! md:w-36 md:px-3!">Bắt đầu</th>
+                <th className="w-19 px-1.5! md:w-36 md:px-3!">Kết thúc</th>
+                <th className="hidden w-20 text-right md:table-cell">Số ngày</th>
+                <th className="hidden w-22 pr-5! text-right md:table-cell">%</th>
+                <th className="hidden w-36 md:table-cell">Tiến độ</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ node, depth, open, expandable, context }, index) => {
+                // Đang chọn nhánh thì chỉ nhóm của nó hiện thông tin từ cột Trạng thái, có khung bao.
+                const inGroup = !!range && index >= range.from && index <= range.to;
+                const detailed = !range || inGroup;
+                const frame = (side = '') =>
+                  inGroup
+                    ? [
+                        index === range.from && 'border-t border-t-primary',
+                        index === range.to && 'border-b border-b-primary',
+                        side,
+                      ]
+                        .filter(Boolean)
+                        .join(' ')
+                    : '';
+                const isParent = node.childIds.length > 0;
+                const percent = progressPercent(node);
+                const tone = rowTone(node, filtering);
+                // Điện thoại chỉ hiển thị ngày; màn hình lớn sửa được, mục cha thì co giãn cấp dưới.
+                const dateCell = (field: 'start' | 'end') => (
                   <td
-                    className={`py-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame()}`}
-                    onClick={(e) => {
-                      if (expandable && !(e.target as HTMLElement).closest('button')) flip(node, open, false);
-                    }}
+                    className={`px-1.5 py-1 md:px-3 ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary' : '')}`}
                   >
-                    <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 14 + 4 }}>
-                      <Toggle open={open} hidden={!expandable} onClick={() => flip(node, open, true)} />
-                      <span className="hidden sm:inline-flex">
-                        <TypeBadge type={node.type} />
-                      </span>
-                      <span className="inline-flex md:hidden">
-                        <StatusIcon status={node.status} />
-                      </span>
-                      <button
-                        type="button"
-                        className={`min-w-0 cursor-pointer truncate py-1 text-left hover:text-indigo-600 hover:underline ${isParent ? 'font-medium' : ''} ${tone.name}`}
-                        title={node.name}
-                        onClick={() => openDetail(node.id)}
-                      >
-                        {node.name}
-                      </button>
-                      <span className="inline-flex md:hidden">
-                        <UrgentFlag node={node} compact />
-                      </span>
-                      <span className="ml-auto hidden pl-1 md:inline-flex">
-                        <UrgentFlag node={node} />
-                      </span>
-                      <AddButton node={node} className="max-md:ml-auto" />
-                    </div>
-                  </td>
-                  <td className={`hidden px-3 py-1 md:table-cell ${frame()}`}>
-                    {detailed && <StatusLetters node={node} />}
-                  </td>
-                  {dateCell('start')}
-                  {dateCell('end')}
-                  <td className={`hidden px-3 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
-                    {detailed && duration(node.start, node.end)}
-                  </td>
-                  <td className={`hidden px-3 py-1 md:table-cell ${frame('md:border-r md:border-r-primary')}`}>
-                    {!detailed ? null : percent === null ? (
-                      <span role="img" aria-label="Không có mục nào để tính tiến độ" className="text-xs text-muted">
-                        —
-                      </span>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                          <div className="h-full rounded-full bg-green-600" style={{ width: `${percent}%` }} />
-                        </div>
-                        <span className="w-9 text-right text-xs text-slate-500 tabular-nums">{percent}%</span>
-                      </div>
+                    {detailed && (
+                    <span className="text-xs tabular-nums md:hidden">{formatDate(node[field])}</span>
+                    )}
+                    {detailed && (
+                      <DateInput
+                        className="field field-quiet hidden w-full md:block"
+                        aria-label={`${field === 'start' ? 'Bắt đầu' : 'Kết thúc'} của ${node.name}`}
+                        value={node[field]}
+                        min={field === 'end' ? node.start : undefined}
+                        onCommit={(value) => {
+                          if (field === 'start') setStart(node.id, value);
+                          else setDates(node.id, node.start, value);
+                        }}
+                      />
                     )}
                   </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                );
+                return (
+                  <tr
+                    key={node.id}
+                    className={`group h-(--row-h) border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''}`}
+                  >
+                    <td className={`px-1.5 py-1 text-xs text-muted tabular-nums md:px-3 ${tone.row} ${frame('border-l border-l-primary')}`}>{numbers[node.id]}</td>
+                    {/* Bấm chỗ trống để mở, đóng nhánh; bàn phím dùng nút mũi tên. */}
+                    <td
+                      className={`py-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame()}`}
+                      onClick={(e) => {
+                        if (expandable && !(e.target as HTMLElement).closest('button')) flip(node, open, false);
+                      }}
+                    >
+                      <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 14 + 4 }}>
+                        <Toggle open={open} hidden={!expandable} onClick={() => flip(node, open, true)} />
+                        <span className="hidden sm:inline-flex">
+                          <TypeBadge type={node.type} />
+                        </span>
+                        <span className="inline-flex md:hidden">
+                          <StatusIcon status={node.status} />
+                        </span>
+                        <button
+                          type="button"
+                          className={`min-w-0 cursor-pointer truncate py-1 text-left hover:text-indigo-600 hover:underline ${isParent ? 'font-medium' : ''} ${tone.name}`}
+                          title={node.name}
+                          onClick={() => openDetail(node.id)}
+                        >
+                          {node.name}
+                        </button>
+                        <span className="inline-flex md:hidden">
+                          <UrgentFlag node={node} compact />
+                        </span>
+                        <span className="ml-auto hidden pl-1 md:inline-flex">
+                          <UrgentFlag node={node} />
+                        </span>
+                        <AddButton node={node} className="max-md:ml-auto" />
+                      </div>
+                    </td>
+                    <td className={`hidden px-3 py-1 md:table-cell ${frame()}`}>
+                      {detailed && <StatusLetters node={node} />}
+                    </td>
+                    {dateCell('start')}
+                    {dateCell('end')}
+                    <td className={`hidden px-3 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
+                      {detailed && duration(node.start, node.end)}
+                    </td>
+                    <td className={`hidden px-3 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
+                      {!detailed ? null : percent === null ? (
+                        <span aria-hidden className="pr-2 text-xs text-muted">
+                          —
+                        </span>
+                      ) : isParent || node.status === 'cancelled' ? (
+                        // Chỉ mục cuối nhánh chưa Cancelled mới nhập được.
+                        <span className="pr-2">{`${percent}%`}</span>
+                      ) : (
+                        <span className="relative inline-block w-16">
+                          <NumberInput
+                            className="field field-quiet w-full pr-5! text-right"
+                            aria-label={`% hoàn thành của ${node.name}`}
+                            min={0}
+                            max={100}
+                            value={percent}
+                            onCommit={(value) => setProgress(node.id, value)}
+                          />
+                          <span aria-hidden className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+                            %
+                          </span>
+                        </span>
+                      )}
+                    </td>
+                    <td className={`hidden px-3 py-1 md:table-cell ${frame('md:border-r md:border-r-primary')}`}>
+                      {!detailed ? null : percent === null ? (
+                        <span role="img" aria-label="Không có mục nào để tính tiến độ" className="text-xs text-muted">
+                          —
+                        </span>
+                      ) : (
+                        <div
+                          role="progressbar"
+                          aria-label={`Tiến độ của ${node.name}`}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          aria-valuenow={percent}
+                          className="h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"
+                        >
+                          <div className="h-full rounded-full bg-green-600" style={{ width: `${percent}%` }} />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div aria-hidden="true" data-list-filler className="list-filler flex-1" />
+        </div>
       </FilterArea>
     </div>
   );

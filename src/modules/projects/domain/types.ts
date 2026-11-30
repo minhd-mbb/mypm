@@ -14,6 +14,8 @@ export interface Item {
   start: string; // YYYY-MM-DD
   end: string; // YYYY-MM-DD, tính cả ngày cuối
   status: Status;
+  /** % hoàn thành 0–100 của mục không có con; vắng là 0. Đọc qua `progressPercent`. */
+  progress?: number;
   /** Cờ ưu tiên; không có nghĩa là tắt. */
   urgent?: boolean;
   /** ID số: duy nhất toàn ứng dụng, không cấp lại, không hiển thị. Thiếu thì cấp khi nạp dữ liệu. */
@@ -33,6 +35,9 @@ export interface Computed extends Item {
   /** Số mục cuối nhánh (thường là subtask) đã xong / tổng số, không tính mục Cancelled. */
   doneLeaves: number;
   totalLeaves: number;
+  /** Tổng (% × số ngày) và tổng số ngày của các mục cuối nhánh được tính, dùng cho % của mục cha. */
+  doneWork: number;
+  totalWork: number;
   /** Cờ Urgent đang bật và mục chưa Done, chưa Cancelled. */
   urgentShown: boolean;
   /** Số mục ở mọi cấp bên dưới đang hiện Urgent. */

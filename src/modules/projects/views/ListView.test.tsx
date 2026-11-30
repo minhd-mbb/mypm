@@ -61,6 +61,17 @@ describe('ListView', () => {
   });
 });
 
+describe('ListView: đường kẻ phần trống', () => {
+  it('có phần lấp dưới bảng, trình đọc màn hình không thấy, không thêm dòng', () => {
+    const { container } = show();
+    const filler = container.querySelector('[data-list-filler]');
+    expect(filler).toHaveAttribute('aria-hidden', 'true');
+    expect(filler?.previousElementSibling?.tagName).toBe('TABLE');
+    // Một dòng tiêu đề, Task và bốn Subtask.
+    expect(screen.getAllByRole('row')).toHaveLength(6);
+  });
+});
+
 describe('ListView: nút chữ trạng thái', () => {
   it('bấm chữ đổi trạng thái, không mở nhánh hay mở chi tiết', async () => {
     show();

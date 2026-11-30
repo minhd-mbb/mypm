@@ -108,13 +108,13 @@ Space key, Project key của mục đã xóa được nhớ và không cấp l�
 
 ### 3.2. Quy tắc nghiệp vụ
 
-Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_projects_status.md](BRD_projects_status.md).
+Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-17) nằm ở [BRD_projects_status.md](BRD_projects_status.md).
 
 | Mã | Quy tắc |
 |---|---|
 | BR-01 | Mục có con: bắt đầu = ngày bắt đầu nhỏ nhất, kết thúc = ngày kết thúc lớn nhất của các con trực tiếp không bị Cancelled; mọi con Cancelled thì tính từ tất cả con |
 | BR-02 | Mục có con: trạng thái tính từ các con, xem ST-05 đến ST-07 |
-| BR-03 | Tiến độ = số mục cuối nhánh Done / số mục cuối nhánh không bị Cancelled |
+| BR-03 | Tiến độ là **% hoàn thành** (số nguyên 0–100). Mục cuối nhánh: nhập trực tiếp (BR-11). Mục cha: trung bình % của các mục cuối nhánh bên dưới, tính theo số ngày, bỏ mục và nhánh Cancelled; còn mục chưa đạt 100 thì tối đa 99, có mục lớn hơn 0 thì tối thiểu 1 |
 | BR-04 | Mọi mục đổi được ngày bắt đầu, ngày kết thúc và số ngày; mục cha đổi thì cấp dưới co giãn (BR-09). Trạng thái mục cha chỉ đặt được To Do, Cancelled cho cả nhánh (ST-03, ST-04) |
 | BR-05 | Dời mục cha thì toàn bộ con cháu dời cùng số ngày |
 | BR-06 | Ngày kết thúc không được trước ngày bắt đầu |
@@ -122,6 +122,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_proj
 | BR-08 | Mục cha mất con cuối cùng thì giữ lại ngày và trạng thái đã tính (ST-13) |
 | BR-09 | Đổi số ngày của mục cha: hai mốc đầu, cuối của mỗi mục cuối nhánh đang tham gia tính ngày co giãn theo cùng tỷ lệ, làm tròn tới ngày, mỗi mục còn ít nhất 1 ngày và nằm trong khoảng của cha. Mục Cancelled giữ nguyên, trừ khi mọi con đều Cancelled. Có Hoàn tác 10 giây |
 | BR-10 | Đổi **Số ngày** giữ ngày bắt đầu, nhận 1–3650. Ngày bắt đầu mới muộn hơn ngày kết thúc: mục cha dời cả nhánh, mục cuối nhánh còn 1 ngày |
+| BR-11 | Mục cuối nhánh: % và trạng thái liên kết hai chiều. Done là 100, To Do là 0; từ Done sang In Progress, Hold còn 99. Nhập 100 thành Done; nhập 1–99 khi To Do, Done thành In Progress; nhập 0 khi Done thành To Do; còn lại giữ trạng thái. Cancelled giữ % và không sửa được |
 
 ### 3.3. Chọn phạm vi và chi tiết — Đã làm
 
@@ -130,7 +131,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_proj
   hiển thị phạm vi đó.
 - Trình duyệt nhớ view và phạm vi cuối cùng, đóng mở ở Danh sách, Gantt, Mindmap và thanh bên, nhóm đang làm
   nổi. Không nhớ bộ lọc.
-- Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày, số ngày và trạng thái theo BR-04, BR-10;
+- Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày, số ngày, % và trạng thái theo BR-04, BR-10, BR-11;
   bật tắt Urgent.
 - Đáy bảng chi tiết: **Save**, **Reset** (bỏ chữ tên, mô tả chưa lưu) bên trái; **Xóa** bên phải.
 
@@ -138,7 +139,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-16) nằm ở [BRD_proj
 
 | View | Yêu cầu |
 |---|---|
-| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc; đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04); sửa ngày của mọi mục trên màn hình rộng (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại; cột TT, số ngày và tiến độ. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
+| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc; đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04); sửa ngày của mọi mục trên màn hình rộng (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại; cột TT, số ngày, **%** (nhập ở mục cuối nhánh trên màn hình rộng, BR-03, BR-11) và thanh tiến độ theo %; ô ngày và ô % trông như chữ, trỏ hoặc focus mới hiện viền và icon lịch; phần trống dưới bảng có đường kẻ ngang như các dòng. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
 | Lịch tháng | Chọn cấp hiển thị (mặc định Task); kéo để dời; kéo mép để đổi độ dài (mục cha co giãn cấp dưới) |
 | Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy |
 | Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp |

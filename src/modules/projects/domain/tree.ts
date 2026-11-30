@@ -1,5 +1,6 @@
 import { addDays, diffDays, duration } from '../../../shared/lib/dates';
 import { nextChildNo } from './identity';
+import { leafProgress, storeProgress } from './progress';
 import { isClosed, parentTypeOf, type Computed, type Item, type Items, type Status } from './types';
 
 export type Tree = {
@@ -11,7 +12,16 @@ export type Tree = {
 export function buildTree(items: Items): Tree {
   const byId: Record<string, Computed> = {};
   for (const item of Object.values(items)) {
-    byId[item.id] = { ...item, childIds: [], doneLeaves: 0, totalLeaves: 0, urgentShown: false, urgentCount: 0 };
+    byId[item.id] = {
+      ...item,
+      childIds: [],
+      doneLeaves: 0,
+      totalLeaves: 0,
+      doneWork: 0,
+      totalWork: 0,
+      urgentShown: false,
+      urgentCount: 0,
+    };
   }
   const rootIds: string[] = [];
   for (const node of Object.values(byId)) {
@@ -24,6 +34,8 @@ export function buildTree(items: Items): Tree {
     if (node.childIds.length === 0) {
       node.totalLeaves = node.status === 'cancelled' ? 0 : 1;
       node.doneLeaves = node.status === 'done' ? 1 : 0;
+      node.totalWork = node.status === 'cancelled' ? 0 : duration(node.start, node.end);
+      node.doneWork = leafProgress(node) * node.totalWork;
     } else {
       node.childIds.forEach(visit);
       const children = node.childIds.map((c) => byId[c]);
@@ -36,6 +48,9 @@ export function buildTree(items: Items): Tree {
       node.status = rollupStatus(active.map((c) => c.status));
       node.doneLeaves = children.reduce((sum, c) => sum + c.doneLeaves, 0);
       node.totalLeaves = children.reduce((sum, c) => sum + c.totalLeaves, 0);
+      // Nhánh Cancelled không tính.
+      node.doneWork = active.reduce((sum, c) => sum + c.doneWork, 0);
+      node.totalWork = active.reduce((sum, c) => sum + c.totalWork, 0);
       node.urgentCount = children.reduce((sum, c) => sum + c.urgentCount + (c.urgentShown ? 1 : 0), 0);
     }
     node.urgentShown = node.urgent === true && !isClosed(node.status);
@@ -50,9 +65,25 @@ function rollupStatus(active: Status[]): Status {
   return active.every((s) => s === active[0]) ? active[0] : 'in_progress';
 }
 
-/** Phần trăm hoàn thành; null khi không còn mục nào để tính. */
+/**
+ * Phần trăm hoàn thành. Mục cha: trung bình theo số ngày, còn việc thì tối đa 99, đã làm thì tối thiểu 1;
+ * null khi không còn mục nào để tính.
+ */
 export function progressPercent(node: Computed): number | null {
-  return node.totalLeaves === 0 ? null : Math.round((node.doneLeaves / node.totalLeaves) * 100);
+  if (node.childIds.length === 0) return leafProgress(node);
+  if (node.totalWork === 0) return null;
+  if (node.doneWork === 0) return 0;
+  if (node.doneWork === node.totalWork * 100) return 100;
+  return Math.min(Math.max(Math.round(node.doneWork / node.totalWork), 1), 99);
+}
+
+/** Ghi giá trị đã cộng dồn vào mục sắp không còn con, để nó giữ nguyên số đó. */
+export function keepRollup(item: Item, computed: Computed): Item {
+  const { start, end, status } = computed;
+  const same = start === item.start && end === item.end && status === item.status;
+  const kept = same ? item : { ...item, start, end, status };
+  // Không còn gì để tính thì về 0, không để lộ số cũ đang lưu.
+  return storeProgress(kept, progressPercent(computed) ?? 0);
 }
 
 /** Ngày sớm nhất và muộn nhất của mọi mục trong các nhánh, gồm cả mục Cancelled. */
@@ -180,8 +211,12 @@ export function moveItem(items: Items, id: string, newParentId: string): Items {
   const next = { ...items };
   const oldParentId = items[id].parentId!;
   // Cha cũ nếu mất con cuối cùng thì vẫn giữ ngày và trạng thái đã cộng dồn.
-  const { start, end, status } = buildTree(items).byId[oldParentId];
-  next[oldParentId] = { ...next[oldParentId], start, end, status };
+  const before = buildTree(items).byId[oldParentId];
+  // Còn con khác thì % tính từ con, không cần ghi.
+  next[oldParentId] =
+    before.childIds.length === 1
+      ? keepRollup(next[oldParentId], before)
+      : { ...next[oldParentId], start: before.start, end: before.end, status: before.status };
   // Xóa rồi thêm lại để mục nằm cuối danh sách con của cha mới.
   delete next[id];
   next[id] = { ...items[id], parentId: newParentId };

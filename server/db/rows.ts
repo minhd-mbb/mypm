@@ -16,6 +16,7 @@ export function itemToRow(item: Item, sortOrder: number): ItemRow {
     endDate: item.end,
     status: item.status,
     urgent: item.urgent ?? false,
+    progress: item.progress ?? 0,
     code: item.code ?? null,
     no: item.no ?? null,
     lastChildNo: item.lastChildNo ?? null,

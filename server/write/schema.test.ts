@@ -14,6 +14,8 @@ describe('parseChangeSet', () => {
     const changes = [
       patch({ name: '', description: 'x'.repeat(10000), status: 'pending', urgent: false }),
       patch({ start: '2026-09-01', end: '2026-09-02' }),
+      patch({ progress: 0 }),
+      patch({ progress: 100 }),
       { op: 'move', id: 's1-p1-e1', parentId: 's1-p2' },
     ];
     expect(parseChangeSet({ changes })).toEqual(changes);
@@ -34,6 +36,10 @@ describe('parseChangeSet', () => {
     ['patch không có trường nào', one(patch({}))],
     ['trạng thái lạ', one(patch({ status: 'xong' }))],
     ['urgent không phải boolean', one(patch({ urgent: 'true' }))],
+    ['progress âm', one(patch({ progress: -1 }))],
+    ['progress quá 100', one(patch({ progress: 101 }))],
+    ['progress lẻ', one(patch({ progress: 1.5 }))],
+    ['progress dạng chữ', one(patch({ progress: '1' }))],
     ['ngày không tồn tại', one(patch({ start: '2026-02-30' }))],
     ['ngày sai dạng', one(patch({ end: '2026-9-1' }))],
     ['tên quá 200 ký tự', one(patch({ name: 'a'.repeat(201) }))],

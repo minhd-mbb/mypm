@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { setLeafProgress } from '../domain/progress';
 import { createSeed } from '../domain/seed';
 import { restoreStatuses, setSubtreeStatus, setUrgent } from '../domain/status';
 import { moveItem, setLeafDates, shiftSubtree } from '../domain/tree';
@@ -20,6 +21,17 @@ describe('diffItems', () => {
     expect(diffItems(seed, edit({ name: 'Mới', status: 'pending' }))).toEqual([
       { op: 'patch', id: LEAF, fields: { name: 'Mới', status: 'pending' } },
     ]);
+  });
+
+  it('đổi % gửi kèm trạng thái, về 0 vẫn gửi', () => {
+    const todo = edit({ status: 'todo', progress: undefined });
+    const half = setLeafProgress(todo, LEAF, 40);
+    expect(diffItems(todo, half)).toEqual([{ op: 'patch', id: LEAF, fields: { status: 'in_progress', progress: 40 } }]);
+    expect(diffItems(half, setLeafProgress(half, LEAF, 0))).toEqual([{ op: 'patch', id: LEAF, fields: { progress: 0 } }]);
+  });
+
+  it('vắng progress và 0 là như nhau', () => {
+    expect(diffItems(edit({ progress: undefined }), edit({ progress: 0 }))).toEqual([]);
   });
 
   it('bật và tắt Urgent', () => {
@@ -71,6 +83,12 @@ describe('applyToItems', () => {
   it('áp gói lên dữ liệu cho đúng kết quả', () => {
     const after = moveItem(setUrgent(edit({ name: 'Mới' }), LEAF, true), TASK, 's1-p1-e2');
     expect(applyToItems(seed, diffItems(seed, after))).toEqual(after);
+  });
+
+  it('progress 0 thì mục không còn trường đó', () => {
+    const items = edit({ status: 'in_progress', progress: 40 });
+    const next = applyToItems(items, [{ op: 'patch', id: LEAF, fields: { progress: 0 } }]);
+    expect('progress' in next[LEAF]).toBe(false);
   });
 
   it('bỏ qua mục không còn', () => {

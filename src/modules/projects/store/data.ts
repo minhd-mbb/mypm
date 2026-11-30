@@ -3,8 +3,9 @@ import { registerLogoutGuard } from '../../../shared/auth/logout';
 import { Unauthorized, useSession } from '../../../shared/auth/session';
 import { duration } from '../../../shared/lib/dates';
 import type { Change, NewBatch, NewItem, SaveResult } from '../domain/changes';
+import { setLeafProgress, storeProgress, withStatus } from '../domain/progress';
 import { addItem, isLastSpace, removeSubtree } from '../domain/remove';
-import { restoreStatuses, setSubtreeStatus, setUrgent } from '../domain/status';
+import { restoreStatuses, setSubtreeStatus, setUrgent, type StatusSnapshot } from '../domain/status';
 import {
   buildTree,
   changeDuration,
@@ -14,7 +15,7 @@ import {
   setRange,
   shiftSubtree,
 } from '../domain/tree';
-import type { Item, Items, ParentStatus, Status } from '../domain/types';
+import type { Item, Items, ParentStatus } from '../domain/types';
 import { createItem, createItems, fetchItems, Rejected, sendChanges } from '../sync/api';
 import { applyToItems } from '../sync/apply';
 import { diffItems } from '../sync/diff';
@@ -27,7 +28,7 @@ export interface StatusUndo {
   id: number;
   status: ParentStatus;
   changed: number;
-  previous: Record<string, Status>;
+  previous: StatusSnapshot;
 }
 
 /** Lần co giãn ngày cấp dưới gần nhất còn hoàn tác được. */
@@ -74,6 +75,8 @@ interface DataState {
   update: (id: string, patch: Partial<Pick<Item, 'name' | 'description' | 'status'>>) => void;
   /** Lưu tên, mô tả ngay. Kết quả `true` khi database đã nhận. */
   updateText: (id: string, patch: TextPatch) => Promise<boolean>;
+  /** Đặt % hoàn thành của mục không có con; trạng thái đổi theo. */
+  setProgress: (id: string, progress: number) => void;
   /** Đặt khoảng ngày; mục cha thì co giãn cấp dưới. */
   setDates: (id: string, start: string, end: string) => void;
   /** Đổi ngày bắt đầu, giữ ngày kết thúc. */
@@ -217,10 +220,16 @@ export const useData = create<DataState>()((set, get) => {
         const { status, ...rest } = patch;
         // Trạng thái mục cha tính từ cấp con, không đặt trực tiếp.
         const isParent = Object.values(items).some((c) => c.parentId === id);
-        return { ...items, [id]: { ...items[id], ...rest, ...(status && !isParent ? { status } : {}) } };
+        const item = { ...items[id], ...rest };
+        return { ...items, [id]: status && !isParent ? withStatus(item, status) : item };
       });
     },
     updateText: (id, patch) => commit((items) => ({ ...items, [id]: { ...items[id], ...patch } })),
+    setProgress: (id, progress) => {
+      // Không đổi gì thì không đụng tới cơ hội hoàn tác.
+      const after = setLeafProgress(get().items, id, progress);
+      if (after !== get().items) void commit(() => after);
+    },
     setDates: (id, start, end) => changeDates(id, (items) => setRange(items, id, start, end)),
     setStart: (id, start) => changeDates(id, (items) => changeStart(items, id, start)),
     setDuration: (id, days) => changeDates(id, (items) => changeDuration(items, id, days)),
@@ -270,8 +279,8 @@ export const useData = create<DataState>()((set, get) => {
             const now = current[key];
             if (!now) return [key, old];
             if (!parents.has(key)) return [key, now];
-            const { start, end, status, lastChildNo } = old;
-            return [key, { ...now, start, end, status, lastChildNo }];
+            const { start, end, status, progress = 0, lastChildNo } = old;
+            return [key, storeProgress({ ...now, start, end, status, lastChildNo }, progress)];
           }),
         );
         set({ items: restored, undo: null });

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useData } from './data';
+import { buildTree, progressPercent } from '../domain/tree';
+import { queue, useData } from './data';
 import { resetStore } from '../../../test/api';
 
 const state = () => useData.getState();
@@ -49,6 +50,43 @@ describe('hoàn tác', () => {
     expect(state().undo).toBeNull();
     state().undoLast();
     expect(state().items).toBe(after);
+  });
+});
+
+describe('% hoàn thành', () => {
+  const percent = (id: string) => progressPercent(buildTree(state().items).byId[id]);
+
+  it('đặt % đổi cả trạng thái và đưa vào hàng đợi', () => {
+    state().update(LEAF, { status: 'todo' });
+    state().setProgress(LEAF, 40);
+    expect(state().items[LEAF]).toMatchObject({ status: 'in_progress', progress: 40 });
+    expect(queue.changes()).toContainEqual({
+      op: 'patch',
+      id: LEAF,
+      fields: expect.objectContaining({ progress: 40, status: 'in_progress' }),
+    });
+  });
+
+  it('chọn Done ở mục lá thì thành 100%', () => {
+    state().update(LEAF, { status: 'done' });
+    expect([percent(LEAF), state().items[LEAF].progress]).toEqual([100, 100]);
+  });
+
+  it('đặt % cho mục cha không làm gì và giữ cơ hội hoàn tác', () => {
+    state().setSubtreeStatus(EPIC, 'cancelled');
+    const { items, undo } = state();
+    state().setProgress('s1', 50);
+    expect(state().items).toBe(items);
+    expect(state().undo).toBe(undo);
+  });
+
+  it('xóa mục lá rồi hoàn tác thì % mục cha như cũ', () => {
+    const task = 's1-p1-e2-t1';
+    state().update(LEAF, { status: 'done' });
+    const before = [percent(task), state().items[task].progress];
+    state().removeLater(LEAF);
+    state().undoLast();
+    expect([percent(task), state().items[task].progress]).toEqual(before);
   });
 });
 
