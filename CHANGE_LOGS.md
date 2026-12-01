@@ -3,6 +3,13 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2026-12-01
+
+- Máy phát triển: sửa `SUPABASE_CA_FILE` trong `.env.local` (file chứng chỉ không đọc được); `npm run db:check` kết nối Supabase đạt trên cả hai kết nối, chỉ đọc.
+- Máy phát triển: tạo role `mypm`, database `mypm`, `mypm_test` trên PostgreSQL 18 local, thêm `LOCAL_DATABASE_URL`, `TEST_DATABASE_URL` vào `.env.local`, chạy migration và nạp dữ liệu mẫu (318 mục); `DB_TARGET` vẫn là `supabase`.
+- Sửa lỗi: sửa mục lưu được tên trống. Bảng chi tiết khóa Save và báo dưới ô Tên; API `POST /api/changes` từ chối tên trống hoặc chỉ khoảng trắng; thêm quy tắc SAVE-08 vào BRD (REQ-20261201-01).
+- Gộp bản production `4b001d9` (build 261130.2348, có cột % hoàn thành) vào nhánh sửa lỗi tên trống; database local chạy thêm migration `0005_item_progress` (REQ-20261201-01).
+
 ## 2026-11-30
 
 - Thêm thiết kế (chờ duyệt) `docs/superpowers/specs/2026-11-30-danh-sach-phan-tram-design.md`: cột % hoàn thành, ô ngày và % gọn, đường kẻ phần trống ở Danh sách (REQ-20261130-01).

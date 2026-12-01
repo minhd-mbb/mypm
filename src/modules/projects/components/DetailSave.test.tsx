@@ -157,6 +157,44 @@ describe('rời bảng khi chưa Save', () => {
   });
 });
 
+describe('tên không được trống', () => {
+  const warning = () => screen.queryByText('Tên không được để trống.');
+
+  it.each(['', '   '])('tên %j: khóa Save, báo ở ô tên, kể cả khi mô tả đã đổi', async (text) => {
+    show();
+    expect(warning()).not.toBeInTheDocument();
+    await userEvent.type(descriptionBox(), 'Ghi chú');
+    await userEvent.clear(nameBox());
+    if (text) await userEvent.type(nameBox(), text);
+    expect(save()).toBeDisabled();
+    expect(nameBox()).toBeInvalid();
+    expect(nameBox()).toHaveAccessibleDescription('Tên không được để trống.');
+    expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled();
+  });
+
+  it('gõ lại tên thì hết báo và Save được', async () => {
+    show();
+    await userEvent.clear(nameBox());
+    await userEvent.type(nameBox(), 'Tên khác');
+    expect(warning()).not.toBeInTheDocument();
+    expect(nameBox()).toBeValid();
+    expect(save()).toBeEnabled();
+  });
+
+  it('rời bảng rồi chọn Lưu: không gửi gì, ở lại bảng', async () => {
+    show();
+    const name = original();
+    await userEvent.clear(nameBox());
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    await userEvent.click(within(question()!).getByRole('button', { name: 'Lưu' }));
+    expect(question()).not.toBeInTheDocument();
+    expect(nameBox()).toHaveValue('');
+    expect(warning()).toBeInTheDocument();
+    expect(api.sent).toEqual([]);
+    expect(stored().name).toBe(name);
+  });
+});
+
 describe('hàng nút ở đáy bảng', () => {
   const button = (name: string) => screen.getByRole('button', { name });
 

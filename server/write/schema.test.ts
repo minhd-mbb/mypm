@@ -12,7 +12,7 @@ const many = (n: number) => ({ changes: Array.from({ length: n }, () => patch({ 
 describe('parseChangeSet', () => {
   it('nhận patch và move đúng dạng', () => {
     const changes = [
-      patch({ name: '', description: 'x'.repeat(10000), status: 'pending', urgent: false }),
+      patch({ name: 'a', description: 'x'.repeat(10000), status: 'pending', urgent: false }),
       patch({ start: '2026-09-01', end: '2026-09-02' }),
       patch({ progress: 0 }),
       patch({ progress: 100 }),
@@ -42,6 +42,8 @@ describe('parseChangeSet', () => {
     ['progress dạng chữ', one(patch({ progress: '1' }))],
     ['ngày không tồn tại', one(patch({ start: '2026-02-30' }))],
     ['ngày sai dạng', one(patch({ end: '2026-9-1' }))],
+    ['tên rỗng', one(patch({ name: '' }))],
+    ['tên chỉ gồm khoảng trắng', one(patch({ name: ' \t\n ' }))],
     ['tên quá 200 ký tự', one(patch({ name: 'a'.repeat(201) }))],
     ['mô tả quá 10000 ký tự', one(patch({ description: 'a'.repeat(10001) }))],
     ['ký tự NUL', one(patch({ name: 'a\u0000b' }))],

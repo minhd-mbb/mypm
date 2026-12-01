@@ -213,6 +213,7 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-
 | SAVE-05 | Lưu lỗi thì bỏ thay đổi chưa lưu và tải lại dữ liệu; chữ tên, mô tả đã gõ được giữ để thử lại |
 | SAVE-06 | Nhiều nơi cùng sửa: ai lưu sau thì thắng |
 | SAVE-07 | Chuyển giữa PostgreSQL local và Supabase bằng biến `DB_TARGET`; Supabase luôn xác minh TLS, cấm lệnh xóa dữ liệu |
+| SAVE-08 | Tên mục không được trống hoặc chỉ gồm khoảng trắng, cả khi thêm và khi sửa: giao diện không cho lưu, API từ chối |
 
 Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 

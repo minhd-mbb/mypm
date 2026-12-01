@@ -10,16 +10,17 @@ import {
 import { MAX_BULK_LINES } from '../../src/modules/projects/domain/bulk';
 import { CODE_PATTERN } from '../../src/modules/projects/domain/identity';
 import { STATUSES } from '../../src/modules/projects/domain/types';
-import { isDate, isItemId } from '../../src/modules/projects/domain/validate';
+import { isDate, isFilledName, isItemId } from '../../src/modules/projects/domain/validate';
 
 const id = z.string().refine(isItemId);
 const date = z.string().refine(isDate);
 /** PostgreSQL không lưu được ký tự NUL. */
 const text = (max: number) => z.string().max(max).refine((value) => !value.includes('\u0000'));
+const name = text(MAX_NAME_LENGTH).refine(isFilledName);
 
 const fields = z
   .strictObject({
-    name: text(MAX_NAME_LENGTH).optional(),
+    name: name.optional(),
     description: text(MAX_DESCRIPTION_LENGTH).optional(),
     status: z.enum(STATUSES as [string, ...string[]]).optional(),
     urgent: z.boolean().optional(),
@@ -41,8 +42,6 @@ const changeSet = z.strictObject({
     .min(1)
     .max(MAX_CHANGES),
 });
-
-const name = text(MAX_NAME_LENGTH).refine((value) => value.trim().length > 0);
 
 const newItem = z
   .strictObject({

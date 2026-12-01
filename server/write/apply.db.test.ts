@@ -75,9 +75,17 @@ describe('patch', () => {
     '',
     'dòng 1\ndòng 2\t{"a":null}',
   ])('lưu và đọc lại y nguyên: %j', async (text) => {
-    expect((await post([patch(LEAF, { name: text.slice(0, 200), description: text })])).status).toBe(200);
+    // Tên không được trống (SAVE-08); mô tả trống vẫn lưu được.
+    const name = text.slice(0, 200) || 'Tên';
+    expect((await post([patch(LEAF, { name, description: text })])).status).toBe(200);
     const item = (await read())[LEAF];
-    expect([item.name, item.description]).toEqual([text.slice(0, 200), text]);
+    expect([item.name, item.description]).toEqual([name, text]);
+  });
+
+  it.each(['', '   '])('tên %j: trả 400, cả gói không được ghi', async (name) => {
+    const response = await post([patch(LEAF, { status: 'pending' }), patch(LEAF, { name })]);
+    expect(response.status).toBe(400);
+    expect((await read())[LEAF]).toStrictEqual(seed[LEAF]);
   });
 
   it('nhiều thay đổi cùng một mục áp theo thứ tự', async () => {

@@ -12,7 +12,7 @@ import { isLastSpace } from '../domain/remove';
 import { MAX_DURATION, pathTo, progressPercent, subtreeIds, type Tree } from '../domain/tree';
 import { isClosed, TYPE_LABEL } from '../domain/types';
 import { useData } from '../store/data';
-import { changedText, useDrafts } from '../store/drafts';
+import { changedText, hasBlankName, useDrafts } from '../store/drafts';
 import { useProjectRoute } from '../routing';
 import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
 import { NumberInput } from './NumberInput';
@@ -48,7 +48,9 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   const percent = progressPercent(node);
   const noProgress = percent === null;
   const draft = drafts[node.id];
-  const dirty = Object.keys(changedText(draft, node)).length > 0;
+  const changed = changedText(draft, node);
+  const dirty = Object.keys(changed).length > 0;
+  const blankName = hasBlankName(changed);
 
   /** Lưu tên, mô tả; `true` khi database đã nhận và không còn chữ gõ thêm. */
   const saveText = async () => {
@@ -112,15 +114,25 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           </div>
         </div>
 
-        <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-500">Tên</span>
-          <input
-            className="field w-full text-base font-medium"
-            value={draft?.name ?? node.name}
-            maxLength={MAX_NAME_LENGTH}
-            onChange={(e) => edit(node.id, 'name', e.target.value)}
-          />
-        </label>
+        <div>
+          <label className="block">
+            <span className="required mb-1 block text-xs font-medium text-slate-500">Tên</span>
+            <input
+              className="field w-full text-base font-medium"
+              aria-required
+              aria-invalid={blankName}
+              aria-describedby={blankName ? 'name-blank' : undefined}
+              value={draft?.name ?? node.name}
+              maxLength={MAX_NAME_LENGTH}
+              onChange={(e) => edit(node.id, 'name', e.target.value)}
+            />
+          </label>
+          {blankName && (
+            <span id="name-blank" className="mt-1 block text-xs text-danger dark:text-red-300">
+              Tên không được để trống.
+            </span>
+          )}
+        </div>
 
         <div>
           <span className="mb-1 block text-xs font-medium text-slate-500">Trạng thái</span>
@@ -248,7 +260,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           variant="primary"
           className={BAR_BUTTON}
           iconStart={<Save className="size-4" />}
-          disabled={!dirty}
+          disabled={!dirty || blankName}
           loading={saving}
           onClick={() => void saveAndClose()}
         >
