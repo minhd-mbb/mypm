@@ -54,7 +54,7 @@ export function PercentSlider({ value, label, onCommit }: PercentSliderProps) {
     <Popover.Root open={open} onOpenChange={toggle}>
       <Popover.Trigger
         aria-label={label}
-        className="min-h-8 w-full cursor-pointer rounded-md border border-transparent px-1 text-right tabular-nums hover:border-line-strong hover:bg-surface focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none data-[state=open]:border-line-strong data-[state=open]:bg-surface pointer-coarse:min-h-11"
+        className="min-h-8 w-full cursor-pointer rounded-md border border-line-strong bg-surface px-1 text-right tabular-nums hover:border-primary focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none data-[state=open]:border-primary pointer-coarse:min-h-11"
       >
         {value}%
       </Popover.Trigger>

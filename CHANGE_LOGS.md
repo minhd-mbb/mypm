@@ -15,6 +15,8 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Danh sách: % chỉnh bằng thanh trượt `PercentSlider` (thêm thư viện `@radix-ui/react-popover`), sửa được Số ngày, cột Trạng thái mới và đổi tên Chuyển trạng thái, gạch tên Done và Cancelled, tiêu đề viết hoa căn giữa, bảng vừa khung (REQ-20261201-02).
 - Thanh bên module Dự án kéo được từ 160 đến 256px, nhớ độ rộng (REQ-20261201-02).
 - Commit `4eec189` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
+- Danh sách: tiêu đề cột Chuyển trạng thái thành **Chuyển**; tiêu đề bảng và giá trị cột Trạng thái chữ 11px, tiêu đề không xuống dòng (REQ-20261201-02).
+- Ô % chỉnh được có viền sẵn: trước đó trông như chữ nên không thấy thanh trượt; mục có con vẫn chỉ đọc (REQ-20261201-02).
 
 ## 2026-11-30
 

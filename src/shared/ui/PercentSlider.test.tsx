@@ -25,6 +25,12 @@ describe('PercentSlider', () => {
     expect(slider()).toHaveFocus();
   });
 
+  it('nút có viền sẵn để nhận ra là bấm được', () => {
+    show();
+    expect(trigger()).toHaveClass('border-line-strong');
+    expect(trigger()).not.toHaveClass('border-transparent');
+  });
+
   it('có mười một chốt từ 0% đến 100%', async () => {
     show();
     await open();

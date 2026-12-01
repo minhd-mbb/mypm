@@ -97,7 +97,7 @@ phải có giấy phép mở, đủ dấu tiếng Việt và được đồng ý
 | Nội dung | 14 / 20 | 400 | Mặc định |
 | Nội dung nhấn | 14 / 20 | 500–600 | Mục cha, nút |
 | Chú thích | 12 / 16 | 500 | Nhãn, meta |
-| Nhỏ nhất | 11 / 16 | 600 | Chỉ: badge, pill, header bảng, chữ trên thanh lịch và Gantt, nhãn thanh điều hướng dưới, dòng phiên bản |
+| Nhỏ nhất | 11 / 16 | 600 | Chỉ: badge, pill, header bảng, giá trị cột Trạng thái của Danh sách, chữ trên thanh lịch và Gantt, nhãn thanh điều hướng dưới, dòng phiên bản |
 
 - Sàn cho chữ thường là **12px**; **không có gì dưới 11px**.
 - Ô nhập liệu trên điện thoại dùng 16px để trình duyệt không tự phóng to.
@@ -173,7 +173,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
 | `DateInput` | Chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
 | `Toggle` | Mở, đóng nhánh |
-| `PercentSlider` | `value`, `label`, `onCommit`; giá trị % bấm vào mở thanh trượt (Radix Popover) có chốt bước 10; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ |
+| `PercentSlider` | `value`, `label`, `onCommit`; giá trị % trong ô có viền (để nhận ra là bấm được) mở thanh trượt (Radix Popover) có chốt bước 10; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ |
 | `SegmentedControl` | `label`, `value`, `options`, `onChange`; chọn một trong vài chế độ (radio) |
 | `FooterNotice` | Thông báo kết quả ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
 | `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
@@ -240,7 +240,7 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 
 ### 5.3. Bảng
 
-- Header dính trên, 11px/600, màu chữ phụ, sentence case. Danh sách: căn giữa và viết hoa toàn bộ.
+- Header dính trên, 11px/600, màu chữ phụ, sentence case. Danh sách: căn giữa, viết hoa toàn bộ, không xuống dòng.
 - Hàng ngăn bằng đường 1px; hover đổi nền.
 - Cột định danh dính trái khi bảng cuộn ngang.
 - Cột số căn phải.

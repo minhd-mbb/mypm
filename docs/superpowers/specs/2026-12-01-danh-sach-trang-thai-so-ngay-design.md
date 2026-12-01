@@ -119,6 +119,9 @@ giữa), TRACEABILITY, CHANGE_LOGS, `version.json`.
 - Để tên đủ chỗ: nút + nổi trên mép ô khi dùng chuột; cờ Urgent của mục chỉ là icon dưới 1536px; khung bảng hẹp
   hơn 1000px thì ẩn nhãn cấp.
 
+Chủ dự án đổi sau khi dùng (2026-12-01): tiêu đề cột **Chuyển trạng thái** thành **Chuyển**; tiêu đề bảng và
+giá trị cột Trạng thái chữ 11px. Ô % bấm được có viền sẵn vì trước đó trông như chữ thường nên khó nhận ra.
+
 ## 10. Để người làm tự quyết
 
 Tên hàm, cách chia file, độ rộng từng cột và giá trị CSS theo token trong UI-DESIGN.

@@ -50,7 +50,7 @@ describe('Danh sách: cột', () => {
       'TT',
       'Công việc',
       'Trạng thái',
-      'Chuyển trạng thái',
+      'Chuyển',
       'Bắt đầu',
       'Kết thúc',
       'Số ngày',
@@ -63,9 +63,20 @@ describe('Danh sách: cột', () => {
     });
   });
 
-  it('cột Chuyển trạng thái giữ các chữ chỉ thị', () => {
+  it('tiêu đề chữ nhỏ 11px và không xuống dòng', () => {
     show();
-    expect(within(cell(LEAF, 'Chuyển trạng thái')).getByRole('group', { name: 'Trạng thái' })).toBeInTheDocument();
+    expect(heads()[0].closest('thead')).toHaveClass('text-[11px]');
+    expect(heads()[0].closest('tr')).toHaveClass('whitespace-nowrap');
+  });
+
+  it('giá trị ở cột Trạng thái chữ nhỏ 11px', () => {
+    show();
+    expect(cell(LEAF, 'Trạng thái')).toHaveClass('text-[11px]');
+  });
+
+  it('cột Chuyển giữ các chữ chỉ thị', () => {
+    show();
+    expect(within(cell(LEAF, 'Chuyển')).getByRole('group', { name: 'Trạng thái' })).toBeInTheDocument();
   });
 
   it.each<[Status, boolean]>([
