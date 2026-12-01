@@ -14,6 +14,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Thêm thiết kế (chờ duyệt) `docs/superpowers/specs/2026-12-01-danh-sach-trang-thai-so-ngay-design.md`: thanh trượt %, sửa Số ngày, cột trạng thái ở Danh sách, thanh bên co giãn (REQ-20261201-02).
 - Danh sách: % chỉnh bằng thanh trượt `PercentSlider` (thêm thư viện `@radix-ui/react-popover`), sửa được Số ngày, cột Trạng thái mới và đổi tên Chuyển trạng thái, gạch tên Done và Cancelled, tiêu đề viết hoa căn giữa, bảng vừa khung (REQ-20261201-02).
 - Thanh bên module Dự án kéo được từ 160 đến 256px, nhớ độ rộng (REQ-20261201-02).
+- Commit `4eec189` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-30
 
