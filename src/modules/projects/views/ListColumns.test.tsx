@@ -100,6 +100,20 @@ describe('Danh sách: cột', () => {
     expect(cell(LEAF, 'Trạng thái')).toHaveClass('font-bold');
   });
 
+  it('mục có con không đậm dù In Progress', () => {
+    useData.getState().update(LEAF, { status: 'in_progress' });
+    show();
+    expect(cell(TASK, 'Trạng thái')).toHaveTextContent('In Progress');
+    expect(cell(TASK, 'Trạng thái')).toHaveClass('font-normal');
+  });
+
+  it('mục có con không đậm dù đang Urgent, kể cả khi đóng nhánh', () => {
+    useData.getState().setUrgent(TASK, true);
+    useProjectsUi.setState({ expanded: { [`list:${TASK}`]: false } });
+    show();
+    expect(cell(TASK, 'Trạng thái')).toHaveClass('font-normal');
+  });
+
   it('đổi trạng thái bằng chữ thì cột Trạng thái đổi theo', async () => {
     show();
     await userEvent.click(within(row(LEAF)).getByRole('button', { name: 'Hold' }));

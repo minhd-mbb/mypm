@@ -12,92 +12,42 @@ import {
   type OnNodeDrag,
   type OnNodesChange,
 } from '@xyflow/react';
-import { Minus, Plus } from 'lucide-react';
+import { LocateFixed, Maximize2, Minimize2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AddButton } from '../components/AddButton';
-import { rowTone, StatusIcon, StatusLegend, TypeBadge, UrgentFlag } from '../components/common';
+import { StatusLegend } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
-import { formatShort } from '../../../shared/lib/dates';
-import { canMove, subtreeIds, type Tree } from '../domain/tree';
+import { MindCard, NODE_H, NODE_W, type MindCardData } from '../components/MindCard';
+import { NodeSearch } from '../components/NodeSearch';
+import { Button } from '../../../shared/ui/Button';
+import { FooterNotice } from '../../../shared/ui/FooterNotice';
+import { Tooltip } from '../../../shared/ui/Tooltip';
+import { useNotice } from '../../../shared/lib/notice';
+import { isFiltering, matchesFilter } from '../domain/filter';
+import { quickChild } from '../domain/quick';
+import { buildTree, canMove, pathTo, subtreeIds, type Tree } from '../domain/tree';
 import { TYPE_LABEL, parentTypeOf, type Computed } from '../domain/types';
 import { useData } from '../store/data';
+import { newId } from '../store/newId';
 import { useTheme } from '../../../shared/theme';
 import { useProjectRoute } from '../routing';
 import { useProjectsUi } from '../store/ui';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
 
-const NODE_W = 240;
-const NODE_H = 64;
 const GAP_X = 70;
 const GAP_Y = 14;
 const ROOT_ID = '__root__';
 
-type CardData = {
-  item: Computed | null;
-  open: boolean;
-  onToggle: () => void;
-  /** Đang được chọn làm cha mới khi kéo. */
-  target: boolean;
-  /** Số cấp con đang được phép hiện. */
-  childCount: number;
-  /** Không khớp bộ lọc, hiện làm cấp cha. */
-  context: boolean;
-  /** Đang lọc: mục khớp hiện rõ. */
-  highlight: boolean;
-};
-type CardNode = Node<CardData, 'card'>;
+type CardNode = Node<MindCardData, 'card'>;
 
 function Card({ data }: NodeProps<CardNode>) {
-  const { item, open, onToggle, target, childCount, context, highlight } = data;
   const hidden = '!size-1 !min-h-0 !min-w-0 !border-0 !bg-transparent';
-  const tone = item && !context ? rowTone(item, highlight) : { row: '', name: context ? 'text-muted' : '' };
   return (
-    <div
-      className={`group relative flex flex-col justify-center gap-1 rounded-xl border bg-white px-3 dark:bg-slate-900 ${context ? 'border-dashed text-muted' : tone.row || 'shadow-sm'} ${
-        target ? 'border-indigo-500 ring-4 ring-indigo-500/30' : 'border-slate-300 dark:border-slate-700'
-      }`}
-      style={{ width: NODE_W, height: NODE_H }}
-    >
+    <>
       <Handle type="target" position={Position.Left} className={hidden} isConnectable={false} />
-      {item ? (
-        <>
-          <div className="flex items-center gap-1.5">
-            <StatusIcon status={item.status} />
-            <span className={`min-w-0 flex-1 truncate text-sm font-medium ${tone.name}`} title={item.name}>
-              {item.name}
-            </span>
-            <UrgentFlag node={item} compact />
-          </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <TypeBadge type={item.type} />
-            <span className="tabular-nums">
-              {formatShort(item.start)} – {formatShort(item.end)}
-            </span>
-          </div>
-          <AddButton
-            node={item}
-            className="nodrag nopan absolute -top-3 -right-3 z-10 border border-line-strong bg-surface shadow-sm"
-          />
-          {childCount > 0 && (
-            <button
-              type="button"
-              aria-label={open ? `Đóng nhánh ${item.name}` : `Mở nhánh ${item.name}`}
-              className="nodrag nopan absolute top-1/2 -right-3 z-10 flex h-6 min-w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-300 bg-white px-1 text-[11px] font-semibold shadow-sm hover:bg-indigo-50 dark:border-slate-600 dark:bg-slate-800"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggle();
-              }}
-            >
-              {open ? <Minus className="size-3.5" /> : <><Plus className="size-3" />{childCount}</>}
-            </button>
-          )}
-        </>
-      ) : (
-        <span className="text-center font-semibold">MyPM</span>
-      )}
+      <MindCard data={data} />
       <Handle type="source" position={Position.Right} className={hidden} isConnectable={false} />
-    </div>
+    </>
   );
 }
 
@@ -106,7 +56,7 @@ const nodeTypes = { card: Card };
 function Mindmap({ tree }: { tree: Tree }) {
   const items = useData((s) => s.items);
   const move = useData((s) => s.move);
-  const { openDetail } = useProjectRoute();
+  const { openDetail, itemId, newParentId } = useProjectRoute();
   const dark = useTheme((s) => s.dark);
   const setExpanded = useProjectsUi((s) => s.setExpanded);
   const { roots, visibleRoots, childrenOf, isContext, isOpen, toggle, openTo, levels, empty, filtering } = useOutline(
@@ -115,7 +65,67 @@ function Mindmap({ tree }: { tree: Tree }) {
     'epic',
   );
   const filter = useProjectsUi((s) => s.filter);
-  const { getIntersectingNodes, fitView } = useReactFlow<CardNode>();
+  const { getIntersectingNodes, fitView, setCenter } = useReactFlow<CardNode>();
+  const create = useData((s) => s.create);
+  const showNotice = useNotice((s) => s.show);
+  /** Node vừa bấm, vừa tạo hoặc vừa tìm. */
+  const [selected, setSelected] = useState<string | null>(null);
+  /** Các mục đang chờ tạo cấp dưới. */
+  const [busy, setBusy] = useState<string[]>([]);
+  const waiting = useRef(new Set<string>());
+  // Tạo lại sau lỗi dùng đúng mã cũ, nên database không tạo trùng nếu lần trước thật ra đã nhận.
+  const retryIds = useRef<Record<string, string>>({});
+
+  const add = async (parentId: string) => {
+    if (waiting.current.has(parentId)) return;
+    const input = quickChild(tree.byId[parentId], (retryIds.current[parentId] ??= newId()));
+    if (!input) return;
+    waiting.current.add(parentId);
+    setBusy([...waiting.current]);
+    const result = await create(input);
+    waiting.current.delete(parentId);
+    setBusy([...waiting.current]);
+    if (!result.ok) {
+      showNotice(result.error);
+      return;
+    }
+    delete retryIds.current[parentId];
+    setExpanded({ [`mindmap:${parentId}`]: true });
+    setSelected(input.id);
+    const current = useProjectsUi.getState().filter;
+    const node = buildTree(useData.getState().items).byId[input.id];
+    if (isFiltering(current) && !matchesFilter(node, current)) {
+      showNotice(`Đã thêm ${TYPE_LABEL[node.type]} “${node.name}”, đang bị bộ lọc ẩn`);
+    }
+  };
+  // Node chỉ dựng lại khi nội dung đổi, nên gọi qua ref để luôn dùng dữ liệu mới nhất.
+  const addRef = useRef(add);
+  addRef.current = add;
+
+  const toggleRef = useRef((_: string) => {});
+  toggleRef.current = (id) => toggle(tree.byId[id]);
+
+  /** Node cần đưa vào giữa khung sau lần dựng kế tiếp. */
+  const [centerOn, setCenterOn] = useState<string | null>(null);
+  /** Mở các cấp trên, đánh dấu chọn và đưa node vào giữa. */
+  const reveal = (id: string) => {
+    const above = pathTo(tree.byId, id).slice(0, -1);
+    setExpanded(Object.fromEntries(above.map((p) => [`mindmap:${p.id}`, true])));
+    setSelected(id);
+    setCenterOn(id);
+  };
+  /** Các mục đang được phép hiện trong phạm vi và bộ lọc, kể cả ở nhánh đóng. */
+  const collect = (id: string): string[] => [id, ...childrenOf(id).flatMap(collect)];
+
+  const [full, setFull] = useState(false);
+  const panelOpen = !!itemId || !!newParentId;
+  useEffect(() => {
+    if (!full || panelOpen) return;
+    // Bảng, hộp thoại, ô nhập đã xử lý Esc thì không thoát toàn màn hình.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && setFull(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [full, panelOpen]);
 
   // Bố cục cây trái sang phải: nút lá xếp lần lượt, nút cha nằm giữa các con.
   const layout = (() => {
@@ -149,7 +159,11 @@ function Mindmap({ tree }: { tree: Tree }) {
           childCount: item ? childIds.length : 0,
           context: !!item && isContext(item.id),
           highlight: filtering,
-          onToggle: () => item && toggle(item),
+          onToggle: () => item && toggleRef.current(item.id),
+          onAdd: () => item && void addRef.current(item.id),
+          busy: busy.includes(id),
+          selected: selected === id,
+          onSelect: () => setSelected(id),
         },
       });
       return y;
@@ -168,7 +182,7 @@ function Mindmap({ tree }: { tree: Tree }) {
   const signature = layout.nodes
     .map(
       (n) =>
-        `${n.id}:${n.position.x},${n.position.y}:${n.data.open}:${n.data.childCount}:${n.data.context}:${n.data.highlight}:${JSON.stringify(n.data.item)}`,
+        `${n.id}:${n.position.x},${n.position.y}:${n.data.open}:${n.data.childCount}:${n.data.context}:${n.data.highlight}:${n.data.busy}:${n.data.selected}:${JSON.stringify(n.data.item)}`,
     )
     .join('|');
   const [nodes, setNodes] = useState<CardNode[]>(layout.nodes);
@@ -176,6 +190,13 @@ function Mindmap({ tree }: { tree: Tree }) {
   layoutRef.current = layout;
   useEffect(() => setNodes(layoutRef.current.nodes), [signature]);
   const edges = useMemo(() => layoutRef.current.edges, [signature]);
+
+  useEffect(() => {
+    if (!centerOn) return;
+    const node = layoutRef.current.nodes.find((n) => n.id === centerOn);
+    if (node) void setCenter(node.position.x + NODE_W / 2, node.position.y + NODE_H / 2, { zoom: 1, duration: 300 });
+    setCenterOn(null);
+  }, [centerOn, signature, setCenter]);
 
   // Đổi bộ lọc làm cây đổi hẳn: canh lại khung nhìn để các nút không nằm ngoài màn hình.
   const filtered = useRef(filter);
@@ -245,15 +266,42 @@ function Mindmap({ tree }: { tree: Tree }) {
   });
 
   return (
-    <div className="flex h-full flex-col">
+    // Toàn màn hình phủ kín cửa sổ nhưng vẫn dưới bảng chi tiết, hộp thoại, thông báo và tooltip.
+    <div data-fullscreen={full} className={`flex flex-col ${full ? 'fixed inset-0 z-45 bg-page' : 'h-full'}`}>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
-        <OpenToButtons
-          levels={levels}
-          onPick={(level) => {
-            openTo(level);
-            setTimeout(() => fitView({ duration: 300 }), 50);
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <OpenToButtons
+            levels={levels}
+            onPick={(level) => {
+              openTo(level);
+              setTimeout(() => fitView({ duration: 300 }), 50);
+            }}
+          />
+          <NodeSearch tree={tree} ids={visibleRoots.flatMap(collect)} onPick={reveal} />
+          <Tooltip content="Căn node đang chọn">
+            <Button
+              variant="icon"
+              size="sm"
+              aria-label="Căn node"
+              disabled={!selected || !tree.byId[selected]}
+              onClick={() => selected && reveal(selected)}
+            >
+              <LocateFixed className="size-4" aria-hidden />
+            </Button>
+          </Tooltip>
+          <Tooltip content={full ? 'Thoát toàn màn hình' : 'Toàn màn hình'}>
+            <Button
+              variant="icon"
+              size="sm"
+              aria-label={full ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+              onClick={() => setFull(!full)}
+            >
+              {full ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
+            </Button>
+          </Tooltip>
+          {/* Thanh trạng thái bị che khi toàn màn hình nên thông báo hiện ở đây. */}
+          {full && <FooterNotice />}
+        </div>
         <StatusLegend />
       </div>
       <p className="hidden shrink-0 px-3 pb-2 text-xs text-slate-500 md:block">{hint}</p>
@@ -266,7 +314,11 @@ function Mindmap({ tree }: { tree: Tree }) {
           onNodeDragStart={onNodeDragStart}
           onNodeDrag={onNodeDrag}
           onNodeDragStop={onNodeDragStop}
-          onNodeClick={(_, node) => node.id !== ROOT_ID && openDetail(node.id)}
+          onNodeClick={(_, node) => {
+            if (node.id === ROOT_ID) return;
+            setSelected(node.id);
+            openDetail(node.id);
+          }}
           nodeDragThreshold={4}
           nodesConnectable={false}
           deleteKeyCode={null}

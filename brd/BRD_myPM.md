@@ -140,10 +140,12 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-17) nằm ở [BRD_proj
 
 | View | Yêu cầu |
 |---|---|
-| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc. Cột theo thứ tự TT, Công việc, **Trạng thái**, **Chuyển**, Bắt đầu, Kết thúc, Số ngày, %, Tiến độ; tiêu đề căn giữa, viết hoa, chữ 11px, một dòng. Cột Trạng thái hiện tên trạng thái viết hoa, căn giữa, đậm khi In Progress, Hold hoặc mục đang hiện Urgent. Cột Chuyển đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04). Tên mục Done, Cancelled gạch giữa. Trên màn hình rộng: sửa ngày của mọi mục (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); sửa **Số ngày** của mọi mục (BR-04, BR-09, BR-10); **%** của mục cuối nhánh hiện trong ô có viền, bấm vào là mở thanh trượt chốt 0–100 bước 10 (BR-11; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ). Ô ngày và Số ngày trông như chữ, trỏ hoặc focus mới hiện viền. Mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại. Bảng vừa khung: tên dài xuống dòng, chỉ cuộn ngang khi khung hẹp hơn 940px (cảm ứng 1050px); khung hẹp hơn 1000px thì ẩn nhãn cấp; điện thoại ít cột và cắt tên dài bằng `…`. Phần trống dưới bảng có đường kẻ ngang. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
-| Lịch tháng | Chọn cấp hiển thị (mặc định Task); kéo để dời; kéo mép để đổi độ dài (mục cha co giãn cấp dưới) |
-| Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy |
-| Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp |
+| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc. Cột theo thứ tự TT, Công việc, **Trạng thái**, **Chuyển**, Bắt đầu, Kết thúc, Số ngày, %, Tiến độ; tiêu đề căn giữa, viết hoa, chữ 11px, một dòng. Cột Trạng thái hiện tên trạng thái viết hoa, căn giữa, chỉ đậm ở mục **không có mục con** đang In Progress, Hold hoặc hiện Urgent. Cột Chuyển đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04). Tên mục Done, Cancelled gạch giữa. Trên màn hình rộng: sửa ngày của mọi mục (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); sửa **Số ngày** của mọi mục (BR-04, BR-09, BR-10); **%** của mục cuối nhánh hiện trong ô có viền, bấm vào là mở thanh trượt chốt 0–100 bước 10 (BR-11; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ). Ô ngày và Số ngày trông như chữ, trỏ hoặc focus mới hiện viền. Mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại. Bảng vừa khung: tên dài xuống dòng, chỉ cuộn ngang khi khung hẹp hơn 940px (cảm ứng 1050px); khung hẹp hơn 1000px thì ẩn nhãn cấp; điện thoại ít cột và cắt tên dài bằng `…`. Phần trống dưới bảng có đường kẻ ngang. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
+| Lịch tháng | Lưới tháng, chuyển tháng, Hôm nay; **chưa hiện công việc** (để dành cho công việc lặp lại, xem 3.7) |
+| Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy. Mỗi thanh tô dải đậm hơn nền theo % hoàn thành; thanh không có viền, riêng Urgent giữ viền hồng. Từ 768px kéo đường chia để đổi độ rộng cột Tên từ 160 đến 560px (bàn phím: mũi tên, Home, End; bấm đúp về 320px); trình duyệt nhớ độ rộng |
+| Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp. **+** trên Project, Epic, Task tạo ngay mục con (THEM-09). Bấm chữ tên để sửa tại chỗ (Enter hoặc rời ô thì lưu; Esc hoặc để trống thì bỏ), bấm chỗ khác trên node mở chi tiết. **Tìm node** theo tên, không phân biệt hoa thường và dấu, tối đa 10 kết quả trong phạm vi và bộ lọc, chọn thì mở nhánh và đưa vào giữa. **Căn node** đang chọn. **Toàn màn hình**, Esc để thoát |
+
+Bốn view dùng chung một hàng chú giải trạng thái (badge có icon và tên).
 
 ### 3.4.1. Lọc theo trạng thái và Urgent — Đã làm
 
@@ -151,7 +153,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-17) nằm ở [BRD_proj
 |---|---|
 | LOC-01 | Bấm badge ở hàng chú giải để bật, bấm lại để tắt; chọn được nhiều trạng thái và Urgent. Nút **Bỏ lọc** xóa hết |
 | LOC-02 | Mục khớp khi thuộc một trong các trạng thái đã chọn và, nếu lọc Urgent, chính mục đang Urgent |
-| LOC-03 | Danh sách, Gantt, Mindmap hiện mục khớp kèm cấp cha làm mờ; lọc không đóng, mở nhánh nào và giữ nhóm đang làm nổi. Lịch tháng chỉ hiện mục khớp ở cấp đang chọn |
+| LOC-03 | Danh sách, Gantt, Mindmap hiện mục khớp kèm cấp cha làm mờ; lọc không đóng, mở nhánh nào và giữ nhóm đang làm nổi. Lịch tháng chưa hiện công việc nên bộ lọc đặt ở đó chỉ tác dụng khi sang view khác |
 | LOC-06 | Mục khớp hiện rõ, kể cả Done, Cancelled (Cancelled vẫn gạch ngang) |
 | LOC-04 | Bộ lọc dùng chung bốn view, không lưu lại khi tải lại trang; ngày và tiến độ của mục cha không đổi theo bộ lọc |
 | LOC-05 | Không mục nào khớp thì báo rõ và có nút Bỏ lọc |
@@ -178,12 +180,13 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-loc-trang-thai-d
 | Sắp xếp, khôi phục mục | Đổi thứ tự, khôi phục mục đã xóa |
 | Dependency | Giữa Epic, Task, Subtask; co kéo ngày bắt đầu và kết thúc theo liên kết |
 | Kanban board | Xem và kéo thả theo trạng thái |
+| Công việc lặp lại | Hiển thị trên Lịch tháng; quy tắc chưa chốt |
 
 ### 3.9. Thêm và xóa mục — Đã làm
 
 | Mã | Quy tắc |
 |---|---|
-| THEM-01 | Nút **+** trên mỗi mục (trừ Subtask) ở Danh sách, Gantt, Mindmap mở bảng thêm cấp ngay dưới; Lịch không có |
+| THEM-01 | Nút **+** trên mỗi mục (trừ Subtask) ở Danh sách, Gantt, Mindmap mở bảng thêm cấp ngay dưới (Mindmap: xem THEM-09); Lịch không có |
 | THEM-02 | Bấm **Save** mới tạo, mục chỉ hiện sau khi database nhận. Ngày điền sẵn bằng ngày của cha, trạng thái To Do |
 | THEM-03 | Thêm Project phải nhập key A–Z, 1–8 ký tự, chưa từng dùng |
 | XOA-01 | Nút **Xóa** trong bảng chi tiết; xóa một mục là xóa toàn bộ cấp dưới |
@@ -199,6 +202,7 @@ Thêm Space và thêm nhiều ([thiết kế](../docs/superpowers/specs/2026-11-
 | THEM-05 | Epic, Task, Subtask thêm nhiều bằng chữ: số dấu `-` là độ sâu (tối đa 3 cấp), không nhảy cấp |
 | THEM-06 | Mỗi dòng `tiêu đề, bắt đầu, kết thúc, số ngày`; chỉ tiêu đề bắt buộc, thiếu ngày lấy theo cha; tối đa 50 dòng |
 | THEM-07 | Xem bảng phân tích trước khi tạo; còn lỗi thì không tạo; tạo tất cả hoặc không gì |
+| THEM-09 | Mindmap: **+** trên Project, Epic, Task tạo ngay `Epic mới`, `Task mới`, `Subtask mới` (ngày bằng cha, To Do), coi như đã Save: chỉ hiện sau khi database nhận, lỗi báo ở thanh trạng thái. **+** trên Space vẫn mở bảng thêm vì Project cần key |
 | THEM-08 | Save ở bảng thêm, sửa: database nhận thì đóng bảng, báo kết quả ở thanh trạng thái; lỗi thì bảng ở lại |
 
 Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-design.md).

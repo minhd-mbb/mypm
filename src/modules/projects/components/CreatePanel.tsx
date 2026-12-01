@@ -16,14 +16,11 @@ import { isClosed, STATUS_LABEL, STATUSES, TYPE_LABEL, type Computed, type Statu
 import { useProjectRoute } from '../routing';
 import { useData } from '../store/data';
 import { useCreateDrafts, type CreateDraft } from '../store/drafts';
+import { newId } from '../store/newId';
 import { useProjectsUi } from '../store/ui';
 import { ROOT_PARENT } from '../url';
 import { BulkReview } from './BulkReview';
 import { NumberInput } from './NumberInput';
-
-/** Mã chuỗi ngẫu nhiên cho URL; API kiểm tra trùng. */
-const newId = () =>
-  `n-${Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 
 /** Ngày điền sẵn bằng ngày của cha nên thêm mục không làm cha đổi ngày; Space thì hôm nay. */
 const defaults = (parent: Computed | null): CreateDraft => {

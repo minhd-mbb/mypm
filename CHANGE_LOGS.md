@@ -18,6 +18,11 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Danh sách: tiêu đề cột Chuyển trạng thái thành **Chuyển**; tiêu đề bảng và giá trị cột Trạng thái chữ 11px, tiêu đề không xuống dòng (REQ-20261201-02).
 - Ô % chỉnh được có viền sẵn: trước đó trông như chữ nên không thấy thanh trượt; mục có con vẫn chỉ đọc (REQ-20261201-02).
 - Commit `49da26d` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
+- Thêm thiết kế (chủ dự án duyệt) `docs/superpowers/specs/2026-12-01-bon-views-design.md` và kế hoạch `docs/superpowers/plans/2026-12-01-bon-views.md` (REQ-20261201-03).
+- Danh sách: cột Bắt đầu, Kết thúc rộng hơn để thấy đủ năm; chỉ mục không có con mới in đậm trạng thái; hàng chú giải dùng chung kiểu của Gantt ở mọi view (REQ-20261201-03).
+- Lịch tháng: tạm không hiện công việc, bỏ ô chọn cấp và kéo thả; để dành cho công việc lặp lại (REQ-20261201-03).
+- Gantt: kéo được đường chia cột Tên (component mới `ResizeHandle`, thanh bên dùng chung); thanh tô dải theo % hoàn thành, bỏ viền, Urgent giữ viền hồng (REQ-20261201-03).
+- Mindmap: **+** tạo ngay mục con, sửa tên trên node, tìm node, căn node, toàn màn hình (REQ-20261201-03).
 
 ## 2026-11-30
 

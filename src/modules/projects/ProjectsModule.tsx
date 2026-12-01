@@ -130,7 +130,7 @@ function ViewPage() {
       <Suspense fallback={<EmptyState tone="loading" title="Đang tải…" />}>
         {view === 'list' && <ListView key={scopeId ?? 'all'} tree={tree} />}
         {view === 'gantt' && <GanttView key={scopeId ?? 'all'} />}
-        {view === 'calendar' && <CalendarView key={scopeId ?? 'all'} tree={tree} />}
+        {view === 'calendar' && <CalendarView key={scopeId ?? 'all'} />}
         {view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={tree} />}
       </Suspense>
       <DetailPanel tree={tree} />

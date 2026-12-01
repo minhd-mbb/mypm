@@ -42,16 +42,16 @@ tiếp. Nút đăng xuất ở cuối thanh module (điện thoại: trong menu)
 | View | Thao tác |
 |---|---|
 | Danh sách | Mở/đóng nhánh (mũi tên hoặc bấm chỗ trống của dòng); cột TT; đổi trạng thái bằng chữ chỉ thị (mục cha chỉ đặt được To Do, Cancelled cho cả nhánh); sửa ngày, số ngày của mọi mục; chỉnh % mục cuối nhánh bằng thanh trượt; bấm tên để mở chi tiết |
-| Lịch tháng | Chọn cấp hiển thị; kéo để dời; kéo mép để đổi độ dài |
-| Gantt | Zoom Ngày/Tuần/Tháng; kéo thanh hoặc mép thanh; Esc để hủy khi đang kéo |
-| Mindmap | Mở/đóng nhánh; kéo nút thả lên cha khác đúng cấp để chuyển |
+| Lịch tháng | Xem lưới tháng, chuyển tháng; chưa hiện công việc (dành cho công việc lặp lại) |
+| Gantt | Zoom Ngày/Tuần/Tháng; kéo thanh hoặc mép thanh; Esc để hủy khi đang kéo; dải đậm trên thanh là % hoàn thành; kéo đường chia để đổi độ rộng cột Tên |
+| Mindmap | Mở/đóng nhánh; kéo nút thả lên cha khác đúng cấp để chuyển; **+** tạo ngay mục con; bấm chữ tên để sửa tại chỗ, bấm chỗ khác mở chi tiết; tìm node, căn node, toàn màn hình |
 
 Trên màn hình cảm ứng, Gantt chỉ để xem và chạm để mở chi tiết.
 
 ## Thêm và xóa
 
 Nút **+** trên mục ở Danh sách, Gantt, Mindmap để thêm cấp dưới; nút **+** ở dòng MyPM trên thanh bên để thêm
-Space. Thêm Epic, Task, Subtask có chế độ **Thêm nhiều**: mỗi dòng `tiêu đề, bắt đầu, kết thúc, số ngày`, dấu
+Space. Riêng Mindmap, **+** trên Project, Epic, Task tạo ngay mục con với tên đặt sẵn. Thêm Epic, Task, Subtask có chế độ **Thêm nhiều**: mỗi dòng `tiêu đề, bắt đầu, kết thúc, số ngày`, dấu
 `-`, `--` là cấp dưới; xem bảng phân tích rồi mới tạo. Nút **Xóa** nằm cuối bảng chi tiết, xóa cả cấp dưới; chỉ
 Subtask hoàn tác được (10 giây).
 

@@ -124,28 +124,27 @@ body {
   --row-line: var(--color-slate-800);
 }
 
-/* Thanh Gantt và sự kiện lịch. Đặt ngoài @layer để thắng class tiện ích và style của thư viện. */
-.mark-event {
-  border: 1px solid var(--st-border);
-}
+/* Thanh Gantt. Đặt ngoài @layer để thắng class tiện ích. */
 .mark-closed {
   opacity: 0.55;
-}
-.mark-cancelled {
-  border-style: dashed;
 }
 .mark-urgent {
   box-shadow:
     0 0 0 1px var(--color-bg-surface),
     0 0 0 3px var(--color-flag-urgent-border);
 }
-/* Đứng sau để thắng dấu Urgent. */
-/* Thanh Gantt của cấp cha không khớp: chỉ còn viền đứt. */
+/* Thanh của cấp cha không khớp bộ lọc: mờ đi. Đứng sau để thắng dấu Urgent. */
 .mark-context {
-  border-style: dashed;
-  background: transparent;
   box-shadow: none;
-  opacity: 0.55;
+  opacity: 0.45;
+}
+/* Phần đã hoàn thành của thanh Gantt: đậm hơn nền thanh. */
+.gantt-fill {
+  background: color-mix(in srgb, var(--st-border) 45%, var(--st-bg));
+}
+/* Icon nằm trên dải đã hoàn thành: dùng màu chữ để đủ tương phản. */
+.gantt-icons > [class*='status-'] {
+  color: var(--st-text);
 }
 /* Cấp cha không khớp bộ lọc: chữ và icon mờ đi, nhãn Urgent giữ màu. */
 .row-context :is(td, td *):not(.flag-urgent, .flag-urgent *) {

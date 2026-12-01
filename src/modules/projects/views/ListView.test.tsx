@@ -143,16 +143,12 @@ describe('ListView: chú giải', () => {
     expect(entries().map((li) => li.textContent)).toEqual(['To Do', 'In Progress', 'Done', 'Cancelled', 'Hold', 'Urgent']);
   });
 
-  it('chữ chỉ thị không in đậm', () => {
+  it('dùng chung kiểu badge của Gantt: có icon, không gạch chân chữ', () => {
     show();
-    entries()
-      .slice(0, 5)
-      .forEach((li) => expect(li.querySelector('.underline')!.className).not.toContain('font-bold'));
-  });
-
-  it('gạch chân đúng chữ chỉ thị', () => {
-    show();
-    expect(entries().map((li) => li.querySelector('.underline')?.textContent ?? '')).toEqual(['T', 'P', 'D', 'C', 'H', '']);
+    for (const li of entries()) {
+      expect(li.querySelector('svg')).not.toBeNull();
+      expect(li.querySelector('.underline')).toBeNull();
+    }
   });
 });
 

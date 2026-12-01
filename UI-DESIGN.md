@@ -54,8 +54,8 @@ Giá trị màu (hex)  →  token ngữ nghĩa (CSS variable, :root và :root.da
 
 ### 1.4. Trạng thái
 
-Pill, thanh Gantt và sự kiện lịch dùng chung: nền pastel, chữ tối (chế độ tối thì ngược lại) và
-viền đậm. Icon trạng thái tô màu viền.
+Pill và thanh Gantt dùng chung: nền pastel, chữ tối (chế độ tối thì ngược lại) và
+màu viền đậm. Icon trạng thái tô màu viền.
 
 | Trạng thái | Sáng: nền / chữ / viền | Tối: nền / chữ / viền |
 |---|---|---|
@@ -173,6 +173,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
 | `DateInput` | Chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
 | `Toggle` | Mở, đóng nhánh |
+| `ResizeHandle` | `label`, `value`, `min`, `max`, `step`, `resetValue`, `onChange`; mép phân tách dọc kéo chuột hoặc phím (mũi tên, Home, End), bấm đúp về `resetValue`; nhớ độ rộng bằng `createStoredWidth` (`shared/lib/`) |
 | `PercentSlider` | `value`, `label`, `onCommit`; giá trị % trong ô có viền (để nhận ra là bấm được) mở thanh trượt (Radix Popover) có chốt bước 10; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ |
 | `SegmentedControl` | `label`, `value`, `options`, `onChange`; chọn một trong vài chế độ (radio) |
 | `FooterNotice` | Thông báo kết quả ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
@@ -186,16 +187,16 @@ rộng; module Dự án bật), `NotFoundPage`.
 Cấp ứng dụng (`src/app/auth/`, không dùng lại ở module): `AuthGate`, `LoginPage`, `LogoutButton`.
 
 Riêng module Dự án: `TypeBadge`, `StatusIcon`, `StatusPill`, `UrgentFlag`, `StatusField`,
-`StatusLetters`, `StatusLegend` (tham số `letters`), `UndoToast`, `UndoBar` (đổi trạng thái cả nhánh,
+`StatusLetters`, `StatusLegend`, `UndoToast`, `UndoBar` (đổi trạng thái cả nhánh,
 co giãn ngày), `NumberInput` (số nguyên trong khoảng `min`–`max`: số ngày, %; lưu khi Enter hoặc rời ô, Esc bỏ, lăn chuột thì rời ô), `AddButton` (nút + trên mục: hiện khi trỏ
-hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`,
+hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`, `MindCard` (node Mindmap, sửa tên tại chỗ), `NodeSearch` (ô tìm node),
 `SaveStatus` (trạng thái lưu; lỗi dùng màu `danger`, đọc bằng trình đọc màn hình; số giây đếm ngược
 không được đọc liên tục), `DbTarget` (tên database), `FilterArea` (phủ thông báo khi không mục nào
 khớp bộ lọc).
 
 **Chú giải trạng thái là bộ lọc:** mỗi badge là nút bật, tắt (`aria-pressed`); đang chọn có viền
 `primary` và nền `selected`; nút Bỏ lọc (`RotateCcw`) đứng cạnh, vô hiệu khi chưa lọc. Cấp cha không
-khớp: chữ `text-muted` (không in nghiêng); thanh Gantt và nút Mindmap viền đứt. Mục khớp không bị làm
+khớp: chữ `text-muted` (không in nghiêng); thanh Gantt mờ 45%, nút Mindmap viền đứt. Mục khớp không bị làm
 mờ dù đã Cancelled.
 
 Thông báo có thể phát sinh khi bảng trượt hoặc hộp thoại đang mở: Toast nằm ngoài không dùng được bằng
@@ -227,16 +228,16 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 - Cột Trạng thái của Danh sách dùng chữ chỉ thị **T, P, D, C, H** (To Do, In Progress, Done,
   Cancelled, Hold) chữ thường, không đậm, mang màu viền; trạng thái hiện tại và chữ đang trỏ vào có
   nền `--color-bg-letter`, chữ trên nền đó dùng màu `-text` để đạt AA. Mọi chữ đậm như nhau, kể cả chữ bị
-  khóa ở mục cha. Chú giải gạch chân và tô màu đúng chữ đó trong tên. Tên đầy đủ có ở tooltip.
+  khóa ở mục cha. Tên đầy đủ có ở tooltip. Hàng chú giải giống nhau ở mọi view (pill).
 - Ở danh sách, card, chi tiết: **pill gồm icon hoặc chấm + nhãn chữ**.
-- Ở chỗ hẹp (thanh Gantt, lịch, nút mindmap, danh sách trên điện thoại): icon trạng thái theo mục 4,
+- Ở chỗ hẹp (thanh Gantt, nút mindmap, danh sách trên điện thoại): icon trạng thái theo mục 4,
   kèm chú giải trên view và nhãn cho trình đọc màn hình.
 - **Badge** là phân loại cấp hoặc trạng thái của bản ghi: bo 4px. **Tag** là nhãn lọc: bo tròn, có viền.
 - **Việc Urgent chưa xong phải nổi nhất:** dòng và thẻ có nền `flag-urgent-tint`, vạch hồng bên trái
-  và nhãn Urgent (chỗ hẹp: icon lửa); thanh Gantt và sự kiện lịch có viền hồng. Mục cha hiện số mục
+  và nhãn Urgent (chỗ hẹp: icon lửa); thanh Gantt có viền hồng. Mục cha hiện số mục
   cấp dưới đang Urgent.
 - **Done hiện như bình thường**, riêng tên trong Danh sách gạch giữa (màu chữ thường). Chỉ **Cancelled lùi xuống nền:** chữ `text-muted` gạch ngang, không giảm
-  opacity của chữ; thanh Gantt và sự kiện lịch mờ 55%, viền đứt.
+  opacity của chữ; thanh Gantt mờ 55%.
 
 ### 5.3. Bảng
 
@@ -318,9 +319,9 @@ Quy tắc chung:
 | View | Quy tắc riêng |
 |---|---|
 | Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1050px), hẹp hơn 1000px thì ẩn nhãn cấp; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc |
-| Lịch tháng | Lọc theo cấp; quá nhiều thì gộp "+ thêm" |
-| Gantt | Mục cha là thanh mảnh, tiến độ là dải màu ở đáy; vạch hôm nay; cảm ứng chỉ xem |
-| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút |
+| Lịch tháng | Chỉ lưới tháng, chưa hiện công việc |
+| Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; cảm ứng chỉ xem |
+| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; bấm chữ tên sửa tại chỗ; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
 
 ## 9. Tiếp cận
 

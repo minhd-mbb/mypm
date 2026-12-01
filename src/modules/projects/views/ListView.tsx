@@ -16,7 +16,7 @@ import { useProjectRoute } from '../routing';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
 
-/** Trạng thái cần chú ý: chữ ở cột Trạng thái in đậm. */
+/** Trạng thái cần chú ý: chữ ở cột Trạng thái của mục cuối nhánh in đậm. */
 const ACTIVE: readonly Status[] = ['in_progress', 'pending'];
 
 export function ListView({ tree }: { tree: Tree }) {
@@ -55,14 +55,14 @@ export function ListView({ tree }: { tree: Tree }) {
             openTo(level);
           }}
         />
-        <StatusLegend letters />
+        <StatusLegend />
       </div>
       <FilterArea
         empty={empty}
         className="overflow-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
       >
         {/* Chiều cao dòng cố định để đường kẻ ở phần trống khớp với dòng dữ liệu. */}
-        <div className="@container flex min-h-full flex-col [--row-h:40px] md:min-w-[940px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[1050px]">
+        <div className="@container flex min-h-full flex-col [--row-h:40px] md:min-w-[940px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[1080px]">
           <table className="w-full table-fixed border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <tr className="text-center whitespace-nowrap uppercase [&>th]:px-2 [&>th]:py-2 [&>th]:font-medium">
@@ -70,8 +70,8 @@ export function ListView({ tree }: { tree: Tree }) {
                 <th>Công việc</th>
                 <th className="hidden w-25 md:table-cell">Trạng thái</th>
                 <th className="hidden w-32 md:table-cell pointer-coarse:w-59">Chuyển</th>
-                <th className="w-19 px-1.5! md:w-31">Bắt đầu</th>
-                <th className="w-19 px-1.5! md:w-31">Kết thúc</th>
+                <th className="w-19 px-1.5! md:w-38">Bắt đầu</th>
+                <th className="w-19 px-1.5! md:w-38">Kết thúc</th>
                 <th className="hidden w-16 px-1! md:table-cell">Số ngày</th>
                 <th className="hidden w-15 md:table-cell">%</th>
                 <th className="hidden w-18 px-1! md:table-cell">Tiến độ</th>
@@ -97,7 +97,8 @@ export function ListView({ tree }: { tree: Tree }) {
                 const tone = rowTone(node, filtering);
                 // Mục đã đóng gạch giữa tên; không gạch chân khi trỏ để khỏi mất nét gạch giữa.
                 const struck = isClosed(node.status);
-                const emphasized = ACTIVE.includes(node.status) || node.urgentShown;
+                // Chỉ mục cuối nhánh (không có con) được in đậm.
+                const emphasized = !isParent && (ACTIVE.includes(node.status) || node.urgentShown);
                 // Điện thoại chỉ hiển thị ngày; màn hình lớn sửa được, mục cha thì co giãn cấp dưới.
                 const dateCell = (field: 'start' | 'end') => (
                   <td
@@ -108,7 +109,7 @@ export function ListView({ tree }: { tree: Tree }) {
                     )}
                     {detailed && (
                       <DateInput
-                        className="field field-quiet hidden w-full md:block"
+                        className="field field-quiet hidden w-full px-1! md:block"
                         aria-label={`${field === 'start' ? 'Bắt đầu' : 'Kết thúc'} của ${node.name}`}
                         value={node[field]}
                         min={field === 'end' ? node.start : undefined}

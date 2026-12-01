@@ -1,5 +1,14 @@
 import { Flame } from 'lucide-react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import { ResizeHandle } from '../../../shared/ui/ResizeHandle';
 import { Toggle } from '../../../shared/ui/Toggle';
 import { AddButton } from '../components/AddButton';
 import { rowTone, StatusIcon, StatusLegend, statusSummary } from '../components/common';
@@ -10,6 +19,7 @@ import type { Computed, Items } from '../domain/types';
 import { useData } from '../store/data';
 import { useProjectRoute } from '../routing';
 import { markClass } from './appearance';
+import { NAME_DEFAULT, NAME_MAX, NAME_MIN, NAME_STEP, useGanttNameWidth } from './ganttWidth';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
 
@@ -47,6 +57,8 @@ export function GanttView() {
   const [zoom, setZoom] = useState<Zoom>('week');
   const [drag, setDrag] = useState<Drag | null>(null);
   const dayW = ZOOM[zoom];
+  const nameWidth = useGanttNameWidth((s) => s.width);
+  const setNameWidth = useGanttNameWidth((s) => s.setWidth);
 
   const committed = useMemo(() => buildTree(items), [items]);
   // Trong lúc kéo, xem trước kết quả để các cấp trên cập nhật ngay.
@@ -143,7 +155,7 @@ export function GanttView() {
   };
 
   const nameColumn =
-    'sticky left-0 z-20 w-40 shrink-0 border-r border-slate-200 bg-white md:w-80 dark:border-slate-800 dark:bg-slate-900';
+    'sticky left-0 z-20 w-40 shrink-0 border-r border-slate-200 bg-white md:w-(--name-w) dark:border-slate-800 dark:bg-slate-900';
 
   return (
     <div className="flex h-full flex-col">
@@ -171,146 +183,163 @@ export function GanttView() {
       </div>
 
       <FilterArea empty={empty} className="flex flex-col">
-        <div
-          ref={scrollRef}
-          className="min-h-0 flex-1 overflow-auto border-t border-slate-200 bg-white select-none dark:border-slate-800 dark:bg-slate-900"
-        >
-          <div className="w-max">
-            {/* Tiêu đề thời gian */}
-            <div className="sticky top-0 z-30 flex border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-              <div className={`${nameColumn} flex items-end px-3 pb-1 text-xs font-medium text-slate-500`}>Tên</div>
-              <div className="relative h-12" style={{ width }}>
-                {months.map((m) => (
-                  <div
-                    key={m.key}
-                    className="absolute top-0 h-6 overflow-clip border-l border-slate-200 text-xs leading-6 font-semibold whitespace-nowrap dark:border-slate-700"
-                    style={{ left: m.from * dayW, width: m.length * dayW }}
-                  >
-                    {/* Nhãn tháng bám theo mép trái khi cuộn ngang. */}
-                    <span className="sticky left-40 inline-block px-1.5 md:left-80">
-                      Tháng {Number(m.key.slice(5))}/{m.key.slice(0, 4)}
-                    </span>
-                  </div>
-                ))}
-                {days.map((d, i) => {
-                  if (zoom === 'month' || (zoom === 'week' && weekday(d) !== 1)) return null;
+        {/* Mép kéo nằm ngoài vùng cuộn nên đứng yên khi cuộn ngang. */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <ResizeHandle
+            label="Độ rộng cột tên"
+            value={nameWidth}
+            min={NAME_MIN}
+            max={NAME_MAX}
+            step={NAME_STEP}
+            resetValue={NAME_DEFAULT}
+            onChange={setNameWidth}
+            className="absolute inset-y-0 z-30 hidden md:block"
+            style={{ left: nameWidth - 4 }}
+          />
+          <div
+            ref={scrollRef}
+            className="min-h-0 flex-1 overflow-auto border-t border-slate-200 bg-white select-none dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="w-max" style={{ '--name-w': `${nameWidth}px` } as CSSProperties}>
+              {/* Tiêu đề thời gian */}
+              <div className="sticky top-0 z-30 flex border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className={`${nameColumn} flex items-end px-3 pb-1 text-xs font-medium text-slate-500`}>Tên</div>
+                <div className="relative h-12" style={{ width }}>
+                  {months.map((m) => (
+                    <div
+                      key={m.key}
+                      className="absolute top-0 h-6 overflow-clip border-l border-slate-200 text-xs leading-6 font-semibold whitespace-nowrap dark:border-slate-700"
+                      style={{ left: m.from * dayW, width: m.length * dayW }}
+                    >
+                      {/* Nhãn tháng bám theo mép trái khi cuộn ngang. */}
+                      <span className="sticky left-40 inline-block px-1.5 md:left-(--name-w)">
+                        Tháng {Number(m.key.slice(5))}/{m.key.slice(0, 4)}
+                      </span>
+                    </div>
+                  ))}
+                  {days.map((d, i) => {
+                    if (zoom === 'month' || (zoom === 'week' && weekday(d) !== 1)) return null;
+                    return (
+                      <div
+                        key={d}
+                        className="absolute top-6 h-6 overflow-hidden border-l border-slate-100 text-center text-[11px] leading-6 text-slate-500 dark:border-slate-800"
+                        style={{ left: i * dayW, width: dayW * (zoom === 'week' ? 7 : 1) }}
+                      >
+                        {zoom === 'week' ? formatShort(d) : Number(d.slice(8))}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="relative">
+                {/* Nền: cuối tuần, đường chia tuần, vạch hôm nay */}
+                <div className="pointer-events-none absolute inset-y-0 left-40 md:left-(--name-w)" style={{ width }}>
+                  {days.map((d, i) => {
+                    const day = weekday(d);
+                    return (
+                      <div key={d}>
+                        {zoom !== 'month' && (day === 0 || day === 6) && (
+                          <div
+                            className="absolute inset-y-0 bg-slate-100/70 dark:bg-slate-800/40"
+                            style={{ left: i * dayW, width: dayW }}
+                          />
+                        )}
+                        {(day === 1 || zoom === 'day') && (
+                          <div className="absolute inset-y-0 w-px bg-slate-100 dark:bg-slate-800" style={{ left: i * dayW }} />
+                        )}
+                      </div>
+                    );
+                  })}
+                  <div className="absolute inset-y-0 w-0.5 bg-red-500" style={{ left: todayX + dayW / 2 }} />
+                </div>
+
+                {rows.map(({ node, depth, open, expandable, context }) => {
+                  const isParent = node.childIds.length > 0;
+                  const left = diffDays(range.start, node.start) * dayW;
+                  const barWidth = duration(node.start, node.end) * dayW;
+                  const percent = progressPercent(node);
+                  const dragging = drag?.id === node.id;
+                  const done = percent === null ? '' : `, ${percent}% hoàn thành`;
                   return (
                     <div
-                      key={d}
-                      className="absolute top-6 h-6 overflow-hidden border-l border-slate-100 text-center text-[11px] leading-6 text-slate-500 dark:border-slate-800"
-                      style={{ left: i * dayW, width: dayW * (zoom === 'week' ? 7 : 1) }}
+                      key={node.id}
+                      className="flex border-b border-slate-100 dark:border-slate-800"
+                      style={{ height: ROW_H }}
                     >
-                      {zoom === 'week' ? formatShort(d) : Number(d.slice(8))}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="relative">
-              {/* Nền: cuối tuần, đường chia tuần, vạch hôm nay */}
-              <div className="pointer-events-none absolute inset-y-0 left-40 md:left-80" style={{ width }}>
-                {days.map((d, i) => {
-                  const day = weekday(d);
-                  return (
-                    <div key={d}>
-                      {zoom !== 'month' && (day === 0 || day === 6) && (
+                      <div className={`group ${nameColumn} flex items-center gap-1 pr-2`} style={{ paddingLeft: depth * 12 + 2 }}>
+                        <Toggle open={open} hidden={!expandable} onClick={() => toggle(node)} />
+                        <button
+                          type="button"
+                          className={`min-w-0 cursor-pointer truncate text-left text-sm hover:underline ${isParent ? 'font-medium' : ''} ${context ? 'text-muted' : rowTone(node, filtering).name}`}
+                          title={node.name}
+                          onClick={() => openDetail(node.id)}
+                        >
+                          {node.name}
+                        </button>
+                        <AddButton node={node} className="ml-auto" />
+                      </div>
+                      <div className="relative" style={{ width }}>
                         <div
-                          className="absolute inset-y-0 bg-slate-100/70 dark:bg-slate-800/40"
-                          style={{ left: i * dayW, width: dayW }}
-                        />
-                      )}
-                      {(day === 1 || zoom === 'day') && (
-                        <div className="absolute inset-y-0 w-px bg-slate-100 dark:bg-slate-800" style={{ left: i * dayW }} />
-                      )}
-                    </div>
-                  );
-                })}
-                <div className="absolute inset-y-0 w-0.5 bg-red-500" style={{ left: todayX + dayW / 2 }} />
-              </div>
-
-              {rows.map(({ node, depth, open, expandable, context }) => {
-                const isParent = node.childIds.length > 0;
-                const left = diffDays(range.start, node.start) * dayW;
-                const barWidth = duration(node.start, node.end) * dayW;
-                const percent = progressPercent(node) ?? 0;
-                const dragging = drag?.id === node.id;
-                return (
-                  <div
-                    key={node.id}
-                    className="flex border-b border-slate-100 dark:border-slate-800"
-                    style={{ height: ROW_H }}
-                  >
-                    <div className={`group ${nameColumn} flex items-center gap-1 pr-2`} style={{ paddingLeft: depth * 12 + 2 }}>
-                      <Toggle open={open} hidden={!expandable} onClick={() => toggle(node)} />
-                      <button
-                        type="button"
-                        className={`min-w-0 cursor-pointer truncate text-left text-sm hover:underline ${isParent ? 'font-medium' : ''} ${context ? 'text-muted' : rowTone(node, filtering).name}`}
-                        title={node.name}
-                        onClick={() => openDetail(node.id)}
-                      >
-                        {node.name}
-                      </button>
-                      <AddButton node={node} className="ml-auto" />
-                    </div>
-                    <div className="relative" style={{ width }}>
-                      <div
-                        data-bar={node.id}
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`${node.name}: ${formatDate(node.start)} đến ${formatDate(node.end)}, ${statusSummary(node)}`}
-                        title={`${node.name}\n${formatDate(node.start)} – ${formatDate(node.end)} (${duration(node.start, node.end)} ngày)`}
-                        className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} group absolute z-10 cursor-grab border border-(--st-border) bg-(--st-bg) text-(--st-text) active:cursor-grabbing ${
-                          isParent ? 'top-2.5 h-4 rounded-sm' : 'top-1.5 h-6 rounded-md'
-                        } ${dragging ? 'ring-2 ring-indigo-400' : ''}`}
-                        style={{ left, width: barWidth }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') openDetail(node.id);
-                        }}
-                        onClick={(e) => {
-                          // Chuột đã được xử lý ở pointerup; click này dành cho cảm ứng.
-                          if ((e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') openDetail(node.id);
-                        }}
-                        {...dragProps(node, 'move')}
-                      >
-                        {/* Tiến độ của mục cha: dải màu ở đáy thanh. */}
-                        {isParent && (
-                          <div
-                            className="pointer-events-none absolute bottom-0 left-0 h-1 bg-(--st-border)"
-                            style={{ width: `${percent}%` }}
-                          />
-                        )}
-                        {barWidth >= 18 && (
-                          <span className="pointer-events-none absolute inset-y-0 left-0.5 flex items-center gap-0.5">
-                            {node.urgentShown && barWidth >= 34 && (
-                              <Flame className="size-3.5 text-(--color-flag-urgent-border)" aria-hidden />
-                            )}
-                            <StatusIcon status={node.status} decorative />
+                          data-bar={node.id}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`${node.name}: ${formatDate(node.start)} đến ${formatDate(node.end)}, ${statusSummary(node)}${done}`}
+                          title={`${node.name}\n${formatDate(node.start)} – ${formatDate(node.end)} (${duration(node.start, node.end)} ngày)${done}`}
+                          className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} group absolute z-10 cursor-grab overflow-hidden bg-(--st-bg) text-(--st-text) active:cursor-grabbing ${
+                            isParent ? 'top-2.5 h-4 rounded-sm' : 'top-1.5 h-6 rounded-md'
+                          } ${dragging ? 'ring-2 ring-indigo-400' : ''}`}
+                          style={{ left, width: barWidth }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') openDetail(node.id);
+                          }}
+                          onClick={(e) => {
+                            // Chuột đã được xử lý ở pointerup; click này dành cho cảm ứng.
+                            if ((e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') openDetail(node.id);
+                          }}
+                          {...dragProps(node, 'move')}
+                        >
+                          {/* Phần đã hoàn thành: dải đậm hơn nền, tính từ mép trái. */}
+                          {percent !== null && (
+                            <span
+                              data-progress
+                              aria-hidden
+                              className="gantt-fill pointer-events-none absolute inset-y-0 left-0"
+                              style={{ width: `${percent}%` }}
+                            />
+                          )}
+                          {barWidth >= 18 && (
+                            <span className="gantt-icons pointer-events-none absolute inset-y-0 left-0.5 flex items-center gap-0.5">
+                              {node.urgentShown && barWidth >= 34 && (
+                                <Flame className="size-3.5 text-(--color-flag-urgent-border)" aria-hidden />
+                              )}
+                              <StatusIcon status={node.status} decorative />
+                            </span>
+                          )}
+                          {(['start', 'end'] as const).map((side) => (
+                            <span
+                              key={side}
+                              data-handle={side}
+                              className={`absolute inset-y-0 w-1/4 max-w-2 cursor-ew-resize rounded-md group-hover:bg-white/50 pointer-coarse:hidden ${
+                                side === 'start' ? 'left-0' : 'right-0'
+                              }`}
+                              {...dragProps(node, side)}
+                            />
+                          ))}
+                        </div>
+                        {dragging && (
+                          <span
+                            className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white dark:bg-slate-100 dark:text-slate-900"
+                            style={{ left: left + barWidth + 6 }}
+                          >
+                            {formatShort(node.start)} – {formatShort(node.end)}
                           </span>
                         )}
-                        {(['start', 'end'] as const).map((side) => (
-                          <span
-                            key={side}
-                            data-handle={side}
-                            className={`absolute inset-y-0 w-1/4 max-w-2 cursor-ew-resize rounded-md group-hover:bg-white/50 pointer-coarse:hidden ${
-                              side === 'start' ? 'left-0' : 'right-0'
-                            }`}
-                            {...dragProps(node, side)}
-                          />
-                        ))}
                       </div>
-                      {dragging && (
-                        <span
-                          className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white dark:bg-slate-100 dark:text-slate-900"
-                          style={{ left: left + barWidth + 6 }}
-                        >
-                          {formatShort(node.start)} – {formatShort(node.end)}
-                        </span>
-                      )}
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>

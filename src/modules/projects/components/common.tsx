@@ -127,24 +127,6 @@ export const STATUS_LETTER: Record<Status, string> = {
   pending: 'H',
 };
 
-/** Tên trạng thái với chữ chỉ thị được gạch chân và tô màu. */
-function MarkedLabel({ status }: { status: Status }) {
-  const label = STATUS_LABEL[status];
-  const letter = STATUS_LETTER[status];
-  const at = label.indexOf(letter);
-  return (
-    <>
-      {label.slice(0, at)}
-      <span
-        className={`status-${status} font-normal text-(--st-border) underline underline-offset-2 group-aria-pressed:text-(--st-text)`}
-      >
-        {letter}
-      </span>
-      {label.slice(at + 1)}
-    </>
-  );
-}
-
 function FilterToggle({
   label,
   pressed,
@@ -171,8 +153,8 @@ function FilterToggle({
   );
 }
 
-/** Chú giải trạng thái, đồng thời là bộ lọc. `letters`: khớp với cột chữ ở Danh sách. */
-export function StatusLegend({ letters = false }: { letters?: boolean }) {
+/** Chú giải trạng thái, đồng thời là bộ lọc; mọi view dùng chung. */
+export function StatusLegend() {
   const { filter, toggleStatusFilter, toggleUrgentFilter, clearFilter } = useProjectsUi();
   return (
     <div className="flex flex-wrap items-center gap-1">
@@ -184,13 +166,7 @@ export function StatusLegend({ letters = false }: { letters?: boolean }) {
             pressed={filter.statuses.includes(s)}
             onClick={() => toggleStatusFilter(s)}
           >
-            {letters ? (
-              <span>
-                <MarkedLabel status={s} />
-              </span>
-            ) : (
-              <StatusPill status={s} />
-            )}
+            <StatusPill status={s} />
           </FilterToggle>
         ))}
         <FilterToggle label="Urgent" pressed={filter.urgent} onClick={toggleUrgentFilter}>

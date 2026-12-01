@@ -1,0 +1,265 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useMemo } from 'react';
+import { MemoryRouter, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetStore, type FakeApi } from '../../../test/api';
+import { useNotice } from '../../../shared/lib/notice';
+import { NO_FILTER } from '../domain/filter';
+import { buildTree } from '../domain/tree';
+import { useData } from '../store/data';
+import { useProjectsUi } from '../store/ui';
+import MindmapView from './MindmapView';
+
+const EPIC = 's1-p1-e1';
+const TASK = `${EPIC}-t1`;
+
+let search = '';
+function Probe() {
+  search = useLocation().search;
+  return null;
+}
+function View() {
+  const items = useData((s) => s.items);
+  const tree = useMemo(() => buildTree(items), [items]);
+  return <MindmapView tree={tree} />;
+}
+const show = (scope = EPIC) =>
+  render(
+    <MemoryRouter initialEntries={[`/projects/mindmap?scope=${scope}`]}>
+      <View />
+      <Probe />
+    </MemoryRouter>,
+  );
+
+let api: FakeApi;
+const name = (id: string) => useData.getState().items[id].name;
+// Nút của React Flow ẩn cho tới khi đo được kích thước; jsdom không đo nên tìm cả phần tử ẩn.
+const button = (label: string) => screen.getByRole('button', { name: label, hidden: true });
+const card = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
+const title = (id: string) => button(`Sửa tên ${name(id)}`);
+const input = () => screen.queryByRole<HTMLInputElement>('textbox', { name: 'Tên mục', hidden: true });
+const notice = () => useNotice.getState().notice?.text ?? '';
+
+beforeEach(() => {
+  api = resetStore();
+  useNotice.setState({ notice: null });
+  useProjectsUi.setState({ expanded: {}, filter: NO_FILTER });
+  // jsdom chưa có hai API này, React Flow cần để dựng nút.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.stubGlobal(
+    'DOMMatrixReadOnly',
+    class {
+      m22 = 1;
+    },
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('Mindmap: thêm node', () => {
+  it('bấm + tạo ngay mục mới, mở nhánh cha và đánh dấu chọn, không mở bảng', async () => {
+    const { container } = show();
+    fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
+    await waitFor(() => expect(api.created).toHaveLength(1));
+    const [made] = api.created;
+    const parent = buildTree(useData.getState().items).byId[TASK];
+    expect(made).toMatchObject({ parentId: TASK, name: 'Subtask mới', status: 'todo', urgent: false });
+    expect(parent.childIds).toContain(made.id);
+    await waitFor(() => expect(card(container, made.id)).toHaveAttribute('data-selected', 'true'));
+    expect(search).toBe(`?scope=${EPIC}`);
+  });
+
+  it('bấm liên tiếp trong lúc chờ chỉ tạo một', async () => {
+    show();
+    const add = button(`Thêm Subtask vào ${name(TASK)}`);
+    fireEvent.click(add);
+    fireEvent.click(add);
+    await waitFor(() => expect(api.created).toHaveLength(1));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(api.attempts).toHaveLength(1);
+    await waitFor(() => expect(button(`Thêm Subtask vào ${name(TASK)}`)).toBeEnabled());
+  });
+
+  it('API từ chối thì báo lý do ở thanh trạng thái, không thêm node', async () => {
+    show();
+    api.createError = 'Mã mục đã tồn tại.';
+    const before = Object.keys(useData.getState().items).length;
+    fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
+    await waitFor(() => expect(notice()).toBe('Mã mục đã tồn tại.'));
+    expect(Object.keys(useData.getState().items)).toHaveLength(before);
+  });
+
+  it('đang lọc làm mục mới bị ẩn thì báo', async () => {
+    useData.getState().update(`${TASK}-u1`, { status: 'done' });
+    useProjectsUi.setState({ filter: { statuses: ['done'], urgent: false } });
+    show();
+    fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
+    await waitFor(() => expect(notice()).toBe('Đã thêm Subtask “Subtask mới”, đang bị bộ lọc ẩn'));
+  });
+
+  it('node Space vẫn mở bảng thêm vì Project cần key', () => {
+    show('s1');
+    fireEvent.click(button(`Thêm Project vào ${name('s1')}`));
+    expect(search).toContain('new=s1');
+    expect(api.attempts).toEqual([]);
+  });
+});
+
+describe('Mindmap: sửa tên trên node', () => {
+  // Không dùng userEvent cho nút này: sự kiện mousedown giả của nó thiếu `view`, d3-drag của React Flow vấp.
+  const edit = async () => {
+    fireEvent.click(title(TASK));
+    return input()!;
+  };
+
+  it('bấm tên thì hiện ô nhập chọn sẵn chữ, không mở bảng chi tiết', async () => {
+    show();
+    const old = name(TASK);
+    const field = await edit();
+    expect(field).toHaveFocus();
+    expect([field.value, field.selectionStart, field.selectionEnd]).toEqual([old, 0, old.length]);
+    expect(search).toBe(`?scope=${EPIC}`);
+  });
+
+  it.each(['Enter', 'rời ô'])('%s thì lưu', async (how) => {
+    show();
+    const field = await edit();
+    await userEvent.clear(field);
+    await userEvent.type(field, '  Khảo sát  ');
+    if (how === 'Enter') await userEvent.keyboard('{Enter}');
+    else fireEvent.blur(field);
+    expect(name(TASK)).toBe('Khảo sát');
+    expect(input()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Esc', 'Đổi{Escape}'],
+    ['tên trống', '   {Enter}'],
+  ])('%s thì giữ tên cũ', async (_, keys) => {
+    show();
+    const old = name(TASK);
+    const field = await edit();
+    await userEvent.clear(field);
+    await userEvent.type(field, keys);
+    expect(name(TASK)).toBe(old);
+    expect(input()).not.toBeInTheDocument();
+  });
+
+  it('bấm chỗ khác trên node thì mở bảng chi tiết', () => {
+    const { container } = show();
+    fireEvent.click(card(container, TASK));
+    expect(search).toContain(`item=${TASK}`);
+    expect(card(container, TASK)).toHaveAttribute('data-selected', 'true');
+  });
+});
+
+describe('Mindmap: tìm và căn node', () => {
+  const box = () => screen.getByRole('combobox', { name: 'Tìm node' });
+  const options = () => screen.queryAllByRole('option');
+  const center = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Căn node' });
+  const SUB = `${EPIC}-t3-u2`;
+  const rename = () => act(() => void useData.getState().updateText(SUB, { name: 'Đối soát hoá đơn' }));
+
+  it('gõ không dấu thấy kết quả kèm cấp và tên cha', async () => {
+    show();
+    rename();
+    await userEvent.type(box(), 'doi soat');
+    expect(options()).toHaveLength(1);
+    expect(options()[0]).toHaveTextContent('Đối soát hoá đơn');
+    expect(options()[0]).toHaveTextContent('Subtask');
+    expect(options()[0]).toHaveTextContent(name(`${EPIC}-t3`));
+  });
+
+  it.each(['chuột', 'bàn phím'])('chọn bằng %s thì mở nhánh, đánh dấu chọn, không mở bảng', async (how) => {
+    const { container } = show();
+    rename();
+    expect(card(container, SUB)).toBeNull();
+    await userEvent.type(box(), 'doi soat');
+    if (how === 'chuột') await userEvent.click(options()[0]);
+    else await userEvent.keyboard('{ArrowDown}{Enter}');
+    await waitFor(() => expect(card(container, SUB)).toHaveAttribute('data-selected', 'true'));
+    expect(options()).toEqual([]);
+    expect(search).toBe(`?scope=${EPIC}`);
+  });
+
+  it('mũi tên chuyển giữa các kết quả', async () => {
+    show();
+    await userEvent.type(box(), 'a');
+    const active = () => options().findIndex((o) => o.getAttribute('aria-selected') === 'true');
+    expect(active()).toBe(0);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowUp}');
+    expect(active()).toBe(1);
+    expect(box()).toHaveAttribute('aria-activedescendant', options()[1].id);
+  });
+
+  it('không có kết quả thì báo; Esc đóng danh sách', async () => {
+    show();
+    await userEvent.type(box(), 'zzzz');
+    expect(screen.getByText('Không tìm thấy')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByText('Không tìm thấy')).not.toBeInTheDocument();
+  });
+
+  it('Căn node khóa khi chưa chọn node nào', () => {
+    const { container } = show();
+    expect(center()).toBeDisabled();
+    fireEvent.click(card(container, TASK));
+    expect(center()).toBeEnabled();
+  });
+});
+
+describe('Mindmap: toàn màn hình', () => {
+  const full = (container: HTMLElement) => container.querySelector('[data-fullscreen="true"]') !== null;
+  const press = (label: string) => userEvent.click(screen.getByRole('button', { name: label }));
+
+  it('bật rồi tắt bằng nút', async () => {
+    const { container } = show();
+    expect(full(container)).toBe(false);
+    await press('Toàn màn hình');
+    expect(full(container)).toBe(true);
+    await press('Thoát toàn màn hình');
+    expect(full(container)).toBe(false);
+  });
+
+  it('Esc thoát, thông báo kết quả vẫn thấy khi đang toàn màn hình', async () => {
+    const { container } = show();
+    await press('Toàn màn hình');
+    act(() => useNotice.getState().show('Báo thử'));
+    expect(screen.getByRole('status')).toHaveTextContent('Báo thử');
+    await userEvent.keyboard('{Escape}');
+    expect(full(container)).toBe(false);
+  });
+
+  it('đang mở bảng chi tiết thì Esc không thoát toàn màn hình', async () => {
+    const { container } = show();
+    await press('Toàn màn hình');
+    fireEvent.click(card(container, TASK));
+    await userEvent.keyboard('{Escape}');
+    expect(full(container)).toBe(true);
+  });
+
+  it('Esc trong ô sửa tên chỉ bỏ sửa', async () => {
+    const { container } = show();
+    await press('Toàn màn hình');
+    fireEvent.click(title(TASK));
+    await userEvent.keyboard('{Escape}');
+    expect(input()).not.toBeInTheDocument();
+    expect(full(container)).toBe(true);
+  });
+
+  it('Esc đóng kết quả tìm trước', async () => {
+    const { container } = show();
+    await press('Toàn màn hình');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Tìm node' }), 'a');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryAllByRole('option')).toEqual([]);
+    expect(full(container)).toBe(true);
+  });
+});
