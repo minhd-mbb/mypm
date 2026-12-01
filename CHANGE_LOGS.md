@@ -23,6 +23,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Lịch tháng: tạm không hiện công việc, bỏ ô chọn cấp và kéo thả; để dành cho công việc lặp lại (REQ-20261201-03).
 - Gantt: kéo được đường chia cột Tên (component mới `ResizeHandle`, thanh bên dùng chung); thanh tô dải theo % hoàn thành, bỏ viền, Urgent giữ viền hồng (REQ-20261201-03).
 - Mindmap: **+** tạo ngay mục con, sửa tên trên node, tìm node, căn node, toàn màn hình (REQ-20261201-03).
+- Commit `3ce09d9` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-30
 
