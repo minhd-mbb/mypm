@@ -4,6 +4,7 @@
  */
 import { create } from 'zustand';
 import type { Item, Status } from '../domain/types';
+import { isFilledName } from '../domain/validate';
 import { useData } from './data';
 import { registerUnsaved } from './lifecycle';
 
@@ -28,11 +29,15 @@ export function changedText(draft: Draft | undefined, item: Item | undefined): P
   return changed;
 }
 
+/** Tên đang sửa thành trống: API sẽ từ chối nên không được gửi. */
+export const hasBlankName = (changed: Partial<Pick<Item, TextField>>): boolean =>
+  changed.name !== undefined && !isFilledName(changed.name);
+
 interface DraftState {
   drafts: Record<string, Draft>;
   edit: (id: string, field: TextField, value: string) => void;
   discard: (id: string) => void;
-  /** Gửi phần đã đổi. `true` khi đã lưu (hoặc không có gì để lưu). */
+  /** Gửi phần đã đổi. `true` khi đã lưu (hoặc không có gì để lưu); tên trống thì không gửi gì. */
   save: (id: string) => Promise<boolean>;
 }
 
@@ -52,6 +57,7 @@ export const useDrafts = create<DraftState>()((set, get) => {
     save: async (id) => {
       const sent = changedText(get().drafts[id], useData.getState().items[id]);
       if (Object.keys(sent).length === 0) return true;
+      if (hasBlankName(sent)) return false;
       put(id, { ...get().drafts[id], failed: false });
       const saved = await useData.getState().updateText(id, sent);
       const draft = get().drafts[id];

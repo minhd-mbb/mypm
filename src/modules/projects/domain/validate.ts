@@ -7,6 +7,9 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isItemId = (value: string): boolean => ID_PATTERN.test(value);
 
+/** Tên mục phải có ít nhất một ký tự không phải khoảng trắng. */
+export const isFilledName = (name: string): boolean => name.trim() !== '';
+
 export function isDate(value: unknown): value is string {
   if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false;
   // Loại ngày không tồn tại như 2026-02-30.
