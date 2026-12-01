@@ -27,6 +27,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Thêm thiết kế ngắn `docs/superpowers/specs/2026-12-01-so-ngay-can-giua-design.md` (REQ-20261201-04).
 - Danh sách: Số ngày thêm thanh trượt 0–30 (vẫn gõ được tới 3650); cột ngày hẹp lại; căn giữa cột Chuyển, Bắt đầu, Kết thúc, Số ngày; nền hover cột Chuyển đậm hơn (REQ-20261201-04).
 - Mindmap: tạo node bằng + thì đưa node mới vào giữa khung (REQ-20261201-04).
+- Commit `e51fb27` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-30
 
