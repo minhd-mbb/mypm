@@ -1,0 +1,108 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { ModuleFrame } from './ModuleFrame';
+import { SIDEBAR_MAX, SIDEBAR_MIN, useSidebarWidth } from './sidebarWidth';
+
+const KEY = 'mypm-sidebar-width';
+
+const show = (resizable = true) =>
+  render(
+    <ModuleFrame title="Dự án" heading="MyPM" sidebar={() => <p>Cây</p>} sidebarResizable={resizable}>
+      nội dung
+    </ModuleFrame>,
+  );
+const handle = () => screen.getByRole('separator', { name: 'Độ rộng thanh bên' });
+const width = () => handle().closest('aside')!.style.width;
+const press = async (keys: string) => {
+  handle().focus();
+  await userEvent.keyboard(keys);
+};
+const drag = (from: number, to: number) => {
+  fireEvent.pointerDown(handle(), { clientX: from, button: 0, pointerId: 1 });
+  fireEvent.pointerMove(handle(), { clientX: to, pointerId: 1 });
+  fireEvent.pointerUp(handle(), { clientX: to, pointerId: 1 });
+};
+
+beforeEach(() => useSidebarWidth.setState({ width: SIDEBAR_MAX }));
+
+describe('thanh bên co giãn', () => {
+  it('mặc định rộng nhất, nêu giới hạn cho trình đọc màn hình', () => {
+    show();
+    expect([SIDEBAR_MIN, SIDEBAR_MAX]).toEqual([160, 256]);
+    expect(width()).toBe('256px');
+    expect(handle()).toHaveAttribute('aria-valuenow', '256');
+    expect(handle()).toHaveAttribute('aria-valuemin', '160');
+    expect(handle()).toHaveAttribute('aria-valuemax', '256');
+    expect(handle()).toHaveAttribute('aria-orientation', 'vertical');
+  });
+
+  it.each([
+    ['{ArrowLeft}', 240],
+    ['{ArrowLeft}{ArrowLeft}{ArrowRight}', 240],
+    ['{ArrowRight}', 256],
+    ['{Home}', 160],
+    ['{Home}{ArrowLeft}', 160],
+    ['{Home}{End}', 256],
+  ])('phím %s cho %ipx', async (keys, expected) => {
+    show();
+    await press(keys);
+    expect(width()).toBe(`${expected}px`);
+  });
+
+  it.each([
+    [256, 200, 200],
+    [256, 10, 160],
+    [256, 900, 256],
+  ])('kéo từ %i tới %i cho %ipx', (from, to, expected) => {
+    show();
+    drag(from, to);
+    expect(width()).toBe(`${expected}px`);
+  });
+
+  it('thả chuột rồi thì rê tiếp không đổi', () => {
+    show();
+    drag(256, 220);
+    fireEvent.pointerMove(handle(), { clientX: 180, pointerId: 1 });
+    expect(width()).toBe('220px');
+  });
+
+  it('nút chuột phải không kéo', () => {
+    show();
+    fireEvent.pointerDown(handle(), { clientX: 256, button: 2, pointerId: 1 });
+    fireEvent.pointerMove(handle(), { clientX: 200, pointerId: 1 });
+    expect(width()).toBe('256px');
+  });
+
+  it('bấm đúp trả về rộng nhất', async () => {
+    show();
+    await press('{Home}');
+    await userEvent.dblClick(handle());
+    expect(width()).toBe('256px');
+  });
+
+  it('nhớ độ rộng trên trình duyệt', async () => {
+    show();
+    await press('{ArrowLeft}');
+    expect(JSON.parse(localStorage.getItem(KEY)!).state.width).toBe(240);
+  });
+
+  it.each([
+    [200, 200],
+    [20, 160],
+    [9000, 256],
+    [200.6, 201],
+    ['rộng', 256],
+    [null, 256],
+  ])('giá trị đã lưu %j đọc thành %i', async (saved, expected) => {
+    localStorage.setItem(KEY, JSON.stringify({ state: { width: saved }, version: 0 }));
+    await useSidebarWidth.persist.rehydrate();
+    expect(useSidebarWidth.getState().width).toBe(expected);
+  });
+
+  it('không bật thì không có mép kéo, rộng như cũ', () => {
+    const { container } = show(false);
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    expect(container.querySelector('aside')!.style.width).toBe('256px');
+  });
+});

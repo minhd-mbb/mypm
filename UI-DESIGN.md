@@ -103,7 +103,8 @@ phải có giấy phép mở, đủ dấu tiếng Việt và được đồng ý
 - Ô nhập liệu trên điện thoại dùng 16px để trình duyệt không tự phóng to.
 - Cột số và ngày dùng `tabular-nums`.
 - Ngày hiển thị `dd/MM/yyyy` (rút gọn `dd/MM`).
-- Nhãn viết hoa chữ cái đầu câu (sentence case); không viết hoa toàn bộ, trừ badge cấp.
+- Nhãn viết hoa chữ cái đầu câu (sentence case); không viết hoa toàn bộ, trừ badge cấp, tiêu đề cột và cột Trạng thái
+  của Danh sách (viết hoa bằng CSS, nội dung giữ nguyên).
 
 ## 3. Khoảng cách, hình khối, bề mặt
 
@@ -172,13 +173,15 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
 | `DateInput` | Chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
 | `Toggle` | Mở, đóng nhánh |
+| `PercentSlider` | `value`, `label`, `onCommit`; giá trị % bấm vào mở thanh trượt (Radix Popover) có chốt bước 10; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ |
 | `SegmentedControl` | `label`, `value`, `options`, `onChange`; chọn một trong vài chế độ (radio) |
 | `FooterNotice` | Thông báo kết quả ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
 | `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
 | `VersionFooter` | Thanh trạng thái: `info`, số phiên bản và `action` (không bị cắt khi hẹp) bên trái; `notice` rồi `status` bên phải, `status` không bị cắt trước |
 | `Tooltip` | `content`, `side`; hiện ngay khi trỏ hoặc focus; Radix Tooltip |
 
-Khung bố cục (`src/shared/layout/`): `ModuleFrame`, `NotFoundPage`.
+Khung bố cục (`src/shared/layout/`): `ModuleFrame` (`sidebarResizable`: thanh bên kéo được từ 160 đến 256px, nhớ độ
+rộng; module Dự án bật), `NotFoundPage`.
 
 Cấp ứng dụng (`src/app/auth/`, không dùng lại ở module): `AuthGate`, `LoginPage`, `LogoutButton`.
 
@@ -232,12 +235,12 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 - **Việc Urgent chưa xong phải nổi nhất:** dòng và thẻ có nền `flag-urgent-tint`, vạch hồng bên trái
   và nhãn Urgent (chỗ hẹp: icon lửa); thanh Gantt và sự kiện lịch có viền hồng. Mục cha hiện số mục
   cấp dưới đang Urgent.
-- **Done hiện như bình thường.** Chỉ **Cancelled lùi xuống nền:** chữ `text-muted` gạch ngang, không giảm
+- **Done hiện như bình thường**, riêng tên trong Danh sách gạch giữa (màu chữ thường). Chỉ **Cancelled lùi xuống nền:** chữ `text-muted` gạch ngang, không giảm
   opacity của chữ; thanh Gantt và sự kiện lịch mờ 55%, viền đứt.
 
 ### 5.3. Bảng
 
-- Header dính trên, 11px/600, màu chữ phụ, sentence case.
+- Header dính trên, 11px/600, màu chữ phụ, sentence case. Danh sách: căn giữa và viết hoa toàn bộ.
 - Hàng ngăn bằng đường 1px; hover đổi nền.
 - Cột định danh dính trái khi bảng cuộn ngang.
 - Cột số căn phải.
@@ -314,7 +317,7 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và ô % dùng class `field-quiet` (như chữ thường, trỏ hoặc focus mới hiện viền, nền, icon lịch; không đổi kích thước); cột % căn phải, cột Tiến độ chỉ có thanh (`progressbar`); dòng cao cố định 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp |
+| Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1050px), hẹp hơn 1000px thì ẩn nhãn cấp; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc |
 | Lịch tháng | Lọc theo cấp; quá nhiều thì gộp "+ thêm" |
 | Gantt | Mục cha là thanh mảnh, tiến độ là dải màu ở đáy; vạch hôm nay; cảm ứng chỉ xem |
 | Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút |

@@ -193,7 +193,7 @@ describe('ListView: nhánh đang chọn', () => {
     expect(last.every((c) => c.classList.contains('border-b-primary'))).toBe(true);
     expect(framed(T1) && framed(SUB)).toBe(true);
     // Cạnh phải: điện thoại ở cột Kết thúc, màn rộng ở cột Tiến độ.
-    expect(first[4].className).toContain('max-md:border-r-primary');
+    expect(first[5].className).toContain('max-md:border-r-primary');
     expect(first.at(-1)!.className).toContain('md:border-r-primary');
     expect(framed(T2)).toBe(false);
     expect([...row(SUB).cells].some((c) => c.classList.contains('border-t-primary'))).toBe(false);

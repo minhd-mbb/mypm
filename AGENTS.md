@@ -45,7 +45,9 @@ file này và quy trình → skill):
 - Không build khi chủ dự án chưa duyệt tài liệu thiết kế.
 - Spec ở `docs/superpowers/specs/`, kế hoạch ở `docs/superpowers/plans/`, viết tiếng Việt.
 - **Chỉ commit, push khi chủ dự án yêu cầu**, kể cả bước commit mà skill hướng dẫn.
-- Làm tại chỗ trên nhánh tính năng, không tạo git worktree; không làm thẳng trên `main`.
+- Làm thẳng trên nhánh `main` (chủ dự án là người code duy nhất, chốt ngày 2026-12-01), không tạo nhánh tính
+  năng hay git worktree. Push `main` là phát hành lên production (Cloudflare tự build), nên chỉ commit khi đã
+  kiểm chứng; thay đổi cần migration phải nói rõ để chủ dự án migrate Supabase trước khi push.
 - Thực thi kế hoạch trong phiên (`executing-plans`). Tác vụ phức tạp (nhiều lớp, đụng bảo mật, dữ
   liệu) thì AI **chủ động đề xuất** dùng subagent, ví dụ review độc lập; việc đơn giản như sửa giao
   diện hoặc tính năng nhỏ thì không cần đề xuất. Chỉ dùng subagent khi chủ dự án đồng ý.

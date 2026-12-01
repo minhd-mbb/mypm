@@ -131,6 +131,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-17) nằm ở [BRD_proj
   hiển thị phạm vi đó.
 - Trình duyệt nhớ view và phạm vi cuối cùng, đóng mở ở Danh sách, Gantt, Mindmap và thanh bên, nhóm đang làm
   nổi. Không nhớ bộ lọc.
+- Từ 1024px, kéo mép phải của cây thư mục để đổi độ rộng từ 160 đến 256px (bàn phím: mũi tên, Home, End; bấm đúp về rộng nhất); trình duyệt nhớ độ rộng.
 - Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày, số ngày, % và trạng thái theo BR-04, BR-10, BR-11;
   bật tắt Urgent.
 - Đáy bảng chi tiết: **Save**, **Reset** (bỏ chữ tên, mô tả chưa lưu) bên trái; **Xóa** bên phải.
@@ -139,7 +140,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-17) nằm ở [BRD_proj
 
 | View | Yêu cầu |
 |---|---|
-| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc; đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04); sửa ngày của mọi mục trên màn hình rộng (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại; cột TT, số ngày, **%** (nhập ở mục cuối nhánh trên màn hình rộng, BR-03, BR-11) và thanh tiến độ theo %; ô ngày và ô % trông như chữ, trỏ hoặc focus mới hiện viền và icon lịch; phần trống dưới bảng có đường kẻ ngang như các dòng. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
+| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc. Cột theo thứ tự TT, Công việc, **Trạng thái**, **Chuyển trạng thái**, Bắt đầu, Kết thúc, Số ngày, %, Tiến độ; tiêu đề căn giữa, viết hoa. Cột Trạng thái hiện tên trạng thái viết hoa, căn giữa, đậm khi In Progress, Hold hoặc mục đang hiện Urgent. Cột Chuyển trạng thái đổi bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04). Tên mục Done, Cancelled gạch giữa. Trên màn hình rộng: sửa ngày của mọi mục (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); sửa **Số ngày** của mọi mục (BR-04, BR-09, BR-10); **%** của mục cuối nhánh bấm vào là mở thanh trượt chốt 0–100 bước 10 (BR-11; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ). Ô ngày và Số ngày trông như chữ, trỏ hoặc focus mới hiện viền. Mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại. Bảng vừa khung: tên dài xuống dòng, chỉ cuộn ngang khi khung hẹp hơn 940px (cảm ứng 1050px); khung hẹp hơn 1000px thì ẩn nhãn cấp; điện thoại ít cột và cắt tên dài bằng `…`. Phần trống dưới bảng có đường kẻ ngang. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
 | Lịch tháng | Chọn cấp hiển thị (mặc định Task); kéo để dời; kéo mép để đổi độ dài (mục cha co giãn cấp dưới) |
 | Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy |
 | Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp |

@@ -1,4 +1,5 @@
 import { DateInput } from '../../../shared/ui/DateInput';
+import { PercentSlider } from '../../../shared/ui/PercentSlider';
 import { Toggle } from '../../../shared/ui/Toggle';
 import { AddButton } from '../components/AddButton';
 import { rowTone, StatusIcon, StatusLegend, TypeBadge, UrgentFlag } from '../components/common';
@@ -7,13 +8,16 @@ import { NumberInput } from '../components/NumberInput';
 import { StatusLetters } from '../components/StatusLetters';
 import { duration, formatDate } from '../../../shared/lib/dates';
 import { branchRange, rowNumbers } from '../domain/outline';
-import { pathTo, progressPercent, type Tree } from '../domain/tree';
-import type { Computed } from '../domain/types';
+import { MAX_DURATION, pathTo, progressPercent, type Tree } from '../domain/tree';
+import { isClosed, STATUS_LABEL, type Computed, type Status } from '../domain/types';
 import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
 import { useProjectRoute } from '../routing';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
+
+/** Trạng thái cần chú ý: chữ ở cột Trạng thái in đậm. */
+const ACTIVE: readonly Status[] = ['in_progress', 'pending'];
 
 export function ListView({ tree }: { tree: Tree }) {
   const { rows, toggle, openTo, levels, empty, filtering } = useOutline('list', tree, 'epic');
@@ -21,6 +25,7 @@ export function ListView({ tree }: { tree: Tree }) {
   const setDates = useData((s) => s.setDates);
   const setStart = useData((s) => s.setStart);
   const setProgress = useData((s) => s.setProgress);
+  const setDuration = useData((s) => s.setDuration);
   const numbers = rowNumbers(rows.map((r) => r.node));
   // Nhánh đang chọn: nhánh mở bằng nút mũi tên sau cùng, nhớ theo phạm vi.
   const focusKey = scopeId ?? '';
@@ -57,18 +62,19 @@ export function ListView({ tree }: { tree: Tree }) {
         className="overflow-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
       >
         {/* Chiều cao dòng cố định để đường kẻ ở phần trống khớp với dòng dữ liệu. */}
-        <div className="flex min-h-full flex-col [--row-h:40px] md:min-w-[1112px] pointer-coarse:[--row-h:56px]">
+        <div className="@container flex min-h-full flex-col [--row-h:40px] md:min-w-[940px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[1050px]">
           <table className="w-full table-fixed border-collapse text-sm">
-            <thead className="sticky top-0 z-10 bg-slate-100 text-left text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-              <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
-                <th className="w-14 px-1.5! md:w-16 md:px-3!">TT</th>
+            <thead className="sticky top-0 z-10 bg-slate-100 text-xs text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+              <tr className="text-center uppercase [&>th]:px-2 [&>th]:py-2 [&>th]:font-medium">
+                <th className="w-14 px-1.5! md:w-11">TT</th>
                 <th>Công việc</th>
-                <th className="hidden w-44 md:table-cell pointer-coarse:w-64">Trạng thái</th>
-                <th className="w-19 px-1.5! md:w-36 md:px-3!">Bắt đầu</th>
-                <th className="w-19 px-1.5! md:w-36 md:px-3!">Kết thúc</th>
-                <th className="hidden w-20 text-right md:table-cell">Số ngày</th>
-                <th className="hidden w-22 pr-5! text-right md:table-cell">%</th>
-                <th className="hidden w-36 md:table-cell">Tiến độ</th>
+                <th className="hidden w-25 md:table-cell">Trạng thái</th>
+                <th className="hidden w-32 md:table-cell pointer-coarse:w-59">Chuyển trạng thái</th>
+                <th className="w-19 px-1.5! md:w-31">Bắt đầu</th>
+                <th className="w-19 px-1.5! md:w-31">Kết thúc</th>
+                <th className="hidden w-14 px-1! md:table-cell">Số ngày</th>
+                <th className="hidden w-15 md:table-cell">%</th>
+                <th className="hidden w-18 px-1! md:table-cell">Tiến độ</th>
               </tr>
             </thead>
             <tbody>
@@ -89,10 +95,13 @@ export function ListView({ tree }: { tree: Tree }) {
                 const isParent = node.childIds.length > 0;
                 const percent = progressPercent(node);
                 const tone = rowTone(node, filtering);
+                // Mục đã đóng gạch giữa tên; không gạch chân khi trỏ để khỏi mất nét gạch giữa.
+                const struck = isClosed(node.status);
+                const emphasized = ACTIVE.includes(node.status) || node.urgentShown;
                 // Điện thoại chỉ hiển thị ngày; màn hình lớn sửa được, mục cha thì co giãn cấp dưới.
                 const dateCell = (field: 'start' | 'end') => (
                   <td
-                    className={`px-1.5 py-1 md:px-3 ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary' : '')}`}
+                    className={`px-1.5 py-1 md:px-1 ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary' : '')}`}
                   >
                     {detailed && (
                     <span className="text-xs tabular-nums md:hidden">{formatDate(node[field])}</span>
@@ -116,17 +125,18 @@ export function ListView({ tree }: { tree: Tree }) {
                     key={node.id}
                     className={`group h-(--row-h) border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''}`}
                   >
-                    <td className={`px-1.5 py-1 text-xs text-muted tabular-nums md:px-3 ${tone.row} ${frame('border-l border-l-primary')}`}>{numbers[node.id]}</td>
+                    <td className={`px-1.5 py-1 text-xs text-muted tabular-nums md:px-2 ${tone.row} ${frame('border-l border-l-primary')}`}>{numbers[node.id]}</td>
                     {/* Bấm chỗ trống để mở, đóng nhánh; bàn phím dùng nút mũi tên. */}
                     <td
-                      className={`py-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame()}`}
+                      className={`relative py-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame()}`}
                       onClick={(e) => {
                         if (expandable && !(e.target as HTMLElement).closest('button')) flip(node, open, false);
                       }}
                     >
                       <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 14 + 4 }}>
                         <Toggle open={open} hidden={!expandable} onClick={() => flip(node, open, true)} />
-                        <span className="hidden sm:inline-flex">
+                        {/* Bảng hẹp thì bỏ nhãn cấp để tên còn đủ chỗ. */}
+                        <span className="hidden sm:inline-flex md:@max-[999px]:hidden">
                           <TypeBadge type={node.type} />
                         </span>
                         <span className="inline-flex md:hidden">
@@ -134,54 +144,63 @@ export function ListView({ tree }: { tree: Tree }) {
                         </span>
                         <button
                           type="button"
-                          className={`min-w-0 cursor-pointer truncate py-1 text-left hover:text-indigo-600 hover:underline ${isParent ? 'font-medium' : ''} ${tone.name}`}
-                          title={node.name}
+                          className={`min-w-0 cursor-pointer py-1 text-left max-md:truncate md:wrap-break-word hover:text-indigo-600 ${struck ? 'line-through' : 'hover:underline'} ${isParent ? 'font-medium' : ''} ${tone.name}`}
                           onClick={() => openDetail(node.id)}
                         >
                           {node.name}
                         </button>
-                        <span className="inline-flex md:hidden">
+                        <span className="ml-auto inline-flex 2xl:hidden">
                           <UrgentFlag node={node} compact />
                         </span>
-                        <span className="ml-auto hidden pl-1 md:inline-flex">
+                        <span className="ml-auto hidden 2xl:inline-flex">
                           <UrgentFlag node={node} />
                         </span>
-                        <AddButton node={node} className="max-md:ml-auto" />
+                        {/* Chuột: nút nổi trên mép ô nên không lấy chỗ của tên; cảm ứng: nằm trong dòng. */}
+                        <AddButton
+                          node={node}
+                          className="pointer-fine:absolute pointer-fine:top-1/2 pointer-fine:right-0.5 pointer-fine:-translate-y-1/2 pointer-fine:bg-surface pointer-fine:shadow-sm"
+                        />
                       </div>
                     </td>
-                    <td className={`hidden px-3 py-1 md:table-cell ${frame()}`}>
+                    <td
+                      className={`hidden px-1 py-1 text-center text-xs uppercase md:table-cell ${emphasized ? 'font-bold' : 'font-normal'} ${frame()}`}
+                    >
+                      {detailed && STATUS_LABEL[node.status]}
+                    </td>
+                    <td className={`hidden px-1 py-1 md:table-cell ${frame()}`}>
                       {detailed && <StatusLetters node={node} />}
                     </td>
                     {dateCell('start')}
                     {dateCell('end')}
-                    <td className={`hidden px-3 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
-                      {detailed && duration(node.start, node.end)}
+                    <td className={`hidden px-1 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
+                      {detailed && (
+                        <NumberInput
+                          className="field field-quiet w-full text-right"
+                          aria-label={`Số ngày của ${node.name}`}
+                          min={1}
+                          max={MAX_DURATION}
+                          value={duration(node.start, node.end)}
+                          onCommit={(days) => setDuration(node.id, days)}
+                        />
+                      )}
                     </td>
-                    <td className={`hidden px-3 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
+                    <td className={`hidden px-1 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
                       {!detailed ? null : percent === null ? (
-                        <span aria-hidden className="pr-2 text-xs text-muted">
+                        <span aria-hidden className="pr-1 text-xs text-muted">
                           —
                         </span>
                       ) : isParent || node.status === 'cancelled' ? (
-                        // Chỉ mục cuối nhánh chưa Cancelled mới nhập được.
-                        <span className="pr-2">{`${percent}%`}</span>
+                        // Chỉ mục cuối nhánh chưa Cancelled mới chỉnh được.
+                        <span className="pr-1">{`${percent}%`}</span>
                       ) : (
-                        <span className="relative inline-block w-16">
-                          <NumberInput
-                            className="field field-quiet w-full pr-5! text-right"
-                            aria-label={`% hoàn thành của ${node.name}`}
-                            min={0}
-                            max={100}
-                            value={percent}
-                            onCommit={(value) => setProgress(node.id, value)}
-                          />
-                          <span aria-hidden className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
-                            %
-                          </span>
-                        </span>
+                        <PercentSlider
+                          label={`% hoàn thành của ${node.name}`}
+                          value={percent}
+                          onCommit={(value) => setProgress(node.id, value)}
+                        />
                       )}
                     </td>
-                    <td className={`hidden px-3 py-1 md:table-cell ${frame('md:border-r md:border-r-primary')}`}>
+                    <td className={`hidden px-2 py-1 md:table-cell ${frame('md:border-r md:border-r-primary')}`}>
                       {!detailed ? null : percent === null ? (
                         <span role="img" aria-label="Không có mục nào để tính tiến độ" className="text-xs text-muted">
                           —

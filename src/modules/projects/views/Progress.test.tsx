@@ -28,8 +28,7 @@ const open = (query: string, panel = false) =>
 const list = () => open(`scope=${TASK}`);
 const item = (id: string) => useData.getState().items[id];
 const row = (id: string) => screen.getByRole('button', { name: item(id).name }).closest('tr')!;
-const field = (id: string) =>
-  screen.getByRole<HTMLInputElement>('spinbutton', { name: `% hoàn thành của ${item(id).name}` });
+const field = (id: string) => screen.getByRole('button', { name: `% hoàn thành của ${item(id).name}` });
 const bar = (id: string) => screen.getByRole('progressbar', { name: `Tiến độ của ${item(id).name}` });
 const percent = (id: string) => progressPercent(buildTree(useData.getState().items).byId[id]);
 
@@ -46,10 +45,14 @@ describe('Danh sách: cột %', () => {
     expect(heads.indexOf('%')).toBe(heads.indexOf('Tiến độ') - 1);
   });
 
-  it('nhập ở mục lá: trạng thái, thanh tiến độ và mục cha đổi theo', async () => {
+  const choose = async (id: string, stop: number) => {
+    await userEvent.click(field(id));
+    await userEvent.click(screen.getByRole('button', { name: `${stop}%` }));
+  };
+
+  it('chọn ở mục lá: trạng thái, thanh tiến độ và mục cha đổi theo', async () => {
     list();
-    await userEvent.clear(field(LEAF));
-    await userEvent.type(field(LEAF), '100{Enter}');
+    await choose(LEAF, 100);
     expect(item(LEAF).status).toBe('done');
     expect(bar(LEAF)).toHaveAttribute('aria-valuenow', '100');
     expect(bar(TASK)).toHaveAttribute('aria-valuenow', String(percent(TASK)));
@@ -57,18 +60,21 @@ describe('Danh sách: cột %', () => {
     expect(within(row(TASK)).getByText(`${percent(TASK)}%`)).toBeInTheDocument();
   });
 
-  it('nhập 1–99 thì thành In Progress, áp dụng khi rời ô', async () => {
+  it('chọn 10–90 thì thành In Progress', async () => {
     list();
-    await userEvent.clear(field(LEAF));
-    await userEvent.type(field(LEAF), '40');
-    expect(item(LEAF).status).toBe('todo');
-    await userEvent.tab();
+    await choose(LEAF, 40);
     expect(item(LEAF)).toMatchObject({ status: 'in_progress', progress: 40 });
+    expect(field(LEAF)).toHaveTextContent('40%');
   });
 
-  it('mục cha không có ô nhập', () => {
+  it('không còn ô gõ % trong Danh sách', () => {
     list();
-    expect(within(row(TASK)).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.queryByRole('spinbutton', { name: /% hoàn thành/ })).not.toBeInTheDocument();
+  });
+
+  it('mục cha không chỉnh được', () => {
+    list();
+    expect(within(row(TASK)).queryByRole('button', { name: /% hoàn thành/ })).not.toBeInTheDocument();
     expect(within(row(TASK)).getByText('0%')).toBeInTheDocument();
   });
 
@@ -76,43 +82,13 @@ describe('Danh sách: cột %', () => {
     useData.getState().setProgress(LEAF, 40);
     useData.getState().update(LEAF, { status: 'cancelled' });
     list();
-    expect(within(row(LEAF)).queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(within(row(LEAF)).queryByRole('button', { name: /% hoàn thành/ })).not.toBeInTheDocument();
     expect(within(row(LEAF)).getByText('40%')).toBeInTheDocument();
     expect(bar(LEAF)).toHaveAttribute('aria-valuenow', '40');
   });
 
-  it.each(['', '101', '12.5', '-1'])('"%s" bị bỏ, giữ giá trị cũ', async (value) => {
-    useData.getState().setProgress(LEAF, 40);
+  it('ô ngày dùng kiểu gọn', () => {
     list();
-    await userEvent.clear(field(LEAF));
-    if (value) await userEvent.type(field(LEAF), value);
-    await userEvent.tab();
-    expect(field(LEAF).value).toBe('40');
-    expect(item(LEAF)).toMatchObject({ status: 'in_progress', progress: 40 });
-  });
-
-  it('Esc bỏ chữ đang gõ', async () => {
-    useData.getState().setProgress(LEAF, 40);
-    list();
-    await userEvent.clear(field(LEAF));
-    await userEvent.type(field(LEAF), '7{Escape}');
-    expect(field(LEAF).value).toBe('40');
-    await userEvent.tab();
-    expect(item(LEAF).progress).toBe(40);
-  });
-
-  it('lăn chuột trên ô đang focus thì ô mất focus, giá trị không đổi', () => {
-    useData.getState().setProgress(LEAF, 40);
-    list();
-    field(LEAF).focus();
-    fireEvent.wheel(field(LEAF), { deltaY: 100 });
-    expect(field(LEAF)).not.toHaveFocus();
-    expect(item(LEAF).progress).toBe(40);
-  });
-
-  it('ô ngày và ô % dùng kiểu gọn', () => {
-    list();
-    expect(field(LEAF)).toHaveClass('field-quiet');
     expect(within(row(LEAF)).getByLabelText(`Bắt đầu của ${item(LEAF).name}`)).toHaveClass('field-quiet');
     expect(within(row(LEAF)).getByLabelText(`Kết thúc của ${item(LEAF).name}`)).toHaveClass('field-quiet');
   });
@@ -126,6 +102,33 @@ describe('bảng chi tiết: ô % hoàn thành', () => {
     await userEvent.clear(box());
     await userEvent.type(box(), '25{Enter}');
     expect(item(LEAF)).toMatchObject({ status: 'in_progress', progress: 25 });
+  });
+
+  it.each(['', '101', '12.5', '-1'])('"%s" bị bỏ, giữ giá trị cũ', async (value) => {
+    useData.getState().setProgress(LEAF, 40);
+    open(`item=${LEAF}`, true);
+    await userEvent.clear(box());
+    if (value) await userEvent.type(box(), value);
+    await userEvent.tab();
+    expect(box().value).toBe('40');
+    expect(item(LEAF)).toMatchObject({ status: 'in_progress', progress: 40 });
+  });
+
+  it('Esc bỏ chữ đang gõ', async () => {
+    useData.getState().setProgress(LEAF, 40);
+    open(`item=${LEAF}`, true);
+    await userEvent.clear(box());
+    await userEvent.type(box(), '7{Escape}');
+    expect(item(LEAF).progress).toBe(40);
+  });
+
+  it('lăn chuột trên ô đang focus thì ô mất focus, giá trị không đổi', () => {
+    useData.getState().setProgress(LEAF, 40);
+    open(`item=${LEAF}`, true);
+    box().focus();
+    fireEvent.wheel(box(), { deltaY: 100 });
+    expect(box()).not.toHaveFocus();
+    expect(item(LEAF).progress).toBe(40);
   });
 
   it('mục cha chỉ đọc', () => {

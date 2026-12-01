@@ -4,12 +4,16 @@ import { useTheme } from '../theme';
 import { Button } from '../ui/Button';
 import { Drawer } from '../ui/Drawer';
 import { ShellContext } from './ShellContext';
+import { SidebarHandle } from './SidebarHandle';
+import { SIDEBAR_MAX, useSidebarWidth } from './sidebarWidth';
 
 export interface ModuleFrameProps {
   /** Tên module, hiển thị đầu sidebar. */
   title: string;
   /** Nội dung sidebar; gọi `onNavigate` sau khi chọn để đóng menu trượt. */
   sidebar?: (onNavigate: () => void) => ReactNode;
+  /** Cho kéo mép phải để thu nhỏ thanh bên trên màn hình rộng. */
+  sidebarResizable?: boolean;
   /** Phần bên trái header (đường dẫn, tiêu đề). */
   heading: ReactNode;
   /** Phần bên phải header, trước nút sáng tối. */
@@ -20,20 +24,34 @@ export interface ModuleFrameProps {
 }
 
 /** Khung chung của mọi module: sidebar, header, nội dung, thanh dưới. */
-export function ModuleFrame({ title, sidebar, heading, actions, bottomNav, children }: ModuleFrameProps) {
+export function ModuleFrame({
+  title,
+  sidebar,
+  sidebarResizable = false,
+  heading,
+  actions,
+  bottomNav,
+  children,
+}: ModuleFrameProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { renderModuleMenu } = useContext(ShellContext);
   const dark = useTheme((s) => s.dark);
   const setDark = useTheme((s) => s.setDark);
   const close = () => setMenuOpen(false);
+  const chosenWidth = useSidebarWidth((s) => s.width);
+  const sidebarWidth = sidebarResizable ? chosenWidth : SIDEBAR_MAX;
   const heading2 = <div className="flex h-14 shrink-0 items-center border-b border-line px-4 font-semibold">{title}</div>;
 
   return (
     <div className="flex min-w-0 flex-1">
       {sidebar && (
-        <aside className="hidden w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
+        <aside
+          className="relative hidden shrink-0 flex-col border-r border-line bg-surface lg:flex"
+          style={{ width: sidebarWidth }}
+        >
           {heading2}
           <div className="min-h-0 flex-1 overflow-y-auto">{sidebar(close)}</div>
+          {sidebarResizable && <SidebarHandle />}
         </aside>
       )}
       <Drawer open={menuOpen} onClose={close} side="left" title="Menu">

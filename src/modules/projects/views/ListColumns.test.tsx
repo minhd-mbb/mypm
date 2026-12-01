@@ -1,0 +1,158 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useMemo } from 'react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { resetStore } from '../../../test/api';
+import { duration } from '../../../shared/lib/dates';
+import { buildTree } from '../domain/tree';
+import { STATUS_LABEL, type Status } from '../domain/types';
+import { useData } from '../store/data';
+import { useProjectsUi } from '../store/ui';
+import { ListView } from './ListView';
+
+const TASK = 's1-p1-e1-t3';
+const LEAF = `${TASK}-u1`;
+
+function View() {
+  const items = useData((s) => s.items);
+  const tree = useMemo(() => buildTree(items), [items]);
+  return <ListView tree={tree} />;
+}
+
+/** Phạm vi là một Task, nên bảng gồm Task đó và bốn Subtask. */
+const show = () =>
+  render(
+    <MemoryRouter initialEntries={[`/projects/list?scope=${TASK}`]}>
+      <View />
+    </MemoryRouter>,
+  );
+const node = (id: string) => buildTree(useData.getState().items).byId[id];
+const name = (id: string) => screen.getByRole('button', { name: node(id).name });
+const row = (id: string) => name(id).closest('tr')!;
+const heads = () => screen.getAllByRole('columnheader');
+const cell = (id: string, head: string) =>
+  within(row(id)).getAllByRole('cell')[heads().findIndex((th) => th.textContent === head)];
+const days = (id: string) =>
+  screen.getByRole<HTMLInputElement>('spinbutton', { name: `Số ngày của ${node(id).name}` });
+const length = (id: string) => duration(node(id).start, node(id).end);
+
+beforeEach(() => {
+  resetStore();
+  useProjectsUi.setState({ expanded: {}, focus: {} });
+  [1, 2, 3, 4].forEach((u) => useData.getState().update(`${TASK}-u${u}`, { status: 'todo' }));
+});
+
+describe('Danh sách: cột', () => {
+  it('đúng thứ tự, tiêu đề viết hoa và căn giữa', () => {
+    show();
+    expect(heads().map((th) => th.textContent)).toEqual([
+      'TT',
+      'Công việc',
+      'Trạng thái',
+      'Chuyển trạng thái',
+      'Bắt đầu',
+      'Kết thúc',
+      'Số ngày',
+      '%',
+      'Tiến độ',
+    ]);
+    heads().forEach((th) => {
+      expect(th.closest('tr')!.className).toContain('uppercase');
+      expect(th.closest('tr')!.className).toContain('text-center');
+    });
+  });
+
+  it('cột Chuyển trạng thái giữ các chữ chỉ thị', () => {
+    show();
+    expect(within(cell(LEAF, 'Chuyển trạng thái')).getByRole('group', { name: 'Trạng thái' })).toBeInTheDocument();
+  });
+
+  it.each<[Status, boolean]>([
+    ['todo', false],
+    ['in_progress', true],
+    ['pending', true],
+    ['done', false],
+    ['cancelled', false],
+  ])('cột Trạng thái hiện %s, đậm: %s', (status, bold) => {
+    useData.getState().setUrgent(LEAF, false);
+    useData.getState().update(LEAF, { status });
+    show();
+    const status_ = cell(LEAF, 'Trạng thái');
+    expect(status_).toHaveTextContent(STATUS_LABEL[status]);
+    expect(status_).toHaveClass('uppercase', 'text-center', bold ? 'font-bold' : 'font-normal');
+  });
+
+  it('mục đang Urgent thì đậm dù To Do', () => {
+    useData.getState().setUrgent(LEAF, true);
+    show();
+    expect(cell(LEAF, 'Trạng thái')).toHaveClass('font-bold');
+  });
+
+  it('đổi trạng thái bằng chữ thì cột Trạng thái đổi theo', async () => {
+    show();
+    await userEvent.click(within(row(LEAF)).getByRole('button', { name: 'Hold' }));
+    expect(cell(LEAF, 'Trạng thái')).toHaveTextContent('Hold');
+  });
+});
+
+describe('Danh sách: tên', () => {
+  it.each<[Status, boolean]>([
+    ['done', true],
+    ['cancelled', true],
+    ['in_progress', false],
+    ['todo', false],
+  ])('trạng thái %s gạch giữa: %s', (status, struck) => {
+    useData.getState().update(LEAF, { status });
+    show();
+    expect(name(LEAF).classList.contains('line-through')).toBe(struck);
+    // Gạch chân khi trỏ sẽ làm mất gạch giữa.
+    expect(name(LEAF).classList.contains('hover:underline')).toBe(!struck);
+  });
+
+  it('Done giữ màu thường, Cancelled chữ mờ', () => {
+    useData.getState().update(LEAF, { status: 'done' });
+    useData.getState().update(`${TASK}-u2`, { status: 'cancelled' });
+    show();
+    expect(name(LEAF)).not.toHaveClass('text-muted');
+    expect(name(`${TASK}-u2`)).toHaveClass('text-muted');
+  });
+
+  it('màn rộng: tên dài xuống dòng; điện thoại cắt bớt vì cột quá hẹp', () => {
+    show();
+    expect(name(LEAF)).not.toHaveClass('truncate');
+    expect(name(LEAF)).toHaveClass('max-md:truncate', 'md:wrap-break-word');
+  });
+});
+
+describe('Danh sách: Số ngày', () => {
+  it('mục lá: đổi số ngày, giữ ngày bắt đầu', async () => {
+    show();
+    const { start } = node(LEAF);
+    await userEvent.clear(days(LEAF));
+    await userEvent.type(days(LEAF), '9{Enter}');
+    expect(node(LEAF).start).toBe(start);
+    expect(length(LEAF)).toBe(9);
+    expect(days(LEAF)).toHaveClass('field-quiet');
+  });
+
+  it('mục cha: cấp dưới co giãn và có cơ hội hoàn tác', async () => {
+    show();
+    const before = length(TASK);
+    await userEvent.clear(days(TASK));
+    await userEvent.type(days(TASK), `${before * 2}`);
+    await userEvent.tab();
+    expect(length(TASK)).toBe(before * 2);
+    expect(useData.getState().undo?.kind).toBe('dates');
+  });
+
+  it.each(['', '0', '3651', '1.5'])('"%s" bị bỏ, giữ giá trị cũ', async (value) => {
+    show();
+    const before = length(LEAF);
+    await userEvent.clear(days(LEAF));
+    if (value) await userEvent.type(days(LEAF), value);
+    await userEvent.tab();
+    expect(days(LEAF).value).toBe(String(before));
+    expect(length(LEAF)).toBe(before);
+  });
+});

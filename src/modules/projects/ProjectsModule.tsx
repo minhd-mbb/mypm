@@ -103,6 +103,7 @@ function ViewPage() {
     <ModuleFrame
       title="Dự án"
       sidebar={(onNavigate) => <Sidebar tree={tree} onNavigate={onNavigate} />}
+      sidebarResizable
       heading={
         <nav aria-label="Phạm vi" className="flex min-w-0 items-center gap-1 text-sm">
           {crumbs.length === 0 && <span className="font-semibold">MyPM</span>}
