@@ -17,6 +17,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Commit `4eec189` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
 - Danh sách: tiêu đề cột Chuyển trạng thái thành **Chuyển**; tiêu đề bảng và giá trị cột Trạng thái chữ 11px, tiêu đề không xuống dòng (REQ-20261201-02).
 - Ô % chỉnh được có viền sẵn: trước đó trông như chữ nên không thấy thanh trượt; mục có con vẫn chỉ đọc (REQ-20261201-02).
+- Commit `49da26d` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-30
 
