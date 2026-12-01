@@ -9,6 +9,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Máy phát triển: tạo role `mypm`, database `mypm`, `mypm_test` trên PostgreSQL 18 local, thêm `LOCAL_DATABASE_URL`, `TEST_DATABASE_URL` vào `.env.local`, chạy migration và nạp dữ liệu mẫu (318 mục); `DB_TARGET` vẫn là `supabase`.
 - Sửa lỗi: sửa mục lưu được tên trống. Bảng chi tiết khóa Save và báo dưới ô Tên; API `POST /api/changes` từ chối tên trống hoặc chỉ khoảng trắng; thêm quy tắc SAVE-08 vào BRD (REQ-20261201-01).
 - Gộp bản production `4b001d9` (build 261130.2348, có cột % hoàn thành) vào nhánh sửa lỗi tên trống; database local chạy thêm migration `0005_item_progress` (REQ-20261201-01).
+- Commit `c41999a` trên nhánh `fix/item-blank-name`; ghi mã commit vào `TRACEABILITY.md`.
 
 ## 2026-11-30
 
