@@ -49,15 +49,19 @@ describe('StatusLetters', () => {
     expect(group().innerHTML).not.toContain('underline');
   });
 
-  it('trỏ vào chữ bấm được thì có nền để biết sẽ bấm chữ nào', () => {
+  const HOVER = 'hover:bg-(--st-border)';
+
+  it('trỏ vào chữ bấm được thì có nền đậm của trạng thái, chữ màu nền', () => {
     render(<Dots id={LEAF} />);
-    expect(dot('Done').classList.contains('hover:bg-letter')).toBe(true);
+    expect(dot('Done')).toHaveClass(HOVER, 'hover:text-surface');
+    // Trạng thái hiện tại giữ nền xám, không đổi khi trỏ.
+    expect(dot('To Do')).not.toHaveClass(HOVER);
   });
 
   it('mục cha: chữ bị khóa không có nền khi trỏ vào', () => {
     render(<Dots id={PARENT} />);
-    expect(dot('Done').classList.contains('hover:bg-letter')).toBe(false);
-    expect(dot('Cancelled').classList.contains('hover:bg-letter')).toBe(true);
+    expect(dot('Done')).not.toHaveClass(HOVER);
+    expect(dot('Cancelled')).toHaveClass(HOVER);
   });
 
   it('chữ chỉ thị không in đậm', () => {

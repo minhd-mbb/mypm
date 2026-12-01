@@ -3,13 +3,13 @@ import { STATUS_LABEL, STATUSES, type Computed } from '../domain/types';
 import { STATUS_LETTER } from './common';
 import { useStatusChange } from './useStatusChange';
 
-/** Đổi trạng thái bằng một cú bấm vào chữ chỉ thị. Trạng thái hiện tại và chữ đang trỏ vào có nền xám. */
+/** Đổi trạng thái bằng một cú bấm vào chữ chỉ thị. Trạng thái hiện tại có nền xám; chữ đang trỏ vào có nền đậm. */
 export function StatusLetters({ node }: { node: Computed }) {
   const { allowed, choose, dialog } = useStatusChange(node);
 
   return (
     <>
-      <div role="group" aria-label="Trạng thái" className="flex items-center">
+      <div role="group" aria-label="Trạng thái" className="flex items-center justify-center">
         {STATUSES.map((status) => {
           const current = status === node.status;
           const locked = !allowed.includes(status);
@@ -25,7 +25,7 @@ export function StatusLetters({ node }: { node: Computed }) {
                 className={`status-${status} inline-flex size-6 shrink-0 items-center justify-center rounded text-sm font-normal focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none pointer-coarse:size-11 ${
                   // Trên nền xám dùng sắc đậm của trạng thái để chữ vẫn đạt tương phản AA.
                   current ? 'bg-letter text-(--st-text)' : 'text-(--st-border)'
-                } ${locked || current ? 'cursor-default' : 'cursor-pointer hover:bg-letter hover:text-(--st-text)'}`}
+                } ${locked || current ? 'cursor-default' : 'cursor-pointer hover:bg-(--st-border) hover:text-surface'}`}
                 onClick={() => choose(status)}
               >
                 {STATUS_LETTER[status]}

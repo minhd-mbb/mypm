@@ -90,8 +90,8 @@ function Mindmap({ tree }: { tree: Tree }) {
       return;
     }
     delete retryIds.current[parentId];
-    setExpanded({ [`mindmap:${parentId}`]: true });
-    setSelected(input.id);
+    // Mở nhánh cha và đưa node mới vào giữa khung.
+    reveal(input.id);
     const current = useProjectsUi.getState().filter;
     const node = buildTree(useData.getState().items).byId[input.id];
     if (isFiltering(current) && !matchesFilter(node, current)) {
@@ -109,7 +109,8 @@ function Mindmap({ tree }: { tree: Tree }) {
   const [centerOn, setCenterOn] = useState<string | null>(null);
   /** Mở các cấp trên, đánh dấu chọn và đưa node vào giữa. */
   const reveal = (id: string) => {
-    const above = pathTo(tree.byId, id).slice(0, -1);
+    // Đọc từ store: mục vừa tạo chưa có trong `tree` của lần dựng này.
+    const above = pathTo(useData.getState().items, id).slice(0, -1);
     setExpanded(Object.fromEntries(above.map((p) => [`mindmap:${p.id}`, true])));
     setSelected(id);
     setCenterOn(id);

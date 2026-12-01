@@ -2,13 +2,13 @@ import { DateInput } from '../../../shared/ui/DateInput';
 import { PercentSlider } from '../../../shared/ui/PercentSlider';
 import { Toggle } from '../../../shared/ui/Toggle';
 import { AddButton } from '../components/AddButton';
+import { DaysInput } from '../components/DaysInput';
 import { rowTone, StatusIcon, StatusLegend, TypeBadge, UrgentFlag } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
-import { NumberInput } from '../components/NumberInput';
 import { StatusLetters } from '../components/StatusLetters';
 import { duration, formatDate } from '../../../shared/lib/dates';
 import { branchRange, rowNumbers } from '../domain/outline';
-import { MAX_DURATION, pathTo, progressPercent, type Tree } from '../domain/tree';
+import { pathTo, progressPercent, type Tree } from '../domain/tree';
 import { isClosed, STATUS_LABEL, type Computed, type Status } from '../domain/types';
 import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
@@ -70,8 +70,8 @@ export function ListView({ tree }: { tree: Tree }) {
                 <th>Công việc</th>
                 <th className="hidden w-25 md:table-cell">Trạng thái</th>
                 <th className="hidden w-32 md:table-cell pointer-coarse:w-59">Chuyển</th>
-                <th className="w-19 px-1.5! md:w-38">Bắt đầu</th>
-                <th className="w-19 px-1.5! md:w-38">Kết thúc</th>
+                <th className="w-19 px-1.5! md:w-35">Bắt đầu</th>
+                <th className="w-19 px-1.5! md:w-35">Kết thúc</th>
                 <th className="hidden w-16 px-1! md:table-cell">Số ngày</th>
                 <th className="hidden w-15 md:table-cell">%</th>
                 <th className="hidden w-18 px-1! md:table-cell">Tiến độ</th>
@@ -102,14 +102,14 @@ export function ListView({ tree }: { tree: Tree }) {
                 // Điện thoại chỉ hiển thị ngày; màn hình lớn sửa được, mục cha thì co giãn cấp dưới.
                 const dateCell = (field: 'start' | 'end') => (
                   <td
-                    className={`px-1.5 py-1 md:px-1 ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary' : '')}`}
+                    className={`px-1.5 py-1 text-center md:px-0.5 ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary' : '')}`}
                   >
                     {detailed && (
                     <span className="text-xs tabular-nums md:hidden">{formatDate(node[field])}</span>
                     )}
                     {detailed && (
                       <DateInput
-                        className="field field-quiet hidden w-full px-1! md:block"
+                        className="field field-quiet date-center hidden w-full px-1! md:block"
                         aria-label={`${field === 'start' ? 'Bắt đầu' : 'Kết thúc'} của ${node.name}`}
                         value={node[field]}
                         min={field === 'end' ? node.start : undefined}
@@ -168,18 +168,15 @@ export function ListView({ tree }: { tree: Tree }) {
                     >
                       {detailed && STATUS_LABEL[node.status]}
                     </td>
-                    <td className={`hidden px-1 py-1 md:table-cell ${frame()}`}>
+                    <td className={`hidden px-1 py-1 text-center md:table-cell ${frame()}`}>
                       {detailed && <StatusLetters node={node} />}
                     </td>
                     {dateCell('start')}
                     {dateCell('end')}
-                    <td className={`hidden px-1 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
+                    <td className={`hidden px-1 py-1 text-center tabular-nums md:table-cell ${frame()}`}>
                       {detailed && (
-                        <NumberInput
-                          className="field field-quiet w-full text-right"
-                          aria-label={`Số ngày của ${node.name}`}
-                          min={1}
-                          max={MAX_DURATION}
+                        <DaysInput
+                          label={`Số ngày của ${node.name}`}
                           value={duration(node.start, node.end)}
                           onCommit={(days) => setDuration(node.id, days)}
                         />

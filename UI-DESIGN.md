@@ -189,7 +189,7 @@ Cấp ứng dụng (`src/app/auth/`, không dùng lại ở module): `AuthGate`,
 Riêng module Dự án: `TypeBadge`, `StatusIcon`, `StatusPill`, `UrgentFlag`, `StatusField`,
 `StatusLetters`, `StatusLegend`, `UndoToast`, `UndoBar` (đổi trạng thái cả nhánh,
 co giãn ngày), `NumberInput` (số nguyên trong khoảng `min`–`max`: số ngày, %; lưu khi Enter hoặc rời ô, Esc bỏ, lăn chuột thì rời ô), `AddButton` (nút + trên mục: hiện khi trỏ
-hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`, `MindCard` (node Mindmap, sửa tên tại chỗ), `NodeSearch` (ô tìm node),
+hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`, `MindCard` (node Mindmap, sửa tên tại chỗ), `NodeSearch` (ô tìm node), `DaysInput` (ô Số ngày kèm thanh trượt 0–30 nổi khi bấm vào ô),
 `SaveStatus` (trạng thái lưu; lỗi dùng màu `danger`, đọc bằng trình đọc màn hình; số giây đếm ngược
 không được đọc liên tục), `DbTarget` (tên database), `FilterArea` (phủ thông báo khi không mục nào
 khớp bộ lọc).
@@ -226,8 +226,9 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 
 - Trạng thái **không bao giờ chỉ truyền đạt bằng màu**.
 - Cột Trạng thái của Danh sách dùng chữ chỉ thị **T, P, D, C, H** (To Do, In Progress, Done,
-  Cancelled, Hold) chữ thường, không đậm, mang màu viền; trạng thái hiện tại và chữ đang trỏ vào có
-  nền `--color-bg-letter`, chữ trên nền đó dùng màu `-text` để đạt AA. Mọi chữ đậm như nhau, kể cả chữ bị
+  Cancelled, Hold) chữ thường, không đậm, mang màu viền; trạng thái hiện tại có
+  nền `--color-bg-letter`, chữ dùng màu `-text`; chữ bấm được đang trỏ vào có nền màu viền của trạng thái, chữ màu
+  `--color-bg-surface` để tương phản đạt AA. Mọi chữ đậm như nhau, kể cả chữ bị
   khóa ở mục cha. Tên đầy đủ có ở tooltip. Hàng chú giải giống nhau ở mọi view (pill).
 - Ở danh sách, card, chi tiết: **pill gồm icon hoặc chấm + nhãn chữ**.
 - Ở chỗ hẹp (thanh Gantt, nút mindmap, danh sách trên điện thoại): icon trạng thái theo mục 4,
@@ -244,7 +245,7 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 - Header dính trên, 11px/600, màu chữ phụ, sentence case. Danh sách: căn giữa, viết hoa toàn bộ, không xuống dòng.
 - Hàng ngăn bằng đường 1px; hover đổi nền.
 - Cột định danh dính trái khi bảng cuộn ngang.
-- Cột số căn phải.
+- Cột số căn phải. Danh sách: cột Chuyển, Bắt đầu, Kết thúc, Số ngày căn giữa.
 
 ### 5.4. Drawer và modal
 
@@ -318,10 +319,10 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1050px), hẹp hơn 1000px thì ẩn nhãn cấp; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc |
+| Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1050px), hẹp hơn 1000px thì ẩn nhãn cấp; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc |
 | Lịch tháng | Chỉ lưới tháng, chưa hiện công việc |
 | Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; cảm ứng chỉ xem |
-| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; bấm chữ tên sửa tại chỗ; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
+| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; node vừa tạo được đưa vào giữa khung; bấm chữ tên sửa tại chỗ; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
 
 ## 9. Tiếp cận
 

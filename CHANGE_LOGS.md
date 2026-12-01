@@ -24,6 +24,9 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Gantt: kéo được đường chia cột Tên (component mới `ResizeHandle`, thanh bên dùng chung); thanh tô dải theo % hoàn thành, bỏ viền, Urgent giữ viền hồng (REQ-20261201-03).
 - Mindmap: **+** tạo ngay mục con, sửa tên trên node, tìm node, căn node, toàn màn hình (REQ-20261201-03).
 - Commit `3ce09d9` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
+- Thêm thiết kế ngắn `docs/superpowers/specs/2026-12-01-so-ngay-can-giua-design.md` (REQ-20261201-04).
+- Danh sách: Số ngày thêm thanh trượt 0–30 (vẫn gõ được tới 3650); cột ngày hẹp lại; căn giữa cột Chuyển, Bắt đầu, Kết thúc, Số ngày; nền hover cột Chuyển đậm hơn (REQ-20261201-04).
+- Mindmap: tạo node bằng + thì đưa node mới vào giữa khung (REQ-20261201-04).
 
 ## 2026-11-30
 

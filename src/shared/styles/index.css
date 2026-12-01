@@ -111,6 +111,22 @@ body {
   margin: 0;
 }
 
+/* Ô số không có nút tăng giảm của trình duyệt (đã có thanh trượt) nên chữ nằm giữa ô. */
+.field-plain-number[type='number'] {
+  appearance: textfield;
+}
+.field-plain-number[type='number']::-webkit-inner-spin-button,
+.field-plain-number[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+/* Ô ngày: ngày và icon lịch nằm giữa ô. */
+.date-center::-webkit-datetime-edit {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+}
+
 /* Phần trống dưới bảng Danh sách: đường kẻ ngang cùng màu và khoảng cách với dòng dữ liệu (`--row-h`). */
 .list-filler {
   --row-line: var(--color-slate-100);

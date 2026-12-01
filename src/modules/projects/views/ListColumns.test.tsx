@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMemo } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -150,7 +150,31 @@ describe('Danh sách: tên', () => {
   });
 });
 
+describe('Danh sách: căn giữa', () => {
+  it.each(['Chuyển', 'Bắt đầu', 'Kết thúc', 'Số ngày'])('cột %s căn giữa', (head) => {
+    show();
+    expect(cell(LEAF, head)).toHaveClass('text-center');
+    expect(cell(LEAF, head)).not.toHaveClass('text-right');
+  });
+
+  it('nội dung trong ô cũng căn giữa', () => {
+    show();
+    expect(within(cell(LEAF, 'Chuyển')).getByRole('group')).toHaveClass('justify-center');
+    expect(cell(LEAF, 'Bắt đầu').querySelector('input')).toHaveClass('date-center');
+    expect(days(LEAF)).toHaveClass('text-center');
+  });
+});
+
 describe('Danh sách: Số ngày', () => {
+  it('bấm vào ô thì hiện thanh trượt, thả chuột là đổi số ngày', async () => {
+    show();
+    await userEvent.click(days(LEAF));
+    const slider = screen.getByRole('slider', { name: `Số ngày của ${node(LEAF).name}` });
+    fireEvent.change(slider, { target: { value: '14' } });
+    fireEvent.pointerUp(slider);
+    expect(length(LEAF)).toBe(14);
+  });
+
   it('mục lá: đổi số ngày, giữ ngày bắt đầu', async () => {
     show();
     const { start } = node(LEAF);

@@ -76,6 +76,20 @@ describe('Mindmap: thêm node', () => {
     expect(search).toBe(`?scope=${EPIC}`);
   });
 
+  it('đưa mục mới vào giữa khung', async () => {
+    const { container } = show();
+    fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
+    await waitFor(() => expect(api.created).toHaveLength(1));
+    const { id } = api.created[0];
+    const view = () => container.querySelector<HTMLElement>('.react-flow__viewport')!.style.transform;
+    await waitFor(() => {
+      const node = card(container, id).closest<HTMLElement>('.react-flow__node')!;
+      const [x, y] = node.style.transform.match(/-?[\d.]+(?=px)/g)!.map(Number);
+      // jsdom không đo được khung nên React Flow coi là 500×500, tâm (250, 250); nút rộng 240, cao 64.
+      expect(view().replace(/ /g, "")).toBe(`translate(${250 - (x + 120)}px,${250 - (y + 32)}px)scale(1)`);
+    });
+  });
+
   it('bấm liên tiếp trong lúc chờ chỉ tạo một', async () => {
     show();
     const add = button(`Thêm Subtask vào ${name(TASK)}`);
