@@ -13,7 +13,7 @@ export function StatusField({ node }: { node: Computed }) {
       >
         <StatusIcon status={node.status} decorative />
         <select
-          className="cursor-pointer rounded-md bg-transparent py-1 pr-1 text-sm font-medium focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none pointer-coarse:min-h-11"
+          className="cursor-pointer rounded-md bg-transparent py-1 pr-1 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:min-h-11"
           aria-label="Trạng thái"
           value={node.status}
           onChange={(e) => choose(e.target.value as Status)}

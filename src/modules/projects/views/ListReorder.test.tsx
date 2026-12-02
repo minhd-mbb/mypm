@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMemo } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -38,6 +38,9 @@ const stored = (key: string) => useProjectsUi.getState().order[key];
 /** Mỗi dòng cao 40px, dòng đầu bắt đầu ở y = 100. */
 const layout = () =>
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (this.hasAttribute('data-reorder-area')) {
+      return { x: 0, y: 0, top: 0, bottom: 1000, left: 0, right: 1000, width: 1000, height: 1000, toJSON: () => ({}) };
+    }
     const index = rowIds().indexOf(this.getAttribute('data-reorder-row'));
     const top = 100 + Math.max(index, 0) * 40;
     return { x: 0, y: top, top, bottom: top + 40, left: 0, right: 100, width: 100, height: 40, toJSON: () => ({}) };
@@ -69,6 +72,22 @@ describe('Danh sách: tay nắm đổi thứ tự', () => {
     expect(rowEl(U1).cells[0]).toHaveTextContent('1.2');
     expect(handle(U1)).toHaveFocus();
     expect(useNotice.getState().notice?.text).toContain('Đã dời');
+  });
+
+  it('mũi tên xuống: focus vẫn ở tay nắm của mục vừa dời dù React gỡ rồi gắn lại dòng (React tự khôi phục focus)', async () => {
+    show(T1);
+    const original = handle(U2);
+    original.focus();
+    // Trình duyệt thật bỏ focus của phần tử bị gỡ ra rồi gắn lại; jsdom không làm vậy nên mô phỏng ở chỗ React dời nút.
+    const body = document.querySelector('tbody')!;
+    const insertBefore = body.insertBefore.bind(body);
+    body.insertBefore = ((node: Node, ref: Node | null) => {
+      if (node.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      return insertBefore(node, ref);
+    }) as typeof body.insertBefore;
+    await userEvent.keyboard('{ArrowDown}');
+    expect(rowIds()).toEqual([T1, U4, U2, U1, U3]);
+    await waitFor(() => expect(handle(U2)).toHaveFocus());
   });
 
   it('mũi tên xuống; ở cuối thì không đổi gì và không lưu', async () => {
@@ -122,6 +141,20 @@ describe('Danh sách: tay nắm đổi thứ tự', () => {
     expect(rowEl(U3)).toHaveAttribute('data-drop', 'bottom');
     fireEvent.pointerUp(handle(U1), { clientY: 500 });
     expect(rowIds()).toEqual([T1, U2, U4, U3, U1]);
+  });
+
+  it('thả ngoài khung bảng (thanh công cụ, ngoài cửa sổ) thì không đổi thứ tự', () => {
+    layout();
+    show(T1);
+    fireEvent.pointerDown(handle(U1), { button: 0, clientY: center(3), pointerType: 'mouse' });
+    fireEvent.pointerMove(handle(U1), { clientY: -40 });
+    expect(document.querySelector('[data-drop]')).toBeNull();
+    fireEvent.pointerUp(handle(U1), { clientY: -40 });
+    expect(stored(T1)).toBeUndefined();
+    fireEvent.pointerDown(handle(U1), { button: 0, clientY: center(3), pointerType: 'mouse' });
+    fireEvent.pointerUp(handle(U1), { clientX: 5000, clientY: 150 });
+    expect(stored(T1)).toBeUndefined();
+    expect(rowIds()).toEqual([T1, U2, U4, U1, U3]);
   });
 
   it('thả đúng chỗ cũ thì không lưu gì', () => {

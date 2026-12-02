@@ -66,6 +66,15 @@ describe('CheckInHistory: hiển thị', () => {
     expect(screen.getByText('200 lần gần nhất / tổng 230')).toBeInTheDocument();
   });
 
+  it('xóa một dòng khi có hơn 200: dòng thống kê nêu đúng số dòng đang hiện', async () => {
+    for (let id = 1; id <= 230; id++) api.checkins.push({ id, itemId: LEAF, at: hoursAgo(id / 100), note: `dòng ${id}` });
+    show();
+    await screen.findByRole('table');
+    await userEvent.click(within(bodyRows()[0]).getByRole('button', { name: /^Xóa lần check-in/ }));
+    await waitFor(() => expect(bodyRows()).toHaveLength(199));
+    expect(screen.getByText('199 lần gần nhất / tổng 229')).toBeInTheDocument();
+  });
+
   it('không quá 200 dòng thì không có dòng thống kê', async () => {
     api.checkins.push({ id: 1, itemId: LEAF, at: hoursAgo(1), note: '' });
     show();

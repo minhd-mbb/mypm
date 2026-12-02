@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatDate, todayIso } from '../../../shared/lib/dates';
 import { resetStore, type FakeApi } from '../../../test/api';
 import { task } from '../../../test/recurring';
@@ -42,7 +42,7 @@ const waitForBadges = async (label?: RegExp | string) => {
 
 beforeEach(() => {
   api = resetStore();
-  useRecurring.setState({ tasks: {}, marks: {}, range: null });
+  useRecurring.setState({ tasks: {}, marks: {}, range: null, loadError: false });
   useProjectsUi.setState({ filter: NO_FILTER });
 });
 
@@ -54,7 +54,14 @@ describe('Lịch tháng', () => {
     const today = screen.getByRole('button', { name: 'Hôm nay' });
     expect(add.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(add.parentElement).toBe(today.parentElement);
-    expect(screen.getByRole('list', { name: 'Chú giải trạng thái' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Chú giải lần xuất hiện' })).toBeInTheDocument();
+  });
+
+  it('chú giải của Lịch chỉ đọc: không có nút lọc trạng thái hay Bỏ lọc (Lịch không lọc theo bộ lọc)', () => {
+    show();
+    expect(screen.queryByRole('list', { name: 'Chú giải trạng thái' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bỏ lọc' })).toBeNull();
+    expect(within(screen.getByRole('list', { name: 'Chú giải lần xuất hiện' })).queryByRole('button')).toBeNull();
   });
 
   it('có chuyển Tháng, Tuần; mặc định là Tháng', () => {
@@ -117,6 +124,21 @@ describe('Lịch tháng', () => {
     await userEvent.click(screen.getByRole('button', { name: /tiếp|sau|next/i }));
     await waitFor(() => expect(useRecurring.getState().range!.from).not.toBe(before.from));
     expect(api.recurringReads).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('Lịch: tải lỗi', () => {
+  it('báo lỗi bằng role alert kèm nút Thử lại; thử lại được thì hết báo và hiện badge', async () => {
+    everyDay();
+    api.failReads = true;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    show();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Chưa tải được công việc lặp lại');
+    api.failReads = false;
+    await userEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect((await waitForBadges()).length).toBeGreaterThan(0);
   });
 });
 

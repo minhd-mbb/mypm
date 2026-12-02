@@ -9,11 +9,23 @@ import { useProjectsUi } from '../store/ui';
 
 /** Thuộc tính đánh dấu dòng của một mục, để đo vị trí khi kéo. */
 export const REORDER_ROW = 'data-reorder-row';
+/** Thuộc tính đánh dấu khung chứa các dòng; thả con trỏ ngoài khung này thì hủy việc kéo. */
+export const REORDER_AREA = 'data-reorder-area';
 
 interface DragState {
   id: string;
   /** Mục đứng ngay sau chỗ thả; `null` là sau tất cả. */
   beforeId: string | null;
+  /** Con trỏ đang nằm trong khung chứa các dòng; ngoài khung thì thả không có tác dụng. */
+  inside: boolean;
+}
+
+/** Con trỏ có nằm trong khung chứa các dòng (không có khung thì coi như có). */
+function insideArea(handle: HTMLElement, x: number, y: number): boolean {
+  const area = handle.closest(`[${REORDER_AREA}]`);
+  if (!area) return true;
+  const { left, right, top, bottom } = area.getBoundingClientRect();
+  return x >= left && x <= right && y >= top && y <= bottom;
 }
 
 export type DropEdge = 'top' | 'bottom';
@@ -90,18 +102,23 @@ export function useReorder(tree: Tree, rows: readonly { node: Computed; depth: n
       e.stopPropagation();
       e.currentTarget.setPointerCapture(e.pointerId);
       active.current = id;
-      setDrag({ id, beforeId: slotAt(id, e.clientY) });
+      setDrag({ id, beforeId: slotAt(id, e.clientY), inside: true });
     },
     onPointerMove: (e) => {
       if (active.current !== id) return;
       const beforeId = slotAt(id, e.clientY);
-      setDrag((current) => (current && current.beforeId !== beforeId ? { id, beforeId } : current));
+      const inside = insideArea(e.currentTarget, e.clientX, e.clientY);
+      setDrag((current) =>
+        current && (current.beforeId !== beforeId || current.inside !== inside) ? { id, beforeId, inside } : current,
+      );
     },
     onPointerUp: (e) => {
       if (active.current !== id) return;
       const beforeId = slotAt(id, e.clientY);
+      const inside = insideArea(e.currentTarget, e.clientX, e.clientY);
       stop();
-      dropAt(id, beforeId);
+      // Thả ngoài khung (thanh công cụ, ngoài cửa sổ) là bỏ việc kéo, không đưa mục lên đầu danh sách.
+      if (inside) dropAt(id, beforeId);
     },
     onPointerCancel: () => {
       if (active.current === id) stop();
@@ -110,7 +127,7 @@ export function useReorder(tree: Tree, rows: readonly { node: Computed; depth: n
 
   /** Chỉ số dòng và cạnh để vẽ vạch thả; `null` khi không kéo. */
   const dropLine = (): { index: number; edge: DropEdge } | null => {
-    if (!drag) return null;
+    if (!drag?.inside) return null;
     if (drag.beforeId !== null) {
       const index = rows.findIndex((row) => row.node.id === drag.beforeId);
       return index < 0 ? null : { index, edge: 'top' };

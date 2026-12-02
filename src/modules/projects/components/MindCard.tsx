@@ -55,7 +55,7 @@ function NodeTitle({ item, className, onSelect }: { item: Computed; className: s
           type="button"
           aria-label={`Sửa tên ${item.name}`}
           title={item.name}
-          className={`max-w-full min-w-0 cursor-text truncate rounded text-left text-sm font-medium hover:underline focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none ${className}`}
+          className={`max-w-full min-w-0 cursor-text truncate rounded text-left text-sm font-medium hover:underline focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${className}`}
           onClick={(e) => {
             e.stopPropagation();
             onSelect();

@@ -4,7 +4,7 @@ import { formatDateTime } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
 import { Drawer } from '../../../shared/ui/Drawer';
 import { EmptyState } from '../../../shared/ui/EmptyState';
-import { HISTORY_LIMIT, type CheckIn } from '../domain/checkin';
+import type { CheckIn } from '../domain/checkin';
 import type { Computed } from '../domain/types';
 import { deleteCheckIn, fetchHistory } from '../sync/checkinApi';
 import { useCheckins } from '../store/checkins';
@@ -118,7 +118,7 @@ export function CheckInHistory({ node, onClose }: { node: Computed; onClose: () 
               </tbody>
             </table>
             {load.total > load.rows.length && (
-              <p className="mt-2 text-xs text-muted">{`${HISTORY_LIMIT} lần gần nhất / tổng ${load.total}`}</p>
+              <p className="mt-2 text-xs text-muted">{`${load.rows.length} lần gần nhất / tổng ${load.total}`}</p>
             )}
           </>
         )}

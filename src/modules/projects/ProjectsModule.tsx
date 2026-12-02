@@ -23,7 +23,7 @@ const MindmapView = lazy(() => import('./views/MindmapView'));
 
 const VIEWS: Record<ViewKey, { label: string; icon: LucideIcon }> = {
   list: { label: 'Danh sách', icon: ListTree },
-  calendar: { label: 'Lịch tháng', icon: CalendarDays },
+  calendar: { label: 'Lịch', icon: CalendarDays },
   gantt: { label: 'Gantt', icon: ChartGantt },
   mindmap: { label: 'Mindmap', icon: Network },
 };

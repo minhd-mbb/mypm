@@ -88,7 +88,11 @@ export function occurrencesBetween(task: RecurringTask, from: string, to: string
   if (from > to) return [];
   if (duration(from, to) > MAX_SPAN_DAYS) throw new Error(`Khoảng ngày dài quá ${MAX_SPAN_DAYS} ngày.`);
   const found: string[] = [];
-  for (let day = from; day <= to; day = addDays(day, 1)) if (occursOn(task, day, today)) found.push(day);
+  // Đếm theo số ngày: so sánh chuỗi `day <= to` không dừng được ở 9999-12-31 vì ngày kế tiếp có dạng "+010000-01-01".
+  for (let offset = 0, span = duration(from, to); offset < span; offset++) {
+    const day = addDays(from, offset);
+    if (occursOn(task, day, today)) found.push(day);
+  }
   return found;
 }
 

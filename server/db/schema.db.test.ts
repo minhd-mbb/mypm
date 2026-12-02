@@ -49,6 +49,7 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0009_revoke_new_tables');
     expect(await rollbackLast(sql)).toBe('0008_recurring');
     expect((await sql`select to_regclass('public.recurring_tasks') is null as gone`)[0].gone).toBe(true);
     expect(await rollbackLast(sql)).toBe('0007_checkins');
@@ -102,6 +103,46 @@ describe('thu hồi quyền của role API công khai', () => {
         if (error.message !== 'hủy') throw error;
       });
     expect(seen).toEqual([true, false, false]);
+  });
+});
+
+describe('thu hồi quyền trên các bảng thêm sau (0009)', () => {
+  const file = () => readFileSync(new URL('../migrations/0009_revoke_new_tables.sql', import.meta.url), 'utf8');
+  const tables = ['public.checkins', 'public.recurring_tasks', 'public.recurring_marks'];
+
+  it('nhắm đúng hai role của Supabase và nêu từng bảng, sequence', () => {
+    expect(file()).toContain("ARRAY['anon', 'authenticated']");
+    for (const name of [...tables, 'public.checkins_id_seq']) expect(file()).toContain(name);
+  });
+
+  it('có hiệu lực: bảng đang được cấp quyền thì sau khi chạy không còn', async () => {
+    // Database test không có role của Supabase: thử trên PUBLIC (cấp trước, thu hồi sau), rồi hủy transaction.
+    const script = file()
+      .replace("ARRAY['anon', 'authenticated']", "ARRAY['public']")
+      .replace('IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = api_role) THEN', 'IF true THEN');
+    const seen: boolean[] = [];
+    await sql
+      .begin(async (tx) => {
+        const run = tx as unknown as typeof sql;
+        const reads = async () => {
+          for (const table of tables) {
+            const [row] = await run`select has_table_privilege('public', ${table}, 'select') as ok`;
+            seen.push(row.ok as boolean);
+          }
+          const [seq] = await run`select has_sequence_privilege('public', 'public.checkins_id_seq', 'usage') as ok`;
+          seen.push(seq.ok as boolean);
+        };
+        await run.unsafe('grant select on public.checkins, public.recurring_tasks, public.recurring_marks to public');
+        await run.unsafe('grant usage on sequence public.checkins_id_seq to public');
+        await reads();
+        await run.unsafe(script).simple();
+        await reads();
+        throw new Error('hủy');
+      })
+      .catch((error: Error) => {
+        if (error.message !== 'hủy') throw error;
+      });
+    expect(seen).toEqual([true, true, true, true, false, false, false, false]);
   });
 });
 
@@ -203,6 +244,7 @@ describe('ràng buộc', () => {
 
   it('đã có key theo quy tắc mới thì không hoàn lại được, dữ liệu giữ nguyên', async () => {
     await insert({ type: 'project', parentId: 's1', code: 'MOI2', assignee: 'An' });
+    expect(await rollbackLast(sql)).toBe('0009_revoke_new_tables');
     expect(await rollbackLast(sql)).toBe('0008_recurring');
     expect(await rollbackLast(sql)).toBe('0007_checkins');
     expect(await pgCode(rollbackLast(sql))).toBe(CHECK_VIOLATION);

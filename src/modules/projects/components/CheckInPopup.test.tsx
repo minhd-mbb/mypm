@@ -131,6 +131,23 @@ describe('CheckInPopup', () => {
     expect(api.checkins.map((row) => row.note)).toEqual(['Ghi chú quan trọng']);
   });
 
+  it('đóng popup khi đang gửi mà gửi lỗi: báo ở thanh trạng thái, không im lặng', async () => {
+    let release = () => {};
+    api.checkinHold = new Promise((resolve) => (release = resolve));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    show();
+    await openPopup();
+    await userEvent.type(box(), 'a{Enter}');
+    await waitFor(() => expect(api.checkinPosts).toHaveLength(1));
+    await userEvent.click(button('Đóng'));
+    expect(dialog()).toBeNull();
+    api.failWrites = true;
+    release();
+    await waitFor(() => expect(useNotice.getState().notice?.text).toBe(`Chưa check-in được “${node().name}”: Chưa lưu được. Thử lại.`));
+    expect(dialog()).toBeNull();
+    expect(useCheckins.getState().counts).toEqual({});
+  });
+
   it('API từ chối kèm lý do thì hiện đúng lý do', async () => {
     api.createError = 'Mục không còn tồn tại.';
     show();

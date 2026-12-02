@@ -26,6 +26,9 @@ const stored = (key: string) => useProjectsUi.getState().order[key];
 /** Mỗi dòng cao 40px, dòng đầu bắt đầu ở y = 100. */
 const layout = () =>
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (this.hasAttribute('data-reorder-area')) {
+      return { x: 0, y: 0, top: 0, bottom: 1000, left: 0, right: 1000, width: 1000, height: 1000, toJSON: () => ({}) };
+    }
     const index = rowIds().indexOf(this.getAttribute('data-reorder-row'));
     const top = 100 + Math.max(index, 0) * 40;
     return { x: 0, y: top, top, bottom: top + 40, left: 0, right: 100, width: 100, height: 40, toJSON: () => ({}) };
@@ -69,6 +72,16 @@ describe('Gantt: tay nắm đổi thứ tự', () => {
     expect(rowIds()).toEqual([T1, U3, U2, U4, U1]);
     expect(stored(T1)).toEqual([U3, U2, U4, U1]);
     expect(document.querySelector('[data-drop]')).toBeNull();
+  });
+
+  it('thả ngoài khung bảng thì không đổi thứ tự', () => {
+    layout();
+    show();
+    fireEvent.pointerDown(handle(U3), { button: 0, clientY: center(4), pointerType: 'mouse' });
+    fireEvent.pointerMove(handle(U3), { clientY: -40 });
+    expect(document.querySelector('[data-drop]')).toBeNull();
+    fireEvent.pointerUp(handle(U3), { clientY: -40 });
+    expect(stored(T1)).toBeUndefined();
   });
 
   it('Esc khi đang kéo thì không đổi gì', () => {

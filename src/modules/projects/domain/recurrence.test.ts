@@ -138,6 +138,11 @@ describe('occurrencesBetween, nextOccurrences', () => {
     expect(days(make({ every: 2 }, '2026-12-01'), '2026-12-03', '2026-12-10')).toEqual(['2026-12-03', '2026-12-05', '2026-12-07', '2026-12-09']);
   });
 
+  it('sát biên năm 9999 vẫn kết thúc, không lặp vô hạn', { timeout: 3000 }, () => {
+    const task = make({ unit: 'day' }, '9999-12-01');
+    expect(days(task, '9999-12-29', '9999-12-31')).toEqual(['9999-12-29', '9999-12-30', '9999-12-31']);
+  });
+
   it('khoảng dài nhất 400 ngày', () => {
     const task = make({}, '2026-01-01');
     expect(() => days(task, '2026-01-01', '2027-02-04')).not.toThrow();

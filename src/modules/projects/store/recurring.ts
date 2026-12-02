@@ -17,12 +17,21 @@ const FAILED = 'Chưa lưu được. Thử lại.';
 /** Số lần thử tải nhiều nhất khi kết quả tải về đã cũ hơn một thao tác ghi. */
 const LOAD_ATTEMPTS = 2;
 
+/** Cùng nội dung (bỏ qua thứ tự khóa), để biết bản server trả về có phải đúng bản vừa gửi. */
+const sameTask = (a: RecurringTask, b: RecurringTask): boolean => {
+  const plain = ({ id, name, abbr, status, assignee, description, start, end, rule }: RecurringTask) =>
+    JSON.stringify([id, name, abbr, status, assignee, description, start, end, rule.unit, rule.every, rule.monthMode, rule.weekday, rule.nth]);
+  return plain(a) === plain(b);
+};
+
 /** Khóa của một dấu: `<mã việc>@<ngày>`. */
 export const markKey = (taskId: string, date: string) => `${taskId}@${date}`;
 
 /** Lần tải sau cùng thắng; thao tác ghi làm kết quả tải đang bay trở nên cũ. */
 let loadSeq = 0;
 let epoch = 0;
+/** Khoảng ngày xin tải gần nhất, để thử lại. */
+let wanted: { from: string; to: string } | null = null;
 
 async function attempt(run: () => Promise<void>): Promise<ActionResult> {
   try {
@@ -40,6 +49,10 @@ interface RecurringState {
   /** Dấu trong khoảng ngày đang xem. */
   marks: Record<string, true>;
   range: { from: string; to: string } | null;
+  /** Lần tải gần nhất bị lỗi (dữ liệu đang có có thể cũ hoặc thiếu). */
+  loadError: boolean;
+  /** Tải lại đúng khoảng gần nhất đã xin. */
+  retry: () => Promise<void>;
   /** Tải việc và dấu trong khoảng; lỗi thì giữ nguyên dữ liệu đang có. */
   load: (from: string, to: string) => Promise<void>;
   /** Việc chưa có trong store thì tạo, đã có thì sửa. */
@@ -52,8 +65,14 @@ export const useRecurring = create<RecurringState>()((set, get) => ({
   tasks: {},
   marks: {},
   range: null,
+  loadError: false,
+
+  retry: async () => {
+    if (wanted) await get().load(wanted.from, wanted.to);
+  },
 
   load: async (from, to) => {
+    wanted = { from, to };
     const seq = ++loadSeq;
     for (let tries = 0; tries < LOAD_ATTEMPTS; tries++) {
       const started = epoch;
@@ -67,10 +86,12 @@ export const useRecurring = create<RecurringState>()((set, get) => ({
             Object.entries(marks).flatMap(([id, days]) => days.map((day) => [markKey(id, day), true as const])),
           ),
           range: { from, to },
+          loadError: false,
         });
         return;
       } catch (error) {
         console.warn('Không tải được việc lặp lại.', error);
+        if (seq === loadSeq) set({ loadError: true });
         return;
       }
     }
@@ -80,7 +101,9 @@ export const useRecurring = create<RecurringState>()((set, get) => ({
     const exists = Object.hasOwn(get().tasks, task.id);
     return attempt(async () => {
       const { id, ...fields } = task;
-      const saved = exists ? await updateRecurring(id, fields) : await createRecurring(task);
+      let saved = exists ? await updateRecurring(id, fields) : await createRecurring(task);
+      // Tạo lại việc mà lần gửi trước đã ghi nhưng mất phản hồi: server trả bản cũ, nên gửi tiếp phần người dùng vừa sửa.
+      if (!exists && !sameTask(saved, task)) saved = await updateRecurring(id, fields);
       set((s) => ({ tasks: { ...s.tasks, [saved.id]: saved } }));
     });
   },

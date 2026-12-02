@@ -17,7 +17,7 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
       {options.map((option) => (
         <label
           key={option.value}
-          className={`flex cursor-pointer items-center rounded-md px-3 py-1 text-sm has-focus-visible:ring-3 has-focus-visible:ring-focus/40 pointer-coarse:min-h-11 ${
+          className={`flex cursor-pointer items-center rounded-md px-3 py-1 text-sm has-focus-visible:ring-2 has-focus-visible:ring-offset-1 has-focus-visible:ring-focus has-focus-visible:ring-offset-surface pointer-coarse:min-h-11 ${
             option.value === value ? 'bg-surface font-semibold text-ink shadow-sm' : 'text-secondary'
           }`}
         >

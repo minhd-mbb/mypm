@@ -13,7 +13,7 @@ rồi, lần nào còn thiếu.
 
 - Nút **Thêm Công việc** cạnh nút **Hôm nay** mở panel chi tiết: Tên; Viết tắt (bắt buộc, dưới 8 ký tự, tức 1–7);
   Trạng thái (như các object khác); Assignee; Mô tả; luật lặp; Ngày bắt đầu (bắt buộc, mặc định hôm nay); Ngày kết
-  thúc (không bắt buộc, từ ngày này không lặp nữa).
+  thúc (không bắt buộc; sau ngày này không lặp nữa, ngày kết thúc vẫn là một lần xuất hiện nếu rơi đúng luật).
 - Các kiểu lặp: hàng ngày, mỗi x ngày, hàng tuần, mỗi x tuần, thứ X hàng tháng, hàng tháng, mỗi x tháng, hàng quý, mỗi
   x quý, hàng năm. **"Thứ X hàng tháng" là theo thứ** (ví dụ thứ Hai đầu tiên, thứ Sáu cuối cùng mỗi tháng); "hàng
   tháng" là cùng ngày số với ngày bắt đầu.

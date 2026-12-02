@@ -64,6 +64,23 @@ describe('Danh sách: cột', () => {
     });
   });
 
+  it('cột ngày hẹp vừa đủ dd/MM/yyyy, bảng rộng tối thiểu 940px để laptop 1280px không phải cuộn ngang', () => {
+    const { container } = show();
+    const head = (text: string) => heads().find((th) => th.textContent === text)!;
+    for (const text of ['Bắt đầu', 'Kết thúc']) expect(head(text).className).toContain('md:w-27');
+    expect(head('Check-In').className).toContain('w-17');
+    expect(head('Tiến độ').className).toContain('w-16');
+    const area = container.querySelector('[data-reorder-area]')!;
+    expect(area.className).toContain('md:min-w-[940px]');
+    expect(area.className).not.toContain('1020');
+  });
+
+  it('nhãn cấp chỉ ẩn khi bảng hẹp hơn 1000px (quy tắc đang có hiệu lực vì bảng có thể hẹp tới 940px)', () => {
+    show();
+    const badge = within(row(LEAF)).getAllByText(/^Subtask$/i)[0].closest('span.hidden');
+    expect(badge?.className).toContain('md:@max-[999px]:hidden');
+  });
+
   it('tiêu đề chữ nhỏ 11px và không xuống dòng', () => {
     show();
     expect(heads()[0].closest('thead')).toHaveClass('text-[11px]');

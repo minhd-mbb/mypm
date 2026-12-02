@@ -26,7 +26,7 @@ import { markClass } from './appearance';
 import { NAME_DEFAULT, NAME_MAX, NAME_MIN, NAME_STEP, useGanttNameWidth } from './ganttWidth';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
-import { REORDER_ROW, useReorder } from './useReorder';
+import { REORDER_AREA, REORDER_ROW, useReorder } from './useReorder';
 
 const ZOOM = { day: 34, week: 14, month: 5 } as const;
 type Zoom = keyof typeof ZOOM;
@@ -209,6 +209,7 @@ export function GanttView() {
           />
           <div
             ref={scrollRef}
+            {...{ [REORDER_AREA]: '' }}
             className="min-h-0 flex-1 overflow-auto border-t border-slate-200 bg-white select-none dark:border-slate-800 dark:bg-slate-900"
           >
             <div className="w-max" style={{ '--name-w': `${nameWidth}px` } as CSSProperties}>

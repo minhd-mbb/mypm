@@ -22,7 +22,7 @@ export function StatusLetters({ node }: { node: Computed }) {
                 // aria-disabled thay cho disabled để vẫn trỏ, focus và đọc được tooltip.
                 aria-disabled={locked || undefined}
                 // Chữ bị khóa đậm như chữ bấm được, để màu một trạng thái giống nhau ở mọi cấp.
-                className={`status-${status} inline-flex size-6 shrink-0 items-center justify-center rounded text-sm font-normal focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none pointer-coarse:size-11 ${
+                className={`status-${status} inline-flex size-6 shrink-0 items-center justify-center rounded text-sm font-normal focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:size-11 ${
                   // Trên nền xám dùng sắc đậm của trạng thái để chữ vẫn đạt tương phản AA.
                   current ? 'bg-letter text-(--st-text)' : 'text-(--st-border)'
                 } ${locked || current ? 'cursor-default' : 'cursor-pointer hover:bg-(--st-border) hover:text-surface'}`}

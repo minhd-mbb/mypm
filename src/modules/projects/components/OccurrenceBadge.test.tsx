@@ -1,15 +1,33 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, formatDate, todayIso } from '../../../shared/lib/dates';
 import { task } from '../../../test/recurring';
-import { OccurrenceBadge } from './OccurrenceBadge';
+import { OccurrenceBadge, OccurrenceLegend } from './OccurrenceBadge';
 
 const TODAY = todayIso();
-const show = (date: string, marked = false, onOpen = vi.fn()) => {
-  render(<OccurrenceBadge task={task({ name: 'Báo cáo tuần', abbr: 'BCT' })} date={date} marked={marked} onOpen={onOpen} />);
+const show = (date: string, marked = false, onOpen = vi.fn(), known = true) => {
+  render(<OccurrenceBadge task={task({ name: 'Báo cáo tuần', abbr: 'BCT' })} date={date} marked={marked} known={known} onOpen={onOpen} />);
   return onOpen;
 };
+
+describe('OccurrenceLegend', () => {
+  it('bốn tình trạng của một lần xuất hiện, dùng đúng màu và icon của badge, không có nút bấm', () => {
+    render(<OccurrenceLegend />);
+    const list = screen.getByRole('list', { name: 'Chú giải lần xuất hiện' });
+    const items = within(list).getAllByRole('listitem');
+    expect(items.map((li) => li.textContent)).toEqual(['Đã làm', 'Bỏ lỡ', 'Hôm nay', 'Chưa đến ngày']);
+    expect(items.map((li) => li.className.match(/status-[a-z_]+/)![0])).toEqual([
+      'status-done',
+      'status-cancelled',
+      'status-in_progress',
+      'status-todo',
+    ]);
+    expect(items[0].querySelector('.lucide-circle-check')).not.toBeNull();
+    expect(items[1].querySelector('.lucide-circle-alert')).not.toBeNull();
+    expect(within(list).queryByRole('button')).toBeNull();
+  });
+});
 
 describe('OccurrenceBadge', () => {
   it('hiện chữ viết tắt; bấm gọi onOpen với đúng việc và ngày', async () => {
@@ -31,6 +49,21 @@ describe('OccurrenceBadge', () => {
     expect(badge).toHaveClass(color);
     if (icon) expect(badge.querySelector(icon)).not.toBeNull();
     else expect(badge.querySelector('svg')).toBeNull();
+  });
+
+  it('chưa tải được dấu của ngày quá khứ hoặc hôm nay: trung tính, không báo bỏ lỡ', () => {
+    for (const date of [addDays(TODAY, -2), TODAY]) {
+      cleanup();
+      show(date, false, vi.fn(), false);
+      const badge = screen.getByRole('button', { name: `Báo cáo tuần, ${formatDate(date)}: chưa tải trạng thái` });
+      expect(badge).toHaveClass('status-todo');
+      expect(badge.querySelector('svg')).toBeNull();
+    }
+  });
+
+  it('ngày tương lai không phụ thuộc việc đã tải dấu hay chưa', () => {
+    show(addDays(TODAY, 2), false, vi.fn(), false);
+    expect(screen.getByRole('button', { name: /chưa đến ngày$/ })).toBeInTheDocument();
   });
 
   it('đã đánh dấu ở tương lai vẫn là đã làm', () => {

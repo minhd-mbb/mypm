@@ -22,7 +22,7 @@ function RailLink({ module: { id, label, icon: Icon }, onNavigate }: { module: M
         to={`/${id}`}
         aria-label={label}
         onClick={onNavigate}
-        className={`flex size-11 items-center justify-center rounded-lg focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none ${state(active)}`}
+        className={`flex size-11 items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${state(active)}`}
       >
         <Icon className="size-5" />
       </NavLink>

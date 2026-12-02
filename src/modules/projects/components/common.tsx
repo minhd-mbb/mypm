@@ -144,7 +144,7 @@ function FilterToggle({
         type="button"
         aria-label={label}
         aria-pressed={pressed}
-        className="group inline-flex min-h-7 cursor-pointer items-center rounded-md border border-transparent px-1 text-xs text-secondary hover:bg-hover focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-selected aria-pressed:text-selected-ink pointer-coarse:min-h-11"
+        className="group inline-flex min-h-7 cursor-pointer items-center rounded-md border border-transparent px-1 text-xs text-secondary hover:bg-hover focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-selected aria-pressed:text-selected-ink pointer-coarse:min-h-11"
         onClick={onClick}
       >
         {children}

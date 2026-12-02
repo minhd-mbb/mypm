@@ -22,7 +22,7 @@ import { useProjectsUi } from '../store/ui';
 import { useProjectRoute } from '../routing';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
-import { REORDER_ROW, useReorder } from './useReorder';
+import { REORDER_AREA, REORDER_ROW, useReorder } from './useReorder';
 
 /** Trạng thái cần chú ý: chữ ở cột Trạng thái của mục cuối nhánh in đậm. */
 const ACTIVE: readonly Status[] = ['in_progress', 'pending'];
@@ -74,7 +74,7 @@ export function ListView({ tree }: { tree: Tree }) {
         className="overflow-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
       >
         {/* Chiều cao dòng cố định để đường kẻ ở phần trống khớp với dòng dữ liệu. */}
-        <div className="@container flex min-h-full flex-col [--row-h:40px] md:min-w-[1020px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[1160px]">
+        <div {...{ [REORDER_AREA]: '' }} className="@container flex min-h-full flex-col [--row-h:40px] md:min-w-[940px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[1160px]">
           <table className="w-full table-fixed border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <tr className="text-center whitespace-nowrap uppercase [&>th]:px-2 [&>th]:py-2 [&>th]:font-medium">
@@ -82,12 +82,12 @@ export function ListView({ tree }: { tree: Tree }) {
                 <th>Công việc</th>
                 <th className="hidden w-25 md:table-cell">Trạng thái</th>
                 <th className="hidden w-32 md:table-cell pointer-coarse:w-59">Chuyển</th>
-                <th className="hidden w-20 px-1! md:table-cell">Check-In</th>
-                <th className="w-19 px-1.5! md:w-35">Bắt đầu</th>
-                <th className="w-19 px-1.5! md:w-35">Kết thúc</th>
+                <th className="hidden w-17 px-1! md:table-cell">Check-In</th>
+                <th className="w-19 px-1.5! md:w-27">Bắt đầu</th>
+                <th className="w-19 px-1.5! md:w-27">Kết thúc</th>
                 <th className="hidden w-16 px-1! md:table-cell">Số ngày</th>
                 <th className="hidden w-15 md:table-cell">%</th>
-                <th className="hidden w-18 px-1! md:table-cell">Tiến độ</th>
+                <th className="hidden w-16 px-1! md:table-cell">Tiến độ</th>
               </tr>
             </thead>
             <tbody>

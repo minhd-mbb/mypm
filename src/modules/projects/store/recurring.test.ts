@@ -10,7 +10,7 @@ const B = task({ id: 'n-b', name: 'Việc B', abbr: 'B' });
 
 beforeEach(() => {
   api = resetStore();
-  useRecurring.setState({ tasks: {}, marks: {}, range: null });
+  useRecurring.setState({ tasks: {}, marks: {}, range: null, loadError: false });
 });
 
 describe('load', () => {
@@ -30,6 +30,20 @@ describe('load', () => {
     await expect(state().load('2027-01-01', '2027-01-31')).resolves.toBeUndefined();
     expect(Object.keys(state().tasks)).toEqual(['n-a']);
     expect(state().range).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  });
+
+  it('lỗi tải đặt loadError; tải lại thành công thì xóa; retry tải lại khoảng gần nhất', async () => {
+    api.recurring = { 'n-a': A };
+    api.failReads = true;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await state().load('2026-12-01', '2026-12-31');
+    expect(state().loadError).toBe(true);
+    expect(state().range).toBeNull();
+    api.failReads = false;
+    await state().retry();
+    expect(state().loadError).toBe(false);
+    expect(state().range).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(Object.keys(state().tasks)).toEqual(['n-a']);
   });
 
   it('đổi khoảng liên tục: kết quả của lần tải cũ không đè lần mới', async () => {
@@ -90,6 +104,20 @@ describe('save', () => {
     expect(api.recurringCalls).toContain('PATCH /api/recurring/n-a');
     expect(state().tasks['n-a'].name).toBe('Đã đổi');
     expect(api.recurring['n-a'].name).toBe('Đã đổi');
+  });
+
+  it('server đã ghi bản cũ cùng mã (lần gửi trước mất phản hồi): gửi tiếp phần mới, không mất chỉnh sửa', async () => {
+    api.recurring = { 'n-a': A };
+    const edited = { ...A, name: 'Tên sửa sau khi mất phản hồi' };
+    expect(await state().save(edited)).toEqual({ ok: true });
+    expect(state().tasks['n-a']).toEqual(edited);
+    expect(api.recurring['n-a']).toEqual(edited);
+    expect(api.recurringCalls).toEqual(['POST /api/recurring', 'PATCH /api/recurring/n-a']);
+  });
+
+  it('tạo mới bình thường chỉ gọi một lần POST', async () => {
+    expect(await state().save(A)).toEqual({ ok: true });
+    expect(api.recurringCalls).toEqual(['POST /api/recurring']);
   });
 
   it('lỗi thì trả câu báo và không đổi store', async () => {

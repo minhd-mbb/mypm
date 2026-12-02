@@ -16,6 +16,8 @@ import { RuleError } from '../write/policy';
 type Row = typeof recurringTasks.$inferSelect;
 
 const GONE = 'Việc không còn tồn tại.';
+/** Lỗi của PostgreSQL khi `task_id` không còn trỏ tới việc nào (việc bị xóa giữa chừng). */
+const FOREIGN_KEY_VIOLATION = '23503';
 
 const toTask = (row: Row): RecurringTask => ({
   id: row.id,
@@ -70,7 +72,8 @@ export async function list(
     .from(recurringTasks)
     .where(eq(recurringTasks.userId, userId))
     .orderBy(asc(recurringTasks.createdAt), asc(recurringTasks.id));
-  const marks: Record<string, string[]> = {};
+  // Mã việc có thể trùng tên thuộc tính của Object (ví dụ `constructor`): dùng đối tượng không có nguyên mẫu.
+  const marks: Record<string, string[]> = Object.create(null);
   if (rows.length > 0) {
     const found = await db
       .select({ taskId: recurringMarks.taskId, onDate: recurringMarks.onDate })
@@ -138,7 +141,13 @@ export async function mark(db: Database, userId: string, id: string, date: strin
   if (!row) throw new RuleError(GONE);
   if (date > today) throw new RuleError('Chưa đến ngày này.');
   if (!occursOn(toTask(row), date, today)) throw new RuleError('Ngày này không phải một lần xuất hiện của việc.');
-  await db.insert(recurringMarks).values({ taskId: id, onDate: date }).onConflictDoNothing();
+  try {
+    await db.insert(recurringMarks).values({ taskId: id, onDate: date }).onConflictDoNothing();
+  } catch (error) {
+    const { code, cause } = error as { code?: string; cause?: { code?: string } };
+    if ((cause?.code ?? code) === FOREIGN_KEY_VIOLATION) throw new RuleError(GONE);
+    throw error;
+  }
 }
 
 /** Bỏ dấu; chỉ của việc thuộc người dùng này. */

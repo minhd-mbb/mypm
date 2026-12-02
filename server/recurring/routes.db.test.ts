@@ -7,6 +7,8 @@ import { createDb } from '../db/client';
 import { requireTestDatabaseUrl } from '../db/guard';
 import { runMigrations } from '../db/migrate';
 import { signedIn, TEST_ORIGIN } from '../test/session';
+import { RuleError } from '../write/policy';
+import { mark } from './store';
 
 const connection = createDb(requireTestDatabaseUrl(process.env));
 const { db, sql } = connection;
@@ -174,6 +176,36 @@ describe('đánh dấu một lần xuất hiện', () => {
 
   it('việc không còn thì 409', async () => {
     expect((await putMark('2025-01-08', 'n-khong-co')).status).toBe(409);
+  });
+});
+
+describe('trường hợp biên', () => {
+  it('mã việc trùng tên thuộc tính của Object (constructor) vẫn tạo, đánh dấu, đọc được', async () => {
+    expect((await create({ id: 'constructor' })).status).toBe(201);
+    expect((await putMark('2025-01-01', 'constructor')).status).toBe(204);
+    const response = await req('GET', '/api/recurring?from=2025-01-01&to=2025-02-28');
+    expect(response.status).toBe(200);
+    const { marks } = (await response.json()) as { marks: Record<string, string[]> };
+    expect(Object.hasOwn(marks, 'constructor') && marks['constructor']).toEqual(['2025-01-01']);
+  });
+
+  it('việc bị xóa ngay giữa lúc đánh dấu thì 409 (RuleError), không phải lỗi 500 của khóa ngoại', async () => {
+    await create();
+    const [{ id: userId }] = await sql`select id from auth_app.users limit 1`;
+    const racing = new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop !== 'insert') return Reflect.get(target, prop, receiver);
+        return (table: Parameters<typeof db.insert>[0]) => ({
+          values: (value: never) => ({
+            onConflictDoNothing: async () => {
+              await sql`delete from recurring_tasks`;
+              return db.insert(table).values(value).onConflictDoNothing();
+            },
+          }),
+        });
+      },
+    });
+    await expect(mark(racing, userId as string, 'n-viec1', '2025-01-01', utcDay(1))).rejects.toBeInstanceOf(RuleError);
   });
 });
 

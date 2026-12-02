@@ -5,11 +5,11 @@ import viLocale from '@fullcalendar/react/locales/vi';
 import classicTheme from '@fullcalendar/react/themes/classic';
 import { useMemo, useState } from 'react';
 import { addDays, isoOfLocalDate } from '../../../shared/lib/dates';
+import { Button } from '../../../shared/ui/Button';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
-import { OccurrenceBadge } from '../components/OccurrenceBadge';
+import { OccurrenceBadge, OccurrenceLegend } from '../components/OccurrenceBadge';
 import { RecurringPanel } from '../components/RecurringPanel';
 import { RecurringWeek } from '../components/RecurringWeek';
-import { StatusLegend } from '../components/common';
 import { occurrencesBetween } from '../domain/recurrence';
 import { markKey, useRecurring } from '../store/recurring';
 
@@ -30,6 +30,7 @@ function RecurringMonth({ onOpen, onAdd }: MonthProps) {
   const tasks = useRecurring((s) => s.tasks);
   const marks = useRecurring((s) => s.marks);
   const load = useRecurring((s) => s.load);
+  const range = useRecurring((s) => s.range);
   /** Khoảng ngày đang hiện (cả các ngày của tháng kề), gồm hai đầu. */
   const [visible, setVisible] = useState<{ from: string; to: string } | null>(null);
 
@@ -74,7 +75,13 @@ function RecurringMonth({ onOpen, onAdd }: MonthProps) {
           const { taskId, date } = event.extendedProps as { taskId: string; date: string };
           const task = tasks[taskId];
           return task ? (
-            <OccurrenceBadge task={task} date={date} marked={!!marks[markKey(taskId, date)]} onOpen={onOpen} />
+            <OccurrenceBadge
+              task={task}
+              date={date}
+              marked={!!marks[markKey(taskId, date)]}
+              known={!!range && date >= range.from && date <= range.to}
+              onOpen={onOpen}
+            />
           ) : (
             true
           );
@@ -89,6 +96,8 @@ export default function CalendarView() {
   const [mode, setMode] = useState<Mode>('month');
   const [panel, setPanel] = useState<Panel | null>(null);
   const open = (taskId: string | null, date: string | null) => setPanel({ taskId, date });
+  const loadError = useRecurring((s) => s.loadError);
+  const retry = useRecurring((s) => s.retry);
 
   return (
     <div className="flex h-full flex-col">
@@ -102,8 +111,16 @@ export default function CalendarView() {
           ]}
           onChange={setMode}
         />
-        <StatusLegend />
+        <OccurrenceLegend />
       </div>
+      {loadError && (
+        <div role="alert" className="mx-3 mb-2 flex flex-wrap items-center gap-2 rounded-md border border-line px-3 py-2 text-sm text-danger dark:text-red-300">
+          <span>Chưa tải được công việc lặp lại; trạng thái trên Lịch có thể chưa đúng.</span>
+          <Button size="sm" onClick={() => void retry()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
       {mode === 'month' ? (
         <RecurringMonth onOpen={open} onAdd={() => open(null, null)} />
       ) : (

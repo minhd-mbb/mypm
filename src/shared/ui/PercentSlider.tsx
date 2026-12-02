@@ -54,7 +54,7 @@ export function PercentSlider({ value, label, onCommit }: PercentSliderProps) {
     <Popover.Root open={open} onOpenChange={toggle}>
       <Popover.Trigger
         aria-label={label}
-        className="min-h-8 w-full cursor-pointer rounded-md border border-line-strong bg-surface px-1 text-right tabular-nums hover:border-primary focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none data-[state=open]:border-primary pointer-coarse:min-h-11"
+        className="min-h-8 w-full cursor-pointer rounded-md border border-line-strong bg-surface px-1 text-right tabular-nums hover:border-primary focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[state=open]:border-primary pointer-coarse:min-h-11"
       >
         {value}%
       </Popover.Trigger>
@@ -90,7 +90,7 @@ export function PercentSlider({ value, label, onCommit }: PercentSliderProps) {
                 type="button"
                 aria-label={`${stop}%`}
                 aria-pressed={stop === draft}
-                className="absolute top-0 flex h-full w-7 -translate-x-1/2 cursor-pointer flex-col items-center rounded text-[11px] text-secondary tabular-nums hover:bg-hover hover:text-ink focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none aria-pressed:font-semibold aria-pressed:text-ink"
+                className="absolute top-0 flex h-full w-7 -translate-x-1/2 cursor-pointer flex-col items-center rounded text-[11px] text-secondary tabular-nums hover:bg-hover hover:text-ink focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none aria-pressed:font-semibold aria-pressed:text-ink"
                 style={{ left: `calc(${THUMB_HALF}px + (100% - ${2 * THUMB_HALF}px) * ${stop / 100})` }}
                 onClick={() => commit(stop)}
               >

@@ -30,8 +30,11 @@ export function CheckInPopup({ node, onHistory, tooltip, children }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const checkIn = useCheckins((s) => s.checkIn);
   const showNotice = useNotice((s) => s.show);
+  /** Popup còn mở khi lệnh gửi trả lời; đã đóng thì lỗi phải báo ở chỗ khác. */
+  const stillOpen = useRef(false);
 
   const change = (next: boolean) => {
+    stillOpen.current = next;
     setOpen(next);
     if (!next) {
       setNote('');
@@ -46,7 +49,11 @@ export function CheckInPopup({ node, onHistory, tooltip, children }: Props) {
     setError(null);
     const result = await checkIn(node.id, note.trim());
     setSending(false);
-    if (!result.ok) return setError(result.error);
+    if (!result.ok) {
+      if (stillOpen.current) setError(result.error);
+      else showNotice(`Chưa check-in được “${node.name}”: ${result.error}`);
+      return;
+    }
     showNotice(`Đã check-in “${node.name}”`);
     change(false);
   };

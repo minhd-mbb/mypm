@@ -60,7 +60,7 @@ màu viền đậm. Icon trạng thái tô màu viền.
 | Trạng thái | Sáng: nền / chữ / viền | Tối: nền / chữ / viền |
 |---|---|---|
 | To Do (`status-todo`) | `#E5E7EB` / `#4B5563` / `#667080` | `#2B3444` / `#CBD5E1` / `#94A3B8` |
-| In Progress (`status-progress`) | `#DBEAFE` / `#1E40AF` / `#2563EB` | `#17315F` / `#BFDBFE` / `#60A5FA` |
+| In Progress (`status-in_progress`) | `#DBEAFE` / `#1E40AF` / `#2563EB` | `#17315F` / `#BFDBFE` / `#60A5FA` |
 | Done (`status-done`) | `#DCFCE7` / `#166534` / `#15803D` | `#12432A` / `#BBF7D0` / `#4ADE80` |
 | Cancelled (`status-cancelled`) | `#FEF9C3` / `#713F12` / `#A16207` | `#4A3F0B` / `#FEF08A` / `#CA8A04` |
 | Hold (`status-pending`) | `#EDE9FE` / `#5B21B6` / `#7C3AED` | `#382564` / `#DDD6FE` / `#A78BFA` |
@@ -224,7 +224,7 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 - Không ghi loại thì là `outline`, không phải `primary`.
 - Nút phụ bên trái, nút chính bên phải.
 - Dùng `min-height`, không `height` cứng, để nhãn không bị cắt.
-- Focus: viền `--color-border-focus` và quầng 3px.
+- Focus: vòng đặc 2px `--color-border-focus`, cách điều khiển 1px bằng màu nền (`focus-visible:ring-2 ring-offset-1 ring-focus ring-offset-surface`). Không dùng vòng mờ: vòng mờ 40% chỉ đạt khoảng 1,9:1, dưới ngưỡng 3:1. Ô nhập đổi màu viền khi focus.
 
 ### 5.2. Trạng thái, badge, tag
 
@@ -233,7 +233,7 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
   Cancelled, Hold) chữ thường, không đậm, mang màu viền; trạng thái hiện tại có
   nền `--color-bg-letter`, chữ dùng màu `-text`; chữ bấm được đang trỏ vào có nền màu viền của trạng thái, chữ màu
   `--color-bg-surface` để tương phản đạt AA. Mọi chữ đậm như nhau, kể cả chữ bị
-  khóa ở mục cha. Tên đầy đủ có ở tooltip. Hàng chú giải giống nhau ở mọi view (pill).
+  khóa ở mục cha. Tên đầy đủ có ở tooltip. Hàng chú giải trạng thái giống nhau ở Danh sách, Gantt, Mindmap (pill); Lịch dùng chú giải riêng `OccurrenceLegend` (cùng dáng, màu và icon với badge, không có nút).
 - Ở danh sách, card, chi tiết: **pill gồm icon hoặc chấm + nhãn chữ**.
 - Ở chỗ hẹp (thanh Gantt, nút mindmap, danh sách trên điện thoại): icon trạng thái theo mục 4,
   kèm chú giải trên view và nhãn cho trình đọc màn hình.
@@ -323,8 +323,8 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Nút `SquareDashed` đầu tên (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 1020px (cảm ứng 1160px), hẹp hơn 1000px thì ẩn nhãn cấp; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
-| Lịch | Dạng Tháng (FullCalendar, `buttons` thêm nút **Thêm Công việc** cạnh **Hôm nay**, `eventContent` vẽ `OccurrenceBadge`, tối đa 4 badge một ô rồi "+n") và dạng Tuần (`RecurringWeek`, bảng cuộn: cột trái dính tên việc, 15 cột ngày T-4 … T+10, ngày quá khứ nền `bg-page` tối hơn nền bảng ở cả sáng và tối, hôm nay viền `primary`, hàng cao 44px); chuyển bằng `SegmentedControl`. Badge theo token trạng thái: đã làm `status-done` + `CircleCheck`, bỏ lỡ `status-cancelled` + `CircleAlert`, hôm nay `status-in_progress` + viền, tương lai `status-todo` |
+| Danh sách | Nút `SquareDashed` đầu tên (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1160px; ở laptop 1280px vừa khung, không cuộn ngang), cột ngày rộng 108px, hẹp hơn 1000px thì ẩn nhãn cấp để tên còn chỗ; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
+| Lịch | Dạng Tháng (FullCalendar, `buttons` thêm nút **Thêm Công việc** cạnh **Hôm nay**, `eventContent` vẽ `OccurrenceBadge`, tối đa 4 badge một ô rồi "+n") và dạng Tuần (`RecurringWeek`, bảng cuộn: cột trái dính tên việc, 15 cột ngày T-4 … T+10, ngày quá khứ nền `bg-page` tối hơn nền bảng ở cả sáng và tối, hôm nay viền `primary`, hàng cao 44px); chuyển bằng `SegmentedControl`. Badge theo token trạng thái: đã làm `status-done` + `CircleCheck`, bỏ lỡ `status-cancelled` + `CircleAlert`, hôm nay `status-in_progress` + viền, tương lai `status-todo`; chú giải `OccurrenceLegend` ở thanh trên giải nghĩa bốn tình trạng này; ngày quá khứ hoặc hôm nay mà dấu chưa tải thì `status-todo` không icon (không báo "bỏ lỡ"). Tải lỗi: thanh báo `role="alert"` trên Lịch kèm nút **Thử lại** |
 | Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; tay nắm đổi thứ tự ở đầu ô Tên, vạch thả 2px `primary`; cảm ứng chỉ xem |
 | Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; node vừa tạo được đưa vào giữa khung; bấm chữ tên sửa tại chỗ; thả vào khoảng giữa các node cùng cha (còn trong cột của mình) thì đổi thứ tự; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
 

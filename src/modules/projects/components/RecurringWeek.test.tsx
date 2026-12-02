@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, todayIso } from '../../../shared/lib/dates';
@@ -25,9 +25,35 @@ const rowOf = (name: string) => screen.getByRole('rowheader', { name: new RegExp
 
 beforeEach(() => {
   api = resetStore();
-  useRecurring.setState({ tasks: {}, marks: {}, range: null });
+  useRecurring.setState({ tasks: {}, marks: {}, range: null, loadError: false });
   onOpen.mockReset();
   onAdd.mockReset();
+});
+
+describe('RecurringWeek: tải lỗi', () => {
+  it('chưa tải được thì badge quá khứ trung tính (không báo bỏ lỡ) và không hiện "Chưa có công việc"', async () => {
+    api.failReads = true;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    useRecurring.setState({ tasks: { a: daily('a') } });
+    show();
+    await waitFor(() => expect(useRecurring.getState().loadError).toBe(true));
+    const past = within(rowOf('Việc a')).getAllByRole('cell')[1];
+    expect(within(past).getByRole('button')).toHaveAccessibleName(/chưa tải trạng thái$/);
+    cleanup();
+    useRecurring.setState({ tasks: {} });
+    show();
+    expect(screen.queryByText('Chưa có công việc lặp lại')).toBeNull();
+  });
+
+  it('chưa tải xong lần đầu cũng chưa vội báo "Chưa có công việc"', () => {
+    show();
+    expect(screen.queryByText('Chưa có công việc lặp lại')).toBeNull();
+  });
+
+  it('tải xong mà thật sự chưa có việc thì báo', async () => {
+    show();
+    expect(await screen.findByText('Chưa có công việc lặp lại')).toBeInTheDocument();
+  });
 });
 
 describe('RecurringWeek: khung ngày', () => {

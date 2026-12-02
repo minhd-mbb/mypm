@@ -26,6 +26,22 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Danh sách: cột Check-In (`CheckInCell`), popup ghi chú (`CheckInPopup`), panel lịch sử (`CheckInHistory`); số lần hôm nay trong `store/checkins.ts`, tải khi mở, khi tab hiện lại, khi qua nửa đêm (REQ-20261202-02).
 - Danh sách: bảng rộng tối thiểu 1020px (cảm ứng 1160px) để cột tên không hẹp đi khi thêm cột (REQ-20261202-02).
 - Test database dọn bảng thêm `checkins`; `truncate` của test đăng nhập thêm `cascade` vì khóa ngoại từ `checkins` (REQ-20261202-02).
+- Review độc lập bằng subagent cho cả đợt A–D (bốn reviewer: server và database, Project key và thứ tự, check-in, việc lặp lại); các sửa dưới đây là kết quả, mỗi mục có test viết trước.
+- Kéo thả đổi thứ tự: thả con trỏ ngoài khung bảng (thanh công cụ, ngoài cửa sổ) bị hủy thay vì đưa mục lên đầu danh sách, vạch thả ẩn khi con trỏ ra ngoài; khung đánh dấu bằng `data-reorder-area` ở Danh sách và Gantt (REQ-20261202-01).
+- Thêm `MindmapReorder.test.tsx` (thả node trong cột đổi thứ tự, lệch cột hoặc đúng chỗ cũ thì không đổi) và test focus ở tay nắm sau mũi tên xuống; React tự khôi phục focus nên không cần sửa mã (REQ-20261202-01).
+- Check-in: đóng popup khi đang gửi mà gửi lỗi thì báo ở thanh trạng thái thay vì im lặng; dòng "n lần gần nhất / tổng" dùng số dòng đang hiện, không cố định 200 (REQ-20261202-02).
+- Chốt: check-in chưa có khóa chống gửi lặp, chỉ ghi rủi ro vào `docs/DATA_WRITE_POLICY.md` (REQ-20261202-02).
+- Server: mã việc lặp lại trùng tên thuộc tính của Object (`constructor`) không còn làm `GET /api/recurring` trả 500; đánh dấu đúng lúc việc bị xóa trả 409 thay vì lỗi khóa ngoại (REQ-20261202-03).
+- Migration `0009_revoke_new_tables`: `REVOKE ALL` cho `anon`, `authenticated` trên `checkins`, `recurring_tasks`, `recurring_marks` và `checkins_id_seq` (không phụ thuộc quyền mặc định của 0003); cần `npm run db:migrate` trên Supabase **trước** khi push `main` (REQ-20261202-02, REQ-20261202-03).
+- Việc lặp lại: lưu lại việc mới sau khi lần gửi trước đã ghi mà mất phản hồi giờ gửi tiếp phần vừa sửa (trước đó server trả bản cũ và chỉnh sửa mất mà vẫn báo thành công); store thêm `loadError` và `retry`; Lịch hiện thông báo lỗi tải kèm nút Thử lại; badge của ngày chưa tải dấu hiện trung tính ("chưa tải trạng thái") thay vì "bỏ lỡ"; lưới Tuần không báo "Chưa có công việc lặp lại" khi chưa tải xong hoặc tải lỗi (REQ-20261202-03).
+- `occurrencesBetween` đếm theo số ngày nên không lặp vô hạn ở biên 9999-12-31 (REQ-20261202-03).
+- Chốt: ngày kết thúc của việc lặp lại vẫn là một lần xuất hiện (khớp BRD REC-01 và mã); sửa spec cho khớp. UI-DESIGN sửa tên lớp thành `status-in_progress` (REQ-20261202-03).
+- Chưa làm (mục Minor của review, để sau): `useReorder` thiếu bảo vệ khi mục biến mất giữa lúc kéo; chi phí `siblingsOf` theo bình phương số dòng; thứ tự cha có hơn 1.000 con mất sau khi tải lại; `DateInput allowEmpty` nhận chuỗi rỗng khi gõ dở ngày; ô số chu kỳ không để trống được và hiện lỗi hai lần; thao tác Save, Xóa chưa có trạng thái chờ đầy đủ; `onDates` gọi tải mỗi lần; lưới Tuần không tự đổi ngày qua nửa đêm; xem trước "Không còn lần tới nào" sai với chu kỳ dài hơn 5 năm; ngưỡng ẩn nhãn so với `min-w` 1020px của Danh sách.
+- Treatment theo review giao diện (`.unslop-anything/visits/2026-12-02-1145-app.md`), mỗi mục có test viết trước.
+- Danh sách: bảng rộng tối thiểu 940px (trước 1020px) và cột ngày 108px (trước 140px), Check-In 68px, Tiến độ 64px; ở laptop 1280px bảng vừa khung, hết thanh cuộn ngang, cột Công việc 201px (trước 192px, và có cuộn). Quy tắc ẩn nhãn cấp khi bảng hẹp hơn 1000px trước đây không bao giờ chạy vì bảng luôn ≥ 1020px, nay có hiệu lực: ở 1280px nhãn Space, Project, Epic ẩn để tên còn chỗ (REQ-20261202-02).
+- Lịch: thay chú giải trạng thái (nút lọc mà Lịch bỏ qua) bằng chú giải riêng chỉ đọc `OccurrenceLegend` (Đã làm, Bỏ lỡ, Hôm nay, Chưa đến ngày); đổi nhãn tab từ "Lịch tháng" thành "Lịch" (REQ-20261202-03).
+- Vòng focus: đổi vòng mờ 40% (khoảng 1,9:1) thành vòng đặc 2px `--color-border-focus` cách 1px bằng màu nền, ở 11 chỗ (nút, tab module, slider, nhóm chọn); `focusRing.test.ts` chặn quay lại vòng mờ.
+- Không đổi hiệu năng Danh sách: đo trên bản build, nhưng ngăn xem của trình duyệt đang ẩn nên số đo bị kẹp, không đủ chứng cứ; để lại như một nghi vấn (mở hết cấp là 318 dòng, 954 ô nhập).
 
 ## 2026-12-01
 

@@ -22,6 +22,8 @@ export function RecurringWeek({ onOpen, onAdd }: Props) {
   const tasks = useRecurring((s) => s.tasks);
   const marks = useRecurring((s) => s.marks);
   const load = useRecurring((s) => s.load);
+  const range = useRecurring((s) => s.range);
+  const loadError = useRecurring((s) => s.loadError);
   const today = todayIso();
   const days = useMemo(
     () => Array.from({ length: DAYS_BEFORE + 1 + DAYS_AFTER }, (_, i) => addDays(today, i - DAYS_BEFORE)),
@@ -61,7 +63,8 @@ export function RecurringWeek({ onOpen, onAdd }: Props) {
       </div>
       <div className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface">
         {rows.length === 0 ? (
-          <EmptyState
+          // Chưa tải xong hoặc tải lỗi thì chưa thể nói là chưa có việc.
+          range === null || loadError ? null : <EmptyState
             title="Chưa có công việc lặp lại"
             description="Bấm nút Thêm Công việc ở trên để tạo việc lặp lại đầu tiên."
           />
@@ -109,6 +112,7 @@ export function RecurringWeek({ onOpen, onAdd }: Props) {
                           task={task}
                           date={day}
                           marked={!!marks[markKey(task.id, day)]}
+                          known={!!range && day >= range.from && day <= range.to}
                           onOpen={(id, date) => onOpen(id, date)}
                         />
                       )}

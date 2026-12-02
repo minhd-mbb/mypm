@@ -10,7 +10,7 @@ export function FeedbackButton() {
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className="cursor-pointer rounded-sm font-semibold text-link underline underline-offset-2 focus-visible:ring-3 focus-visible:ring-focus/40 focus-visible:outline-none"
+        className="cursor-pointer rounded-sm font-semibold text-link underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none"
       >
         Feedback
       </button>
