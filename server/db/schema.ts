@@ -10,17 +10,28 @@ import {
   integer,
   pgSchema,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { CODE_PATTERN } from '../../src/modules/projects/domain/identity';
+import {
+  MAX_ASSIGNEE_LENGTH,
+  MAX_DESCRIPTION_LENGTH,
+  MAX_NAME_LENGTH,
+} from '../../src/modules/projects/domain/changes';
+import { MAX_NOTE_LENGTH } from '../../src/modules/projects/domain/checkin';
+import { CODE_PATTERNS } from '../../src/modules/projects/domain/identity';
+import { MAX_ABBR_LENGTH, MAX_EVERY, MONTH_MODES, UNITS } from '../../src/modules/projects/domain/recurrence';
 import { STATUSES, TYPES } from '../../src/modules/projects/domain/types';
 
 /** Danh sách chuỗi cố định của mã nguồn, viết thẳng vào ràng buộc (không phải dữ liệu người dùng). */
 const oneOf = (column: AnyPgColumn, values: readonly string[]): SQL =>
   sql`${column} in (${sql.raw(values.map((value) => `'${value}'`).join(', '))})`;
+
+/** Biểu thức của mã nguồn thành hằng chuỗi trong ràng buộc. */
+const matching = (pattern: RegExp): SQL => sql.raw(`'${pattern.source}'`);
 
 export const items = pgTable(
   'items',
@@ -35,6 +46,7 @@ export const items = pgTable(
     sortOrder: integer('sort_order').notNull(),
     name: text('name').notNull(),
     description: text('description').notNull().default(''),
+    assignee: text('assignee').notNull().default(''),
     startDate: date('start_date', { mode: 'string' }).notNull(),
     endDate: date('end_date', { mode: 'string' }).notNull(),
     status: text('status').notNull(),
@@ -51,10 +63,14 @@ export const items = pgTable(
     index('items_parent_sort_index').on(table.parentId, table.sortOrder),
     check('items_type_check', oneOf(table.type, TYPES)),
     check('items_status_check', oneOf(table.status, STATUSES)),
+    check('items_assignee_check', sql`char_length(${table.assignee}) <= ${sql.raw(String(MAX_ASSIGNEE_LENGTH))}`),
     check('items_progress_check', sql`${table.progress} between 0 and 100`),
     check('items_dates_check', sql`${table.endDate} >= ${table.startDate}`),
     check('items_root_check', sql`(${table.type} = 'space') = (${table.parentId} is null)`),
-    check('items_code_check', sql`${table.code} ~ ${sql.raw(`'${CODE_PATTERN.source}'`)}`),
+    check(
+      'items_code_check',
+      sql`case when ${table.type} = 'project' then ${table.code} ~ ${matching(CODE_PATTERNS.project)} else ${table.code} ~ ${matching(CODE_PATTERNS.space)} end`,
+    ),
     check('items_no_check', sql`${table.no} > 0 and ${table.lastChildNo} > 0`),
   ],
 );
@@ -134,3 +150,79 @@ export const feedback = authApp.table(
 );
 
 export type ItemRow = typeof items.$inferInsert;
+
+/** Check-in công việc: nhật ký mỗi lần làm một mục. Xóa mục hoặc người dùng thì xóa theo. */
+export const checkins = pgTable(
+  'checkins',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedByDefaultAsIdentity(),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Giờ do database đặt. */
+    checkedAt: timestamp('checked_at', { withTimezone: true }).notNull().defaultNow(),
+    note: text('note').notNull().default(''),
+  },
+  (table) => [
+    index('checkins_item_time_index').on(table.itemId, table.checkedAt),
+    index('checkins_user_time_index').on(table.userId, table.checkedAt),
+    check('checkins_note_check', sql`char_length(${table.note}) <= ${sql.raw(String(MAX_NOTE_LENGTH))}`),
+  ],
+);
+
+/** Công việc lặp lại trên Lịch: một dòng cho cả chuỗi, các lần xuất hiện tính từ luật (không lưu từng lần). */
+export const recurringTasks = pgTable(
+  'recurring_tasks',
+  {
+    /** Mã do giao diện tạo, như mã của mục, để gửi lại không tạo trùng. */
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    abbr: text('abbr').notNull(),
+    status: text('status').notNull(),
+    assignee: text('assignee').notNull().default(''),
+    description: text('description').notNull().default(''),
+    unit: text('unit').notNull(),
+    every: integer('every').notNull(),
+    monthMode: text('month_mode').notNull(),
+    weekday: integer('weekday').notNull(),
+    nth: integer('nth').notNull(),
+    startDate: date('start_date', { mode: 'string' }).notNull(),
+    endDate: date('end_date', { mode: 'string' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('recurring_tasks_user_index').on(table.userId),
+    check('recurring_tasks_name_check', sql`char_length(${table.name}) between 1 and ${sql.raw(String(MAX_NAME_LENGTH))} and btrim(${table.name}) <> ''`),
+    check('recurring_tasks_abbr_check', sql`char_length(${table.abbr}) between 1 and ${sql.raw(String(MAX_ABBR_LENGTH))}`),
+    check('recurring_tasks_status_check', oneOf(table.status, STATUSES)),
+    check('recurring_tasks_assignee_check', sql`char_length(${table.assignee}) <= ${sql.raw(String(MAX_ASSIGNEE_LENGTH))}`),
+    check('recurring_tasks_description_check', sql`char_length(${table.description}) <= ${sql.raw(String(MAX_DESCRIPTION_LENGTH))}`),
+    check('recurring_tasks_unit_check', oneOf(table.unit, UNITS)),
+    check('recurring_tasks_every_check', sql`${table.every} between 1 and ${sql.raw(String(MAX_EVERY))}`),
+    check('recurring_tasks_month_mode_check', oneOf(table.monthMode, MONTH_MODES)),
+    check('recurring_tasks_weekday_check', sql`${table.weekday} between 0 and 6`),
+    check('recurring_tasks_nth_check', sql`${table.nth} between 1 and 5`),
+    check('recurring_tasks_dates_check', sql`${table.endDate} is null or ${table.endDate} >= ${table.startDate}`),
+  ],
+);
+
+/** Dấu "đã làm" của một lần xuất hiện (việc, ngày). Xóa việc thì xóa theo. */
+export const recurringMarks = pgTable(
+  'recurring_marks',
+  {
+    taskId: text('task_id')
+      .notNull()
+      .references(() => recurringTasks.id, { onDelete: 'cascade' }),
+    onDate: date('on_date', { mode: 'string' }).notNull(),
+    /** Giờ do database đặt. */
+    markedAt: timestamp('marked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.taskId, table.onDate] })],
+);

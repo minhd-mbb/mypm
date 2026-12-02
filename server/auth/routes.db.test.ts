@@ -18,11 +18,11 @@ const WRONG = 'mat-khau-sai-hoan-toan';
 
 beforeAll(() => runMigrations(db));
 beforeEach(async () => {
-  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback`;
+  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback cascade`;
   await createUser(db, TEST_USER.username, TEST_USER.password);
 });
 afterAll(async () => {
-  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback`;
+  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback cascade`;
   await first.close();
   await second.close();
 });

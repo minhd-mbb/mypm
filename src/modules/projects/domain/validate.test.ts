@@ -58,6 +58,21 @@ describe('ID và key', () => {
     expect(isItems(broken({ uid: 5, no: 2, lastChildNo: 3, code: 'ABC' }))).toBe(true);
   });
 
+  it('Assignee là chữ tối đa 100 ký tự', () => {
+    expect(isItems(broken({ assignee: '' }))).toBe(true);
+    expect(isItems(broken({ assignee: 'a'.repeat(100) }))).toBe(true);
+    expect(isItems(broken({ assignee: 'a'.repeat(101) }))).toBe(false);
+    expect(isItems(broken({ assignee: 5 }))).toBe(false);
+  });
+
+  it('key theo cấp: Project nhận chữ số và tới 12 ký tự, Space thì không', () => {
+    const items = createSeed();
+    const withCode = (id: string, code: string) => isItems({ ...items, [id]: { ...items[id], code } });
+    expect(withCode('s1-p1', 'ABC123456789')).toBe(true);
+    expect(withCode('s1', 'ABC1')).toBe(false);
+    expect(withCode('s1', 'ABCDEFGHI')).toBe(false);
+  });
+
   it.each([
     { uid: 0 },
     { uid: 1.5 },
@@ -65,8 +80,8 @@ describe('ID và key', () => {
     { no: -1 },
     { lastChildNo: 'x' },
     { code: 'abc' },
-    { code: 'ABC1' },
-    { code: 'ABCDEFGHI' },
+    { code: 'ABC-1' },
+    { code: 'ABCDEFGHIJKLM' },
   ])('từ chối: %j', (patch) => {
     expect(isItems(broken(patch))).toBe(false);
   });

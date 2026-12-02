@@ -311,3 +311,61 @@ describe('Save thì đóng bảng và báo kết quả', () => {
     expect(notice()).toBeNull();
   });
 });
+
+describe('Assignee', () => {
+  const box = () => screen.getByRole('textbox', { name: 'Assignee' });
+
+  it('nằm ngay dưới Tên, tối đa 100 ký tự; mục chưa ghi thì ô trống', () => {
+    show();
+    expect(box()).toHaveValue('');
+    expect(box()).toHaveAttribute('maxlength', '100');
+    const boxes = screen.getAllByRole('textbox');
+    expect(boxes.indexOf(box())).toBe(boxes.indexOf(nameBox()) + 1);
+  });
+
+  it('mục cha cũng có ô Assignee', () => {
+    show(TASK);
+    expect(box()).toBeInTheDocument();
+  });
+
+  it('gõ chưa lưu; Save gửi giá trị đã bỏ khoảng trắng đầu cuối', async () => {
+    show();
+    await userEvent.type(box(), '  An Nguyễn ');
+    expect(api.sent).toEqual([]);
+    await userEvent.click(save());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { assignee: 'An Nguyễn' } }]]);
+    expect(stored().assignee).toBe('An Nguyễn');
+    expect(unload()).toBe(false);
+  });
+
+  it('chỉ gõ khoảng trắng thì Save vẫn khóa', async () => {
+    show();
+    await userEvent.type(box(), '   ');
+    expect(save()).toBeDisabled();
+  });
+
+  it('xóa trắng người đang có thì lưu chuỗi rỗng', async () => {
+    useData.setState((s) => ({ items: { ...s.items, [LEAF]: { ...s.items[LEAF], assignee: 'An' } } }));
+    show();
+    expect(box()).toHaveValue('An');
+    await userEvent.clear(box());
+    await userEvent.click(save());
+    await waitFor(() => expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { assignee: '' } }]]));
+  });
+
+  it('Reset trả giá trị cũ', async () => {
+    show();
+    await userEvent.type(box(), 'An');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(box()).toHaveValue('');
+  });
+
+  it('đóng bảng khi chưa lưu thì hỏi', async () => {
+    show();
+    await userEvent.type(box(), 'An');
+    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(question()).toBeInTheDocument();
+    expect(within(question()!).getByText('Thông tin đã sửa nhưng chưa lưu.')).toBeInTheDocument();
+  });
+});

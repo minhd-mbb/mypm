@@ -2,7 +2,9 @@
 import type { Item } from './types';
 
 /** Trường người dùng đổi được. ID, key, số do API quản lý; đổi cha đi bằng `move`. */
-export type PatchFields = Partial<Pick<Item, 'name' | 'description' | 'status' | 'progress' | 'urgent' | 'start' | 'end'>>;
+export type PatchFields = Partial<
+  Pick<Item, 'name' | 'description' | 'assignee' | 'status' | 'progress' | 'urgent' | 'start' | 'end'>
+>;
 
 export type Change =
   | { op: 'patch'; id: string; fields: PatchFields }
@@ -44,3 +46,4 @@ export interface SaveResult {
 export const MAX_CHANGES = 500;
 export const MAX_NAME_LENGTH = 200;
 export const MAX_DESCRIPTION_LENGTH = 10000;
+export const MAX_ASSIGNEE_LENGTH = 100;

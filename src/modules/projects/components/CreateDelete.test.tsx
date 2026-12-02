@@ -112,11 +112,26 @@ describe('bảng thêm mới', () => {
     await start('s1');
     await userEvent.type(field('Tên'), 'Dự án mới');
     expect(button('Save')).toBeDisabled();
-    await userEvent.type(field('Project key'), 'ab1c');
+    await userEvent.type(field('Project key'), 'abc');
     expect(field('Project key').value).toBe('ABC');
     await click(button('Save'));
     await waitFor(() => expect(api.created).toHaveLength(1));
     expect(api.created[0].code).toBe('ABC');
+  });
+
+  it('Project key nhận chữ số, bỏ khoảng trắng và dấu, tối đa 12 ký tự', async () => {
+    await start('s1');
+    await userEvent.type(field('Tên'), 'Dự án mới');
+    await userEvent.type(field('Project key'), 'ab1 c-2');
+    expect(field('Project key').value).toBe('AB1C2');
+    await userEvent.clear(field('Project key'));
+    await userEvent.click(field('Project key'));
+    await userEvent.paste('abc - def 2026 xyz');
+    expect(field('Project key').value).toBe('ABCDEF2026XY');
+    expect(screen.getByText('Từ 1 đến 12 ký tự A–Z hoặc 0–9, không đổi được sau khi tạo.')).toBeInTheDocument();
+    await click(button('Save'));
+    await waitFor(() => expect(api.created).toHaveLength(1));
+    expect(api.created[0].code).toBe('ABCDEF2026XY');
   });
 
   it('key đang dùng bị báo ngay', async () => {

@@ -136,6 +136,10 @@ Chỉ dùng **Lucide** (`lucide-react`).
 | To Do / In Progress / Done | `Circle` / `CircleDashed` / `CircleCheck` |
 | Cancelled / Hold / Urgent | `CircleX` / `CirclePause` / `Flame` |
 | Mở, đóng nhánh | `ChevronRight` |
+| Khoanh nhánh (Danh sách) | `SquareDashed` |
+| Tay nắm đổi thứ tự / Đặt lại thứ tự | `GripVertical` / `ListRestart` |
+| Check-in chưa có / đã có hôm nay / lịch sử | `CircleCheck` / `CircleCheckBig` / `ScrollText` |
+| Lần xuất hiện đã làm / bỏ lỡ (badge Lịch) | `CircleCheck` / `CircleAlert` |
 | Menu, đóng | `Menu`, `X` |
 | Sáng, tối | `Sun`, `Moon` |
 | Đặt lại | `RotateCcw` |
@@ -171,7 +175,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `Dialog` | `actions` 1–3 nút, `size`, `dismissible`, nội dung tùy ý |
 | `Drawer` | `side` trái/phải, `footer` |
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
-| `DateInput` | Chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
+| `DateInput` | `allowEmpty` (ô rỗng hợp lệ, dùng cho ngày không bắt buộc); chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
 | `Toggle` | Mở, đóng nhánh |
 | `ResizeHandle` | `label`, `value`, `min`, `max`, `step`, `resetValue`, `onChange`; mép phân tách dọc kéo chuột hoặc phím (mũi tên, Home, End), bấm đúp về `resetValue`; nhớ độ rộng bằng `createStoredWidth` (`shared/lib/`) |
 | `PercentSlider` | `value`, `label`, `onCommit`; giá trị % trong ô có viền (để nhận ra là bấm được) mở thanh trượt (Radix Popover) có chốt bước 10; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ |
@@ -192,7 +196,7 @@ co giãn ngày), `NumberInput` (số nguyên trong khoảng `min`–`max`: số 
 hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`, `MindCard` (node Mindmap, sửa tên tại chỗ), `NodeSearch` (ô tìm node), `DaysInput` (ô Số ngày kèm thanh trượt 0–30 nổi khi bấm vào ô),
 `SaveStatus` (trạng thái lưu; lỗi dùng màu `danger`, đọc bằng trình đọc màn hình; số giây đếm ngược
 không được đọc liên tục), `DbTarget` (tên database), `FilterArea` (phủ thông báo khi không mục nào
-khớp bộ lọc).
+khớp bộ lọc), `ReorderHandle` (tay nắm đổi thứ tự: kéo chuột hoặc mũi tên lên, xuống; có `aria-label`, tooltip, ẩn trên cảm ứng; logic kéo ở hook `useReorder`), `ResetOrderButton` (nút và hộp xác nhận đặt lại thứ tự theo phạm vi), `CheckInCell` (nút ô cột Check-In, đổi hình icon khi đã check-in), `CheckInPopup` (Radix Popover: ô ghi chú, check-in, lịch sử, đóng), `CheckInHistory` (`Drawer` phải: bảng ngày giờ và ghi chú, xóa từng dòng), `OccurrenceBadge` (badge viết tắt một lần xuất hiện của việc lặp lại), `RecurringWeek` (lưới tuần), `RecurringPanel` (`Drawer` phải: tạo, sửa, xóa việc lặp lại, đánh dấu từng lần), `RecurrenceField` (nhập luật lặp và chọn cùng ngày hay theo thứ).
 
 **Chú giải trạng thái là bộ lọc:** mỗi badge là nút bật, tắt (`aria-pressed`); đang chọn có viền
 `primary` và nền `selected`; nút Bỏ lọc (`RotateCcw`) đứng cạnh, vô hiệu khi chưa lọc. Cấp cha không
@@ -319,10 +323,10 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Mở bằng nút mũi tên: nhóm dòng của nhánh có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1050px), hẹp hơn 1000px thì ẩn nhãn cấp; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc |
-| Lịch tháng | Chỉ lưới tháng, chưa hiện công việc |
-| Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; cảm ứng chỉ xem |
-| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; node vừa tạo được đưa vào giữa khung; bấm chữ tên sửa tại chỗ; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
+| Danh sách | Nút `SquareDashed` đầu tên (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 1020px (cảm ứng 1160px), hẹp hơn 1000px thì ẩn nhãn cấp; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
+| Lịch | Dạng Tháng (FullCalendar, `buttons` thêm nút **Thêm Công việc** cạnh **Hôm nay**, `eventContent` vẽ `OccurrenceBadge`, tối đa 4 badge một ô rồi "+n") và dạng Tuần (`RecurringWeek`, bảng cuộn: cột trái dính tên việc, 15 cột ngày T-4 … T+10, ngày quá khứ nền `bg-page` tối hơn nền bảng ở cả sáng và tối, hôm nay viền `primary`, hàng cao 44px); chuyển bằng `SegmentedControl`. Badge theo token trạng thái: đã làm `status-done` + `CircleCheck`, bỏ lỡ `status-cancelled` + `CircleAlert`, hôm nay `status-in_progress` + viền, tương lai `status-todo` |
+| Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; tay nắm đổi thứ tự ở đầu ô Tên, vạch thả 2px `primary`; cảm ứng chỉ xem |
+| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; node vừa tạo được đưa vào giữa khung; bấm chữ tên sửa tại chỗ; thả vào khoảng giữa các node cùng cha (còn trong cột của mình) thì đổi thứ tự; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
 
 ## 9. Tiếp cận
 

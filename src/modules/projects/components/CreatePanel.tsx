@@ -9,7 +9,7 @@ import { Drawer } from '../../../shared/ui/Drawer';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
 import { canBulk, parseBulk } from '../domain/bulk';
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
-import { CODE_PATTERN } from '../domain/identity';
+import { CODE_MAX, cleanCode, isValidCode, type CodeType } from '../domain/identity';
 import { childTypeOf } from '../domain/remove';
 import { MAX_DURATION, type Tree } from '../domain/tree';
 import { isClosed, STATUS_LABEL, STATUSES, TYPE_LABEL, type Computed, type Status } from '../domain/types';
@@ -87,11 +87,13 @@ function Form({ parent }: { parent: Computed | null }) {
   const [mode, setMode] = useState<Mode>(values.bulk ? 'many' : 'one');
   const many = bulkAllowed && mode === 'many';
 
-  const needsKey = type === 'space' || type === 'project';
+  /** Cấp dùng key chữ, `null` khi cấp này đánh số. */
+  const keyType: CodeType | null = type === 'space' || type === 'project' ? type : null;
+  const needsKey = keyType !== null;
   const codeTaken = needsKey && Object.values(items).some((item) => item.code === values.code);
   const ready = many
     ? values.bulk.trim() !== ''
-    : values.name.trim() !== '' && (!needsKey || (CODE_PATTERN.test(values.code) && !codeTaken));
+    : values.name.trim() !== '' && (!needsKey || (isValidCode(type, values.code) && !codeTaken));
   const closed = isClosed(values.status);
   const title = parent ? `Thêm ${TYPE_LABEL[type]} vào ${parent.name}` : `Thêm ${TYPE_LABEL[type]}`;
 
@@ -228,7 +230,7 @@ function Form({ parent }: { parent: Computed | null }) {
             </div>
           ) : (
             <>
-              {needsKey && (
+              {keyType && (
                 <div>
                   <label className="block">
                     <span className={`${LABEL} required`}>{TYPE_LABEL[type]} key</span>
@@ -236,14 +238,15 @@ function Form({ parent }: { parent: Computed | null }) {
                       className="field w-40 font-mono uppercase"
                       aria-required
                       value={values.code}
-                      maxLength={8}
                       autoCapitalize="characters"
                       aria-describedby="code-help"
-                      onChange={(e) => change({ code: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })}
+                      onChange={(e) => change({ code: cleanCode(keyType, e.target.value) })}
                     />
                   </label>
                   <span id="code-help" className={`mt-1 block text-xs ${codeTaken ? 'text-danger' : 'text-muted'}`}>
-                    {codeTaken ? 'Key đã được dùng.' : 'Từ 1 đến 8 chữ cái A–Z, không đổi được sau khi tạo.'}
+                    {codeTaken
+                      ? 'Key đã được dùng.'
+                      : `Từ 1 đến ${CODE_MAX[keyType]} ${keyType === 'project' ? 'ký tự A–Z hoặc 0–9' : 'chữ cái A–Z'}, không đổi được sau khi tạo.`}
                   </span>
                 </div>
               )}

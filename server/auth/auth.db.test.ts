@@ -16,10 +16,10 @@ const IP = '192.0.2.1';
 
 beforeAll(() => runMigrations(db));
 beforeEach(async () => {
-  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback`;
+  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback cascade`;
 });
 afterAll(async () => {
-  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback`;
+  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback cascade`;
   await connection.close();
 });
 

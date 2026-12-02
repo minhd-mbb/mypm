@@ -41,8 +41,8 @@ tiếp. Nút đăng xuất ở cuối thanh module (điện thoại: trong menu)
 
 | View | Thao tác |
 |---|---|
-| Danh sách | Mở/đóng nhánh (mũi tên hoặc bấm chỗ trống của dòng); cột TT; đổi trạng thái bằng chữ chỉ thị (mục cha chỉ đặt được To Do, Cancelled cho cả nhánh); sửa ngày, số ngày (gõ hoặc kéo thanh trượt 0–30) của mọi mục; chỉnh % mục cuối nhánh bằng thanh trượt; bấm tên để mở chi tiết |
-| Lịch tháng | Xem lưới tháng, chuyển tháng; chưa hiện công việc (dành cho công việc lặp lại) |
+| Danh sách | Mở/đóng nhánh bằng cách bấm chỗ trống của dòng; nút khoanh khung để tập trung vào một nhánh; cột TT; đổi trạng thái bằng chữ chỉ thị (mục cha chỉ đặt được To Do, Cancelled cho cả nhánh); sửa ngày, số ngày (gõ hoặc kéo thanh trượt 0–30) của mọi mục; chỉnh % mục cuối nhánh bằng thanh trượt; cột Check-In ghi nhật ký mỗi lần làm kèm ghi chú và xem lại lịch sử; bấm tên để mở chi tiết |
+| Lịch | Công việc lặp lại: khai báo một lần (tên, viết tắt, luật lặp, ngày bắt đầu và kết thúc), hiện từng lần xuất hiện bằng badge viết tắt ở dạng Tháng và dạng Tuần (T-4 đến T+10), đánh dấu đã làm từng lần |
 | Gantt | Zoom Ngày/Tuần/Tháng; kéo thanh hoặc mép thanh; Esc để hủy khi đang kéo; dải đậm trên thanh là % hoàn thành; kéo đường chia để đổi độ rộng cột Tên |
 | Mindmap | Mở/đóng nhánh; kéo nút thả lên cha khác đúng cấp để chuyển; **+** tạo ngay mục con; bấm chữ tên để sửa tại chỗ, bấm chỗ khác mở chi tiết; tìm node, căn node, toàn màn hình |
 

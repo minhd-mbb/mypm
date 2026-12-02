@@ -1,0 +1,151 @@
+/** Công việc lặp lại và dấu đã làm của người dùng đang đăng nhập. Mọi giá trị đi bằng tham số. */
+import { and, asc, between, eq, inArray, sql } from 'drizzle-orm';
+import { addDays } from '../../src/shared/lib/dates';
+import {
+  occursOn,
+  ruleProblem,
+  type MonthMode,
+  type RecurringTask,
+  type Unit,
+} from '../../src/modules/projects/domain/recurrence';
+import type { Status } from '../../src/modules/projects/domain/types';
+import type { Database } from '../db/client';
+import { recurringMarks, recurringTasks } from '../db/schema';
+import { RuleError } from '../write/policy';
+
+type Row = typeof recurringTasks.$inferSelect;
+
+const GONE = 'Việc không còn tồn tại.';
+
+const toTask = (row: Row): RecurringTask => ({
+  id: row.id,
+  name: row.name,
+  abbr: row.abbr,
+  status: row.status as Status,
+  assignee: row.assignee,
+  description: row.description,
+  start: row.startDate,
+  end: row.endDate,
+  rule: {
+    unit: row.unit as Unit,
+    every: row.every,
+    monthMode: row.monthMode as MonthMode,
+    weekday: row.weekday,
+    nth: row.nth,
+  },
+});
+
+const toValues = (task: RecurringTask) => ({
+  name: task.name,
+  abbr: task.abbr,
+  status: task.status,
+  assignee: task.assignee,
+  description: task.description,
+  unit: task.rule.unit,
+  every: task.rule.every,
+  monthMode: task.rule.monthMode,
+  weekday: task.rule.weekday,
+  nth: task.rule.nth,
+  startDate: task.start,
+  endDate: task.end,
+});
+
+async function findOwned(db: Database, userId: string, id: string): Promise<Row | undefined> {
+  const [row] = await db
+    .select()
+    .from(recurringTasks)
+    .where(and(eq(recurringTasks.id, id), eq(recurringTasks.userId, userId)));
+  return row;
+}
+
+/** Mọi việc của người dùng và các dấu có ngày trong khoảng [from, to]. */
+export async function list(
+  db: Database,
+  userId: string,
+  from: string,
+  to: string,
+): Promise<{ tasks: RecurringTask[]; marks: Record<string, string[]> }> {
+  const rows = await db
+    .select()
+    .from(recurringTasks)
+    .where(eq(recurringTasks.userId, userId))
+    .orderBy(asc(recurringTasks.createdAt), asc(recurringTasks.id));
+  const marks: Record<string, string[]> = {};
+  if (rows.length > 0) {
+    const found = await db
+      .select({ taskId: recurringMarks.taskId, onDate: recurringMarks.onDate })
+      .from(recurringMarks)
+      .where(
+        and(
+          inArray(
+            recurringMarks.taskId,
+            rows.map((row) => row.id),
+          ),
+          between(recurringMarks.onDate, from, to),
+        ),
+      )
+      .orderBy(asc(recurringMarks.onDate));
+    for (const { taskId, onDate } of found) (marks[taskId] ??= []).push(onDate);
+  }
+  return { tasks: rows.map(toTask), marks };
+}
+
+/** Tạo việc. Gửi lại cùng mã của chính mình thì trả bản đã có; mã của người khác thì `RuleError`. */
+export async function create(db: Database, userId: string, task: RecurringTask): Promise<{ task: RecurringTask; created: boolean }> {
+  const inserted = await db
+    .insert(recurringTasks)
+    .values({ id: task.id, userId, ...toValues(task) })
+    .onConflictDoNothing({ target: recurringTasks.id })
+    .returning();
+  if (inserted.length > 0) return { task: toTask(inserted[0]), created: true };
+  const existing = await findOwned(db, userId, task.id);
+  if (!existing) throw new RuleError('Mã việc đã được dùng.');
+  return { task: toTask(existing), created: false };
+}
+
+/** Sửa việc: gộp với bản đang có rồi kiểm lại toàn bộ. */
+export async function update(
+  db: Database,
+  userId: string,
+  id: string,
+  fields: Partial<Omit<RecurringTask, 'id'>>,
+): Promise<RecurringTask> {
+  const row = await findOwned(db, userId, id);
+  if (!row) throw new RuleError(GONE);
+  const merged: RecurringTask = { ...toTask(row), ...fields };
+  const problem = ruleProblem(merged);
+  if (problem) throw new RuleError(problem);
+  const [saved] = await db
+    .update(recurringTasks)
+    .set({ ...toValues(merged), updatedAt: sql`now()` })
+    .where(and(eq(recurringTasks.id, id), eq(recurringTasks.userId, userId)))
+    .returning();
+  if (!saved) throw new RuleError(GONE);
+  return toTask(saved);
+}
+
+/** Xóa việc cùng dấu; việc đã mất hoặc của người khác thì không làm gì. */
+export async function remove(db: Database, userId: string, id: string): Promise<void> {
+  await db.delete(recurringTasks).where(and(eq(recurringTasks.id, id), eq(recurringTasks.userId, userId)));
+}
+
+/**
+ * Đánh dấu một lần xuất hiện đã làm. `today` là ngày muộn nhất đánh dấu được (server cho dư một ngày để khỏi lệch
+ * múi giờ); ngày phải thật sự là một lần xuất hiện theo luật.
+ */
+export async function mark(db: Database, userId: string, id: string, date: string, today: string): Promise<void> {
+  const row = await findOwned(db, userId, id);
+  if (!row) throw new RuleError(GONE);
+  if (date > today) throw new RuleError('Chưa đến ngày này.');
+  if (!occursOn(toTask(row), date, today)) throw new RuleError('Ngày này không phải một lần xuất hiện của việc.');
+  await db.insert(recurringMarks).values({ taskId: id, onDate: date }).onConflictDoNothing();
+}
+
+/** Bỏ dấu; chỉ của việc thuộc người dùng này. */
+export async function unmark(db: Database, userId: string, id: string, date: string): Promise<void> {
+  if (!(await findOwned(db, userId, id))) return;
+  await db.delete(recurringMarks).where(and(eq(recurringMarks.taskId, id), eq(recurringMarks.onDate, date)));
+}
+
+/** Ngày muộn nhất đánh dấu được: hôm nay theo UTC cộng một ngày. */
+export const latestMarkDate = (now: Date = new Date()): string => addDays(now.toISOString().slice(0, 10), 1);

@@ -3,6 +3,30 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2026-12-02
+
+- Thêm thiết kế ngắn `docs/superpowers/specs/2026-12-02-keo-tha-thu-tu-design.md`: thứ tự mặc định theo ngày bắt đầu, kéo thả đổi thứ tự dùng chung cho ba view, nút Đặt lại thứ tự (đợt B).
+- Chủ dự án duyệt thiết kế đợt B; thêm kế hoạch `docs/superpowers/plans/2026-12-02-keo-tha-thu-tu.md` (REQ-20261202-01).
+- Thứ tự mặc định của mọi view và thanh bên đổi từ thứ tự tạo sang ngày bắt đầu tăng dần; `domain/order.ts` (`orderTree`, `placeAmong`, `stepAmong`, `dropSlot`, `columnDrop`) (REQ-20261202-01).
+- Store `mypm-projects-ui` thêm `order` (thứ tự tự xếp theo cha, kiểm khi đọc, tối đa 1.000 mã mỗi cha, 10.000 cha); không đổi `version` (REQ-20261202-01).
+- Danh sách, Gantt: tay nắm kéo và phím mũi tên đổi thứ tự (`ReorderHandle`, `useReorder`); Mindmap: thả giữa các node cùng cha đổi thứ tự; nút `ResetOrderButton` ở ba view (REQ-20261202-01).
+- Gantt: cột Tên thụt thêm 16px chừa chỗ cho tay nắm; lúc kéo thanh, thứ tự dòng đứng yên tới khi thả (REQ-20261202-01).
+- Không có migration, không đổi API.
+- Thêm thiết kế (chờ duyệt) `docs/superpowers/specs/2026-12-02-checkin-design.md`: check-in công việc, cột Check-In ở Danh sách, bảng `checkins` (đợt C).
+- Chủ dự án duyệt thiết kế đợt C; thêm kế hoạch `docs/superpowers/plans/2026-12-02-checkin.md` (REQ-20261202-02).
+- Thêm thiết kế (chờ duyệt) `docs/superpowers/specs/2026-12-02-viec-lap-lai-design.md`: công việc lặp lại trên Lịch, lưới tuần, đánh dấu từng lần (đợt D).
+- Chủ dự án duyệt thiết kế đợt D; thêm kế hoạch `docs/superpowers/plans/2026-12-02-viec-lap-lai.md` (REQ-20261202-03).
+- Migration `0008_recurring`: bảng `recurring_tasks` (luật lặp, trạng thái, ngày bắt đầu, kết thúc; xóa người dùng thì xóa theo) và `recurring_marks` (dấu đã làm theo việc và ngày; xóa việc thì xóa theo): cần `npm run db:migrate` trên Supabase **trước** khi push `main` (REQ-20261202-03).
+- `domain/recurrence.ts`: luật lặp thuần (`occursOn`, `occurrencesBetween`, `nextOccurrences`, `defaultRule`, `ruleProblem`, `scheduleProblem`, `occurrenceState`, `isRecurringTask`), dùng chung cho web và API (REQ-20261202-03).
+- API `/api/recurring`: đọc theo khoảng ngày (tối đa 62 ngày), tạo (gửi lại cùng mã không trùng), sửa, xóa, đánh dấu và bỏ đánh dấu một lần xuất hiện; chỉ thấy việc của chính người dùng; body tối đa 70 KB (REQ-20261202-03).
+- Lịch: nút Thêm Công việc cạnh Hôm nay, badge viết tắt ở Lịch tháng (FullCalendar), dạng Tuần T-4 … T+10 (`RecurringWeek`), panel tạo, sửa, xóa và đánh dấu từng lần (`RecurringPanel`, `RecurrenceField`, `OccurrenceBadge`); `DateInput` thêm `allowEmpty` (REQ-20261202-03).
+- Bộ lọc ở chú giải không lọc Lịch (như trước); mô tả "Lịch chưa hiện công việc" trong BRD, README, UI-DESIGN đã sửa (REQ-20261202-03).
+- Migration `0007_checkins`: bảng `checkins` (mục, người dùng, giờ do database đặt, ghi chú tối đa 500 ký tự; xóa mục hoặc người dùng thì xóa theo): cần `npm run db:migrate` trên Supabase **trước** khi push `main` (REQ-20261202-02).
+- API `/api/checkins`: `GET today`, `GET` lịch sử, `POST`, `DELETE` (`server/checkin/`); người dùng lấy từ phiên, `since` giới hạn 48 giờ, lịch sử tối đa 200 dòng (REQ-20261202-02).
+- Danh sách: cột Check-In (`CheckInCell`), popup ghi chú (`CheckInPopup`), panel lịch sử (`CheckInHistory`); số lần hôm nay trong `store/checkins.ts`, tải khi mở, khi tab hiện lại, khi qua nửa đêm (REQ-20261202-02).
+- Danh sách: bảng rộng tối thiểu 1020px (cảm ứng 1160px) để cột tên không hẹp đi khi thêm cột (REQ-20261202-02).
+- Test database dọn bảng thêm `checkins`; `truncate` của test đăng nhập thêm `cascade` vì khóa ngoại từ `checkins` (REQ-20261202-02).
+
 ## 2026-12-01
 
 - Máy phát triển: sửa `SUPABASE_CA_FILE` trong `.env.local` (file chứng chỉ không đọc được); `npm run db:check` kết nối Supabase đạt trên cả hai kết nối, chỉ đọc.
@@ -28,6 +52,12 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Danh sách: Số ngày thêm thanh trượt 0–30 (vẫn gõ được tới 3650); cột ngày hẹp lại; căn giữa cột Chuyển, Bắt đầu, Kết thúc, Số ngày; nền hover cột Chuyển đậm hơn (REQ-20261201-04).
 - Mindmap: tạo node bằng + thì đưa node mới vào giữa khung (REQ-20261201-04).
 - Commit `e51fb27` trên `main`; ghi mã commit vào `TRACEABILITY.md`.
+- Thêm thiết kế ngắn (chờ duyệt) `docs/superpowers/specs/2026-12-01-key-khung-assignee-design.md`: Project key 12 ký tự chữ và số, nút khoanh khung ở Danh sách, ô Assignee.
+- Chủ dự án duyệt thiết kế; thêm kế hoạch `docs/superpowers/plans/2026-12-01-key-khung-assignee.md`.
+- Project key nhận A–Z, 0–9, tối đa 12 ký tự (Space key không đổi); quy tắc đặt ở `domain/identity.ts` (REQ-20261201-05).
+- Danh sách: mũi tên đầu tên đổi thành nút khoanh khung, không còn mở đóng nhánh; bấm dòng ngoài khung thì bỏ khung (REQ-20261201-06).
+- Bảng chi tiết thêm ô Assignee, lưu bằng Save (REQ-20261201-07).
+- Migration `0006_assignee_project_key`: cần `npm run db:migrate` trên Supabase **trước** khi push `main`.
 
 ## 2026-11-30
 

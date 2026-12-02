@@ -85,7 +85,8 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 `Space → Project → Epic → Task → Subtask`
 
 Mỗi mục có: tên, mô tả, ngày bắt đầu, ngày kết thúc (tính cả ngày cuối), trạng thái
-(To Do, In Progress, Done, Cancelled, Hold) và cờ Urgent. Quy tắc:
+(To Do, In Progress, Done, Cancelled, Hold), cờ Urgent và **Assignee** (người phụ trách, gõ tự do tối đa 100 ký
+tự, mỗi mục một giá trị riêng, không kế thừa). Quy tắc:
 [BRD_projects_status.md](BRD_projects_status.md).
 
 ### 3.1.1. ID và key — Đã làm
@@ -97,7 +98,7 @@ Mỗi object từ Space đến Subtask có **ID** cho phần mềm và **key** c
 | ID-01 | ID là số nguyên dương, duy nhất trên toàn ứng dụng, không bao giờ cấp lại |
 | ID-02 | ID không hiển thị trên giao diện. Được phép nằm trong liên kết trực tiếp (**Tương lai**) |
 | ID-03 | Mã chuỗi hiện tại (`s1-p1-e1`) và URL giữ nguyên; ID là cách nhận dạng thêm |
-| KEY-01 | Space key, Project key gồm chữ A–Z viết hoa, 1–8 ký tự, duy nhất trên toàn hệ thống (chung cho cả hai loại) |
+| KEY-01 | Space key gồm chữ A–Z, 1–8 ký tự. Project key gồm A–Z và 0–9, 1–12 ký tự. Viết hoa, không khoảng trắng, duy nhất trên toàn hệ thống (chung cho cả hai loại) |
 | KEY-02 | Key đầy đủ ghép theo cấp bằng `-`, ví dụ `ABC-XYZ-2-3-1` |
 | KEY-03 | Số của Epic, Task, Subtask = số lớn nhất đã từng cấp dưới cha đó cộng một; không cấp lại |
 | KEY-04 | Chuyển cha: mục được chuyển nhận số mới; cấp dưới đổi phần đầu của key; key cũ không dùng lại |
@@ -132,18 +133,18 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-17) nằm ở [BRD_proj
 - Trình duyệt nhớ view và phạm vi cuối cùng, đóng mở ở Danh sách, Gantt, Mindmap và thanh bên, nhóm đang làm
   nổi. Không nhớ bộ lọc.
 - Từ 1024px, kéo mép phải của cây thư mục để đổi độ rộng từ 160 đến 256px (bàn phím: mũi tên, Home, End; bấm đúp về rộng nhất); trình duyệt nhớ độ rộng.
-- Bấm vào một mục để mở bảng chi tiết: sửa tên, mô tả; sửa ngày, số ngày, % và trạng thái theo BR-04, BR-10, BR-11;
+- Bấm vào một mục để mở bảng chi tiết: sửa tên, Assignee, mô tả; sửa ngày, số ngày, % và trạng thái theo BR-04, BR-10, BR-11;
   bật tắt Urgent.
-- Đáy bảng chi tiết: **Save**, **Reset** (bỏ chữ tên, mô tả chưa lưu) bên trái; **Xóa** bên phải.
+- Đáy bảng chi tiết: **Save**, **Reset** (bỏ chữ tên, Assignee, mô tả chưa lưu) bên trái; **Xóa** bên phải.
 
 ### 3.4. Views — Đã làm
 
 | View | Yêu cầu |
 |---|---|
-| Danh sách | Bảng dạng cây, mở đến từng cấp bằng mũi tên hoặc bấm chỗ trống ở cột Công việc. Cột theo thứ tự TT, Công việc, **Trạng thái**, **Chuyển**, Bắt đầu, Kết thúc, Số ngày, %, Tiến độ; tiêu đề căn giữa, viết hoa, chữ 11px, một dòng. Cột Trạng thái hiện tên trạng thái viết hoa, căn giữa, chỉ đậm ở mục **không có mục con** đang In Progress, Hold hoặc hiện Urgent. Cột Chuyển đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04). Tên mục Done, Cancelled gạch giữa. Trên màn hình rộng: sửa ngày của mọi mục (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); sửa **Số ngày** của mọi mục (BR-04, BR-09, BR-10): gõ số 1–3650, hoặc bấm vào ô rồi kéo thanh trượt 0–30 hiện ngay dưới (thả chuột hoặc Enter thì lưu, 0 thành 1, số lớn hơn 30 thì núm ở mức tối đa, Esc hoặc bấm ra ngoài khi đang chỉnh thanh thì bỏ). Nội dung cột Chuyển, Bắt đầu, Kết thúc, Số ngày căn giữa; chữ chỉ thị đang trỏ vào có nền đậm màu trạng thái; **%** của mục cuối nhánh hiện trong ô có viền, bấm vào là mở thanh trượt chốt 0–100 bước 10 (BR-11; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ). Ô ngày và Số ngày trông như chữ, trỏ hoặc focus mới hiện viền. Mở nhánh bằng nút mũi tên thì chỉ nhóm đó hiện thông tin từ cột Trạng thái và có khung màu nhấn, đóng thì hiện đủ lại. Bảng vừa khung: tên dài xuống dòng, chỉ cuộn ngang khi khung hẹp hơn 940px (cảm ứng 1050px); khung hẹp hơn 1000px thì ẩn nhãn cấp; điện thoại ít cột và cắt tên dài bằng `…`. Phần trống dưới bảng có đường kẻ ngang. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1` |
-| Lịch tháng | Lưới tháng, chuyển tháng, Hôm nay; **chưa hiện công việc** (để dành cho công việc lặp lại, xem 3.7) |
-| Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy. Mỗi thanh tô dải đậm hơn nền theo % hoàn thành; thanh không có viền, riêng Urgent giữ viền hồng. Từ 768px kéo đường chia để đổi độ rộng cột Tên từ 160 đến 560px (bàn phím: mũi tên, Home, End; bấm đúp về 320px); trình duyệt nhớ độ rộng |
-| Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp. **+** trên Project, Epic, Task tạo ngay mục con (THEM-09) và đưa node mới vào giữa khung. Bấm chữ tên để sửa tại chỗ (Enter hoặc rời ô thì lưu; Esc hoặc để trống thì bỏ), bấm chỗ khác trên node mở chi tiết. **Tìm node** theo tên, không phân biệt hoa thường và dấu, tối đa 10 kết quả trong phạm vi và bộ lọc, chọn thì mở nhánh và đưa vào giữa. **Căn node** đang chọn. **Toàn màn hình**, Esc để thoát |
+| Danh sách | Bảng dạng cây, mở đến từng cấp bằng "Mở đến"; mở, đóng từng nhánh bằng cách bấm chỗ trống ở cột Công việc. Cột theo thứ tự TT, Công việc, **Trạng thái**, **Chuyển**, **Check-In**, Bắt đầu, Kết thúc, Số ngày, %, Tiến độ; tiêu đề căn giữa, viết hoa, chữ 11px, một dòng. Cột Trạng thái hiện tên trạng thái viết hoa, căn giữa, chỉ đậm ở mục **không có mục con** đang In Progress, Hold hoặc hiện Urgent. Cột Chuyển đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04). Tên mục Done, Cancelled gạch giữa. Trên màn hình rộng: sửa ngày của mọi mục (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); sửa **Số ngày** của mọi mục (BR-04, BR-09, BR-10): gõ số 1–3650, hoặc bấm vào ô rồi kéo thanh trượt 0–30 hiện ngay dưới (thả chuột hoặc Enter thì lưu, 0 thành 1, số lớn hơn 30 thì núm ở mức tối đa, Esc hoặc bấm ra ngoài khi đang chỉnh thanh thì bỏ). Nội dung cột Chuyển, Bắt đầu, Kết thúc, Số ngày căn giữa; chữ chỉ thị đang trỏ vào có nền đậm màu trạng thái; **%** của mục cuối nhánh hiện trong ô có viền, bấm vào là mở thanh trượt chốt 0–100 bước 10 (BR-11; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ). Ô ngày và Số ngày trông như chữ, trỏ hoặc focus mới hiện viền. Nút khung ở đầu tên mục có cấp dưới (không mở, đóng nhánh) khoanh mục đó cùng cấp dưới đang hiện: chỉ nhóm này hiện thông tin từ cột Trạng thái và có khung màu nhấn; bấm lại nút, hoặc bấm vào một dòng ngoài khung, thì hiện đủ lại ([thiết kế](../docs/superpowers/specs/2026-12-01-key-khung-assignee-design.md)). Bảng vừa khung: tên dài xuống dòng, chỉ cuộn ngang khi khung hẹp hơn 1020px (cảm ứng 1160px); khung hẹp hơn 1000px thì ẩn nhãn cấp; điện thoại ít cột và cắt tên dài bằng `…`. Phần trống dưới bảng có đường kẻ ngang. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1`. Tay nắm đổi thứ tự ở góc ô TT (ORD-02) và nút **Đặt lại thứ tự** cạnh "Mở đến" (ORD-05) |
+| Lịch | Dạng **Tháng** (lưới tháng, chuyển tháng, **Thêm Công việc**, Hôm nay) và dạng **Tuần**; hiện công việc lặp lại bằng badge viết tắt theo từng lần xuất hiện (mục 3.14). Chú giải trạng thái có mặt nhưng không lọc Lịch |
+| Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy. Mỗi thanh tô dải đậm hơn nền theo % hoàn thành; thanh không có viền, riêng Urgent giữ viền hồng. Từ 768px kéo đường chia để đổi độ rộng cột Tên từ 160 đến 560px (bàn phím: mũi tên, Home, End; bấm đúp về 320px); trình duyệt nhớ độ rộng. Tay nắm đổi thứ tự ở cột Tên (ORD-02), nút **Đặt lại thứ tự** (ORD-05) |
+| Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp. **+** trên Project, Epic, Task tạo ngay mục con (THEM-09) và đưa node mới vào giữa khung. Bấm chữ tên để sửa tại chỗ (Enter hoặc rời ô thì lưu; Esc hoặc để trống thì bỏ), bấm chỗ khác trên node mở chi tiết. **Tìm node** theo tên, không phân biệt hoa thường và dấu, tối đa 10 kết quả trong phạm vi và bộ lọc, chọn thì mở nhánh và đưa vào giữa. **Căn node** đang chọn. **Toàn màn hình**, Esc để thoát. Thả node vào khoảng giữa các node cùng cha thì đổi thứ tự (ORD-02), nút **Đặt lại thứ tự** (ORD-05) |
 
 Bốn view dùng chung một hàng chú giải trạng thái (badge có icon và tên).
 
@@ -153,7 +154,7 @@ Bốn view dùng chung một hàng chú giải trạng thái (badge có icon và
 |---|---|
 | LOC-01 | Bấm badge ở hàng chú giải để bật, bấm lại để tắt; chọn được nhiều trạng thái và Urgent. Nút **Bỏ lọc** xóa hết |
 | LOC-02 | Mục khớp khi thuộc một trong các trạng thái đã chọn và, nếu lọc Urgent, chính mục đang Urgent |
-| LOC-03 | Danh sách, Gantt, Mindmap hiện mục khớp kèm cấp cha làm mờ; lọc không đóng, mở nhánh nào và giữ nhóm đang làm nổi. Lịch tháng chưa hiện công việc nên bộ lọc đặt ở đó chỉ tác dụng khi sang view khác |
+| LOC-03 | Danh sách, Gantt, Mindmap hiện mục khớp kèm cấp cha làm mờ; lọc không đóng, mở nhánh nào và giữ nhóm đang làm nổi. Lịch hiện việc lặp lại, không phải mục của cây, nên bộ lọc đặt ở đó chỉ tác dụng khi sang view khác |
 | LOC-06 | Mục khớp hiện rõ, kể cả Done, Cancelled (Cancelled vẫn gạch ngang) |
 | LOC-04 | Bộ lọc dùng chung bốn view, không lưu lại khi tải lại trang; ngày và tiến độ của mục cha không đổi theo bộ lọc |
 | LOC-05 | Không mục nào khớp thì báo rõ và có nút Bỏ lọc |
@@ -177,10 +178,48 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-loc-trang-thai-d
 
 | Chức năng | Mô tả |
 |---|---|
-| Sắp xếp, khôi phục mục | Đổi thứ tự, khôi phục mục đã xóa |
+| Khôi phục mục | Khôi phục mục đã xóa (đổi thứ tự đã làm: mục 3.12) |
 | Dependency | Giữa Epic, Task, Subtask; co kéo ngày bắt đầu và kết thúc theo liên kết |
 | Kanban board | Xem và kéo thả theo trạng thái |
-| Công việc lặp lại | Hiển thị trên Lịch tháng; quy tắc chưa chốt |
+
+### 3.12. Thứ tự mục — Đã làm
+
+Một thứ tự dùng chung cho Danh sách, Gantt, Mindmap, thanh bên và mục "Mục con" của bảng chi tiết ([thiết kế](../docs/superpowers/specs/2026-12-02-keo-tha-thu-tu-design.md)).
+
+| Mã | Quy tắc |
+|---|---|
+| ORD-01 | Mặc định các mục cùng cha xếp theo ngày bắt đầu tăng dần (mục cha dùng ngày đã tính), hòa thì giữ thứ tự tạo; đổi ngày thì dòng xếp lại, riêng lúc đang kéo thanh Gantt thì đứng yên tới khi thả. Cột TT theo thứ tự đang hiện, key không đổi |
+| ORD-02 | Đổi thứ tự giữa các mục cùng cha, mục đi cùng cấp dưới: kéo tay nắm ở Danh sách và Gantt (Esc hủy), phím mũi tên lên, xuống khi đang chọn tay nắm, thả node vào khoảng giữa các node cùng cha ở Mindmap. Đang lọc thì thả cuối không đẩy mục qua mục bị ẩn |
+| ORD-03 | Thứ tự tự xếp lưu theo từng cha trên trình duyệt (khóa `order` của `mypm-projects-ui`), không lưu vào database, không theo tài khoản; dữ liệu đọc từ trình duyệt được kiểm và giới hạn kích thước |
+| ORD-04 | Cha đã xếp tay giữ thứ tự đó; mục mới, mục mới chuyển vào xếp theo ngày ở cuối |
+| ORD-05 | Nút **Đặt lại thứ tự** ở ba view xóa thứ tự tự xếp trong phạm vi đang xem (mục đang chọn và cấp dưới; MyPM là toàn bộ) sau khi xác nhận; vô hiệu khi chưa có gì để đặt lại |
+
+### 3.13. Check-in công việc — Đã làm
+
+Nhật ký mỗi lần làm một mục, để sau này thống kê mức độ tham gia theo Epic, Task ([thiết kế](../docs/superpowers/specs/2026-12-02-checkin-design.md)).
+
+| Mã | Quy tắc |
+|---|---|
+| CHK-01 | Cột **Check-In** ở Danh sách, sau cột Chuyển; mọi cấp, mọi trạng thái đều có nút, mỗi mục tự có số lần, mục cha không cộng dồn. Đã check-in hôm nay thì icon đổi hình (`CircleCheckBig`), tooltip và tên đọc nêu số lần; qua ngày theo giờ máy thì về chưa check |
+| CHK-02 | Bấm nút thì hiện popup: ô ghi chú một dòng (không bắt buộc, tối đa 500 ký tự), check-in (Enter cũng được), xem lịch sử, đóng (Esc). Ghi chú chỉ lưu khi check-in; một mục check-in nhiều lần, kể cả trong một ngày |
+| CHK-03 | Mỗi lần check-in lưu vào bảng `checkins`: mục, người dùng (từ phiên đăng nhập), giờ do server đặt, ghi chú. Gọi API ngay, không qua hàng đợi tự lưu; icon chỉ đổi khi database đã nhận; lỗi thì popup ở lại và giữ ghi chú |
+| CHK-04 | Panel lịch sử bên phải: ngày giờ (giờ máy) và ghi chú, mới trước, 200 lần gần nhất của chính người dùng; xóa từng dòng ngay, không xác nhận. Xóa hết các dòng của hôm nay thì icon về chưa check |
+| CHK-05 | Xóa mục thì xóa theo check-in của mục đó (và của cấp dưới) |
+| CHK-06 | Chưa có màn thống kê. Dữ liệu giữ giờ chính xác; thống kê sau này cộng theo cây hiện tại (Task chuyển Epic thì check-in cũ tính cho Epic mới) |
+
+### 3.14. Công việc lặp lại trên Lịch — Đã làm
+
+Việc định kỳ khai báo một lần với luật lặp, hiện từng lần xuất hiện trên Lịch và đánh dấu đã làm từng lần ([thiết kế](../docs/superpowers/specs/2026-12-02-viec-lap-lai-design.md)). Việc đứng riêng, không thuộc Space hay Project; mỗi người dùng chỉ thấy việc của mình.
+
+| Mã | Quy tắc |
+|---|---|
+| REC-01 | Trường: Tên (bắt buộc), Viết tắt (bắt buộc, 1–7 ký tự), Trạng thái (5 trạng thái như các object khác), Assignee, Mô tả, luật lặp, Ngày bắt đầu (bắt buộc, mặc định hôm nay), Ngày kết thúc (không bắt buộc; sau ngày này không lặp nữa) |
+| REC-02 | Luật: "Lặp lại mỗi N [ngày, tuần, tháng, quý, năm]" (N từ 1 đến 365). Tuần: cùng thứ với ngày bắt đầu. Tháng, quý (3 tháng), năm (12 tháng): cùng ngày số với ngày bắt đầu (tháng ngắn thì lấy ngày cuối tháng), hoặc theo thứ (thứ nào của tuần thứ mấy, hoặc cuối cùng, của tháng). Mọi kiểu hàng ngày, mỗi x ngày, hàng tuần, mỗi x tuần, thứ X hàng tháng, hàng tháng, mỗi x tháng, hàng quý, mỗi x quý, hàng năm đều biểu diễn được |
+| REC-03 | Chỉ lưu luật; các lần xuất hiện tính bằng hàm thuần `occursOn` (web và API dùng chung). To Do, In Progress có đủ các lần trong khoảng bắt đầu–kết thúc; Done, Cancelled, Hold chỉ còn các lần từ hôm nay trở về trước |
+| REC-04 | Lịch tháng: badge viết tắt trong ô ngày (quá 4 badge thì "+n"), nút **Thêm Công việc** cạnh **Hôm nay**; bấm badge mở panel kèm ngày. Lịch dạng Tuần: ngày chạy ngang T-4 … T+10, ngày quá khứ nền tối hơn, hôm nay có viền, mỗi việc một hàng, việc Done hoặc Cancelled không còn lần nào trong khung thì ẩn |
+| REC-05 | Mỗi lần xuất hiện có dấu "đã làm" riêng (bảng `recurring_marks`), đánh dấu và bỏ đánh dấu trong panel, gọi API ngay; chỉ từ hôm nay trở về trước; server kiểm ngày đó đúng là một lần xuất hiện. Badge: đã làm (icon check, màu Done), quá khứ chưa làm = bỏ lỡ (icon cảnh báo, màu Cancelled), hôm nay chưa làm (viền), tương lai (xám) |
+| REC-06 | Panel: tạo, sửa (Save, Reset), xóa (xác nhận, dấu cũng bị xóa); xem trước các lần tới theo luật đang nhập; đóng khi còn sửa dở thì hỏi Lưu, Bỏ, Ở lại |
+| REC-07 | Sửa luật: dấu cũ giữ nguyên theo ngày; ngày không còn là lần xuất hiện thì dấu còn trong database nhưng không hiện |
 
 ### 3.9. Thêm và xóa mục — Đã làm
 
@@ -188,7 +227,7 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-loc-trang-thai-d
 |---|---|
 | THEM-01 | Nút **+** trên mỗi mục (trừ Subtask) ở Danh sách, Gantt, Mindmap mở bảng thêm cấp ngay dưới (Mindmap: xem THEM-09); Lịch không có |
 | THEM-02 | Bấm **Save** mới tạo, mục chỉ hiện sau khi database nhận. Ngày điền sẵn bằng ngày của cha, trạng thái To Do |
-| THEM-03 | Thêm Project phải nhập key A–Z, 1–8 ký tự, chưa từng dùng |
+| THEM-03 | Thêm Project phải nhập key A–Z, 0–9, 1–12 ký tự, chưa từng dùng (KEY-01) |
 | XOA-01 | Nút **Xóa** trong bảng chi tiết; xóa một mục là xóa toàn bộ cấp dưới |
 | XOA-02 | Subtask: xóa ngay trên màn hình, **Hoàn tác** 10 giây, hết hạn hoặc có thao tác khác mới xóa trong database |
 | XOA-03 | Task trở lên: hộp xác nhận nêu số mục cấp dưới, xóa hẳn, không hoàn tác |
@@ -213,9 +252,9 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-
 |---|---|
 | SAVE-01 | Dữ liệu dự án lưu trong database; trình duyệt chỉ giữ tùy chọn giao diện |
 | SAVE-02 | Trạng thái, Urgent, ngày, kéo thả, chuyển cha: tự lưu sau 5 giây không thao tác, tối đa 30 giây |
-| SAVE-03 | Tên, mô tả: lưu khi bấm Save; đóng bảng chi tiết khi chưa Save thì hỏi Lưu, Bỏ, Ở lại |
+| SAVE-03 | Tên, Assignee, mô tả: lưu khi bấm Save; đóng bảng chi tiết khi chưa Save thì hỏi Lưu, Bỏ, Ở lại |
 | SAVE-04 | Thanh trạng thái: tên database và số phiên bản bên trái; trạng thái lưu (`Saved`, đang chờ, đang lưu, lỗi) bên phải; không hiện tình trạng kết nối |
-| SAVE-05 | Lưu lỗi thì bỏ thay đổi chưa lưu và tải lại dữ liệu; chữ tên, mô tả đã gõ được giữ để thử lại |
+| SAVE-05 | Lưu lỗi thì bỏ thay đổi chưa lưu và tải lại dữ liệu; chữ tên, Assignee, mô tả đã gõ được giữ để thử lại |
 | SAVE-06 | Nhiều nơi cùng sửa: ai lưu sau thì thắng |
 | SAVE-07 | Chuyển giữa PostgreSQL local và Supabase bằng biến `DB_TARGET`; Supabase luôn xác minh TLS, cấm lệnh xóa dữ liệu |
 | SAVE-08 | Tên mục không được trống hoặc chỉ gồm khoảng trắng, cả khi thêm và khi sửa: giao diện không cho lưu, API từ chối |

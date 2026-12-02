@@ -17,6 +17,12 @@ export const sameOrigin =
  * Chốt thứ hai: trang khác không đặt được content-type JSON mà không hỏi trước (CORS không mở), và
  * trình duyệt tự gửi header `sec-fetch-site`.
  */
+export const notCrossSite: MiddlewareHandler = async (c, next) => {
+  const site = c.req.header('sec-fetch-site');
+  if (site === 'cross-site' || site === 'same-site') return c.json(refused, 403);
+  await next();
+};
+
 export const sameOriginJson: MiddlewareHandler = async (c, next) => {
   const site = c.req.header('sec-fetch-site');
   if (site === 'cross-site' || site === 'same-site') return c.json(refused, 403);

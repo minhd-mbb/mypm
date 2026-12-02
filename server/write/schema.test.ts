@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../app';
 import type { Database } from '../db/client';
 import { TEST_ORIGIN } from '../test/session';
-import { parseChangeSet } from './schema';
+import { parseChangeSet, parseNewItem } from './schema';
 
 const patch = (fields: Record<string, unknown>, id = 's1') => ({ op: 'patch', id, fields });
 const one = (change: unknown) => ({ changes: [change] });
@@ -25,7 +25,14 @@ describe('parseChangeSet', () => {
     expect(parseChangeSet(many(n))).toHaveLength(n);
   });
 
+  it.each(['', 'An', 'a'.repeat(100)])('nhận assignee "%s"', (assignee) => {
+    expect(parseChangeSet(one(patch({ assignee })))).not.toBeNull();
+  });
+
   it.each([
+    ['assignee quá 100 ký tự', one(patch({ assignee: 'a'.repeat(101) }))],
+    ['assignee dạng số', one(patch({ assignee: 5 }))],
+    ['assignee có ký tự NUL', one(patch({ assignee: 'a\u0000b' }))],
     ['gói rỗng', many(0)],
     ['gói 501', many(501)],
     ['trường uid', one(patch({ uid: 5 }))],
@@ -55,6 +62,33 @@ describe('parseChangeSet', () => {
     ['thân null', null],
   ])('từ chối %s', (_, body) => {
     expect(parseChangeSet(body)).toBeNull();
+  });
+});
+
+describe('parseNewItem: key theo cấp', () => {
+  const item = (parentId: string | null, code: string) => ({
+    id: 'n-1',
+    parentId,
+    name: 'Thử',
+    description: '',
+    start: '2026-09-01',
+    end: '2026-09-02',
+    status: 'todo',
+    urgent: false,
+    code,
+  });
+
+  it.each(['A1', '2026', 'ABCDEF123456'])('nhận Project key %s', (code) => {
+    expect(parseNewItem(item('s1', code))).not.toBeNull();
+  });
+
+  it.each([
+    ['Project key 13 ký tự', 's1', 'ABCDEF1234567'],
+    ['Project key có khoảng trắng', 's1', 'AB 1'],
+    ['Space key có số', null, 'AB1'],
+    ['Space key 9 ký tự', null, 'ABCDEFGHI'],
+  ])('từ chối %s', (_, parentId, code) => {
+    expect(parseNewItem(item(parentId, code))).toBeNull();
   });
 });
 

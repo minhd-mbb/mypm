@@ -18,11 +18,13 @@ import { StatusLegend } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
 import { MindCard, NODE_H, NODE_W, type MindCardData } from '../components/MindCard';
 import { NodeSearch } from '../components/NodeSearch';
+import { ResetOrderButton } from '../components/ResetOrderButton';
 import { Button } from '../../../shared/ui/Button';
 import { FooterNotice } from '../../../shared/ui/FooterNotice';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { useNotice } from '../../../shared/lib/notice';
 import { isFiltering, matchesFilter } from '../domain/filter';
+import { columnDrop, placeAmong, sameList } from '../domain/order';
 import { quickChild } from '../domain/quick';
 import { buildTree, canMove, pathTo, subtreeIds, type Tree } from '../domain/tree';
 import { TYPE_LABEL, parentTypeOf, type Computed } from '../domain/types';
@@ -56,9 +58,10 @@ const nodeTypes = { card: Card };
 function Mindmap({ tree }: { tree: Tree }) {
   const items = useData((s) => s.items);
   const move = useData((s) => s.move);
-  const { openDetail, itemId, newParentId } = useProjectRoute();
+  const { openDetail, itemId, newParentId, scopeId } = useProjectRoute();
   const dark = useTheme((s) => s.dark);
   const setExpanded = useProjectsUi((s) => s.setExpanded);
+  const setOrder = useProjectsUi((s) => s.setOrder);
   const { roots, visibleRoots, childrenOf, isContext, isOpen, toggle, openTo, levels, empty, filtering } = useOutline(
     'mindmap',
     tree,
@@ -249,12 +252,33 @@ function Mindmap({ tree }: { tree: Tree }) {
     );
   };
 
+  /** Thả không trúng cha nào: đổi thứ tự giữa các node cùng cha theo vị trí dọc. */
+  const reorderByPosition = (node: CardNode, originX: number) => {
+    const parentId = tree.byId[node.id]?.parentId;
+    if (!parentId) return;
+    const siblings = childrenOf(parentId);
+    const centers = siblings
+      .filter((id) => id !== node.id)
+      .flatMap((id) => {
+        const placed = layoutRef.current.nodes.find((n) => n.id === id);
+        return placed ? [{ id, y: placed.position.y + NODE_H / 2 }] : [];
+      });
+    const slot = columnDrop(centers, node.position.y + NODE_H / 2, node.position.x - originX, NODE_W);
+    if (slot === undefined) return;
+    const full = tree.byId[parentId].childIds;
+    const next = placeAmong(full, siblings, node.id, slot);
+    if (!sameList(next, full)) setOrder(parentId, next);
+  };
+
   const onNodeDragStop: OnNodeDrag<CardNode> = (_, node) => {
     const target = dropTarget(node);
+    const origin = dragStart.current?.positions[node.id];
     dragStart.current = null;
     if (target) {
       setExpanded({ [`mindmap:${target.id}`]: true });
       move(node.id, target.id);
+    } else if (origin) {
+      reorderByPosition(node, origin.x);
     }
     // Không có đích hợp lệ thì trả về chỗ cũ.
     setNodes(layoutRef.current.nodes);
@@ -263,7 +287,7 @@ function Mindmap({ tree }: { tree: Tree }) {
   const [hint] = useState(() => {
     const types = Array.from(new Set(Object.values(tree.byId).map((n) => n.type)));
     const sample = types.includes('task') ? 'task' : 'subtask';
-    return `Kéo một nút thả lên ${TYPE_LABEL[parentTypeOf(sample)!]} khác để chuyển ${TYPE_LABEL[sample]} (tương tự cho các cấp khác).`;
+    return `Kéo một nút thả lên ${TYPE_LABEL[parentTypeOf(sample)!]} khác để chuyển ${TYPE_LABEL[sample]} (tương tự cho các cấp khác); thả vào khoảng giữa các nút cùng cha để đổi thứ tự.`;
   });
 
   return (
@@ -278,6 +302,7 @@ function Mindmap({ tree }: { tree: Tree }) {
               setTimeout(() => fitView({ duration: 300 }), 50);
             }}
           />
+          <ResetOrderButton tree={tree} scopeId={scopeId} />
           <NodeSearch tree={tree} ids={visibleRoots.flatMap(collect)} onPick={reveal} />
           <Tooltip content="Căn node đang chọn">
             <Button

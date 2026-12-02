@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useNotice } from '../../../shared/lib/notice';
+import type { ReorderDragProps } from '../components/ReorderHandle';
+import { dropSlot, placeAmong, ROOT_KEY, sameList, stepAmong } from '../domain/order';
+import { rowGroup } from '../domain/outline';
+import type { Tree } from '../domain/tree';
+import type { Computed } from '../domain/types';
+import { useProjectsUi } from '../store/ui';
+
+/** Thuộc tính đánh dấu dòng của một mục, để đo vị trí khi kéo. */
+export const REORDER_ROW = 'data-reorder-row';
+
+interface DragState {
+  id: string;
+  /** Mục đứng ngay sau chỗ thả; `null` là sau tất cả. */
+  beforeId: string | null;
+}
+
+export type DropEdge = 'top' | 'bottom';
+
+/** Chỗ giữa chiều cao của dòng một mục trên màn hình, `null` khi dòng không có mặt. Mã mục chỉ gồm a-z, 0-9, dấu gạch nên đưa thẳng vào bộ chọn. */
+function centerOf(id: string): number | null {
+  const el = document.querySelector(`[${REORDER_ROW}="${id}"]`);
+  if (!el) return null;
+  const { top, height } = el.getBoundingClientRect();
+  return top + height / 2;
+}
+
+/**
+ * Đổi thứ tự các mục cùng cha ở Danh sách và Gantt: bằng phím và bằng kéo tay nắm. `rows` là các dòng đang hiện
+ * theo thứ tự; thứ tự mới ghi vào store giao diện (lưu trên trình duyệt).
+ */
+export function useReorder(tree: Tree, rows: readonly { node: Computed; depth: number }[]) {
+  const setOrder = useProjectsUi((s) => s.setOrder);
+  const showNotice = useNotice((s) => s.show);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  /** Mục đang được kéo bằng con trỏ; `null` sau Esc hoặc khi thả. */
+  const active = useRef<string | null>(null);
+
+  const parentKey = (id: string) => tree.byId[id].parentId ?? ROOT_KEY;
+  const fullOf = (id: string) => {
+    const key = parentKey(id);
+    return key === ROOT_KEY ? tree.rootIds : (tree.byId[key]?.childIds ?? []);
+  };
+  /** Các mục cùng cha đang hiện (kể cả chính nó), theo thứ tự. */
+  const siblingsOf = (id: string) =>
+    rows.filter((row) => row.node.parentId === tree.byId[id].parentId).map((row) => row.node.id);
+
+  const save = (id: string, next: readonly string[]) => {
+    if (sameList(next, fullOf(id))) return false;
+    setOrder(parentKey(id), [...next]);
+    return true;
+  };
+
+  const move = (id: string, delta: -1 | 1) => {
+    if (!save(id, stepAmong(fullOf(id), siblingsOf(id), id, delta))) return;
+    showNotice(`Đã dời “${tree.byId[id].name}” ${delta < 0 ? 'lên trên' : 'xuống dưới'}`);
+  };
+
+  const dropAt = (id: string, beforeId: string | null) =>
+    void save(id, placeAmong(fullOf(id), siblingsOf(id), id, beforeId));
+
+  const slotAt = (id: string, pointerY: number) => {
+    const centers = siblingsOf(id)
+      .filter((sibling) => sibling !== id)
+      .flatMap((sibling) => {
+        const y = centerOf(sibling);
+        return y === null ? [] : [{ id: sibling, y }];
+      });
+    return dropSlot(centers, pointerY);
+  };
+
+  const stop = () => {
+    active.current = null;
+    setDrag(null);
+  };
+
+  useEffect(() => {
+    if (!drag) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && stop();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drag]);
+
+  const dragProps = (id: string): ReorderDragProps => ({
+    onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>) => {
+      // Cảm ứng để trình duyệt cuộn bình thường.
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      active.current = id;
+      setDrag({ id, beforeId: slotAt(id, e.clientY) });
+    },
+    onPointerMove: (e) => {
+      if (active.current !== id) return;
+      const beforeId = slotAt(id, e.clientY);
+      setDrag((current) => (current && current.beforeId !== beforeId ? { id, beforeId } : current));
+    },
+    onPointerUp: (e) => {
+      if (active.current !== id) return;
+      const beforeId = slotAt(id, e.clientY);
+      stop();
+      dropAt(id, beforeId);
+    },
+    onPointerCancel: () => {
+      if (active.current === id) stop();
+    },
+  });
+
+  /** Chỉ số dòng và cạnh để vẽ vạch thả; `null` khi không kéo. */
+  const dropLine = (): { index: number; edge: DropEdge } | null => {
+    if (!drag) return null;
+    if (drag.beforeId !== null) {
+      const index = rows.findIndex((row) => row.node.id === drag.beforeId);
+      return index < 0 ? null : { index, edge: 'top' };
+    }
+    const last = siblingsOf(drag.id).filter((id) => id !== drag.id).at(-1);
+    const group = last === undefined ? null : rowGroup(rows.map((row) => ({ id: row.node.id, depth: row.depth })), last);
+    return group ? { index: group.to, edge: 'bottom' } : null;
+  };
+
+  /** Các dòng của mục đang kéo cùng cấp dưới. */
+  const draggedRows = (): { from: number; to: number } | null =>
+    drag ? rowGroup(rows.map((row) => ({ id: row.node.id, depth: row.depth })), drag.id) : null;
+
+  return { drag, siblingsOf, move, dragProps, dropLine: dropLine(), draggedRows: draggedRows() };
+}

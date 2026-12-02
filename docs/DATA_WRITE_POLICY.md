@@ -22,9 +22,11 @@ và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
 | Thay đổi | Lúc gửi |
 |---|---|
 | Trạng thái, %, Urgent, ngày, kéo thả, chuyển cha | Sau 5 giây không thao tác thêm; tối đa 30 giây kể từ thay đổi cũ nhất |
-| Tên, mô tả | Khi bấm **Save**; gửi ngay, kèm mọi thay đổi đang chờ |
+| Tên, Assignee, mô tả | Khi bấm **Save**; gửi ngay, kèm mọi thay đổi đang chờ |
 
 - Phân loại theo trường được đổi, không theo nơi sửa.
+- Việc lặp lại và dấu đã làm (`/api/recurring`) cũng gọi API trực tiếp như check-in: màn hình chỉ đổi khi database đã nhận; lỗi thì báo trong panel và giữ chữ đã gõ; tạo việc dùng mã do giao diện tạo nên gửi lại không tạo trùng.
+- Check-in (`POST /api/checkins`, `DELETE /api/checkins/<id>`) không đi qua hàng đợi: gọi API ngay, màn hình chỉ đổi khi database đã nhận; lỗi thì báo ở popup hoặc panel và giữ chữ đã gõ. Không có thay đổi chờ lưu nên tắt trang không mất gì ngoài lần đang gửi.
 - Tạo mục: gửi hết phần đang chờ rồi mới tạo; màn hình chỉ thêm mục khi database đã nhận.
 - Tạo bị lỗi hoặc mất phản hồi: tải lại dữ liệu; thấy đủ mục thì coi như thành công. Gửi lại cùng nội dung dùng
   đúng mã cũ nên database không tạo trùng.
@@ -57,7 +59,7 @@ Các lỗi khác:
 - Không tự gửi lại.
 - Gói lỗi: bỏ cả thay đổi đang chờ phía sau (có thể dựa trên gói lỗi), đưa màn hình về dữ liệu đã được
   xác nhận gần nhất rồi tải lại từ database.
-- Lưu tên, mô tả lỗi: chữ đã gõ được giữ, bảng chi tiết báo lỗi và có nút **Thử lại**.
+- Lưu tên, Assignee, mô tả lỗi: chữ đã gõ được giữ, bảng chi tiết báo lỗi và có nút **Thử lại**.
 - API ghi cả gói trong **một transaction**: một thay đổi sai thì không gì được ghi. Trái quy tắc trả mã
   409, đầu vào sai trả 400.
 
@@ -81,6 +83,9 @@ trùng số.
 | `KEEPALIVE_MAX_BYTES` | 60.000 byte (lớn hơn thì trình duyệt có thể không gửi tiếp khi đóng trang) | như trên |
 | `MAX_CHANGES` | 500 thay đổi mỗi gói | `src/modules/projects/domain/changes.ts` |
 | `MAX_NAME_LENGTH` | 200 ký tự | như trên |
+| `MAX_ASSIGNEE_LENGTH` | 100 ký tự | như trên |
+| `MAX_NOTE_LENGTH` | 500 ký tự (ghi chú check-in) | `src/modules/projects/domain/checkin.ts` |
+| `HISTORY_LIMIT` | 200 dòng lịch sử check-in mỗi mục | như trên |
 | `MAX_DESCRIPTION_LENGTH` | 10.000 ký tự | như trên |
 | `MAX_BODY_BYTES` | 2.000.000 byte | `server/app.ts` |
 

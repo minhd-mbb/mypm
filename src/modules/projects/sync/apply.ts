@@ -13,6 +13,7 @@ export function applyToItems(items: Items, changes: readonly Change[]): Items {
     const next = { ...item, ...change.fields };
     if (!next.urgent) delete next.urgent;
     if (!next.progress) delete next.progress;
+    if (!next.assignee) delete next.assignee;
     return { ...current, [change.id]: next };
   }, items);
 }

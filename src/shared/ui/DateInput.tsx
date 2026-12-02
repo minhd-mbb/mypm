@@ -11,6 +11,7 @@ const EDIT_KEY = /^(\d|ArrowUp|ArrowDown|Backspace|Delete)$/;
 export function DateInput({
   value,
   min = '2000-01-01',
+  allowEmpty = false,
   onCommit,
   onClick,
   onKeyDown,
@@ -18,6 +19,8 @@ export function DateInput({
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'min' | 'onChange'> & {
   value: string;
   min?: string;
+  /** Ô rỗng là giá trị hợp lệ (`onCommit('')`), dùng cho ngày không bắt buộc. */
+  allowEmpty?: boolean;
   onCommit: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
@@ -26,7 +29,7 @@ export function DateInput({
   const typing = useRef(false);
 
   // Chuỗi YYYY-MM-DD so sánh trực tiếp được; năm đang gõ dở (0002…) cũng bị loại.
-  const valid = (next: string) => next >= min && next >= '2000-01-01';
+  const valid = (next: string) => (allowEmpty && next === '') || (next >= min && next >= '2000-01-01');
   const flush = () => {
     if (!typing.current) return;
     typing.current = false;

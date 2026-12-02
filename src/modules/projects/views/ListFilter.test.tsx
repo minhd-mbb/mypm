@@ -120,9 +120,9 @@ describe('lọc ở Danh sách', () => {
     const remembered = useProjectsUi.getState().expanded;
     const t1 = `${EPIC}-t1`;
     await click(badge('To Do'));
-    // Task t1 đang đóng, có mục khớp bên trong: vẫn đóng, có nút mở.
+    // Task t1 đang đóng, có mục khớp bên trong: vẫn đóng, vẫn là mục có cấp dưới.
     expect(rowOf(`${t1}-u1`)).toBeNull();
-    expect(within(rowOf(t1)!).getByRole('button', { name: 'Mở nhánh' })).not.toHaveClass('invisible');
+    expect(within(rowOf(t1)!).getByRole('button', { name: 'Khoanh nhánh' })).toBeInTheDocument();
     expect(rowOf(`${TASK}-u3`)).not.toBeNull();
     await click(reset());
     expect(useProjectsUi.getState().expanded).toBe(remembered);
@@ -131,7 +131,7 @@ describe('lọc ở Danh sách', () => {
   it('đóng nhánh lúc đang lọc thì bỏ lọc vẫn đóng', async () => {
     show();
     await click(badge('Done'));
-    await click(within(rowOf(TASK)!).getByRole('button', { name: 'Đóng nhánh' }));
+    await click(rowOf(TASK)!.cells[1]);
     expect(rowOf(`${TASK}-u1`)).toBeNull();
     await click(reset());
     expect(rowOf(`${TASK}-u1`)).toBeNull();
@@ -141,7 +141,7 @@ describe('lọc ở Danh sách', () => {
     show();
     const t1 = `${EPIC}-t1`;
     const framed = (id: string) => rowOf(id)!.cells[0].classList.contains('border-l-primary');
-    await click(within(rowOf(t1)!).getByRole('button', { name: 'Mở nhánh' }));
+    await click(within(rowOf(t1)!).getByRole('button', { name: 'Khoanh nhánh' }));
     expect(framed(t1)).toBe(true);
     await click(badge('To Do'));
     expect(framed(t1)).toBe(true);
@@ -177,12 +177,11 @@ describe('lọc ở Danh sách', () => {
     expect(screen.queryByRole('button', { name: leaf })).not.toBeInTheDocument();
   });
 
-  it('mục khớp không còn cấp dưới nào khớp thì không có nút mở', async () => {
+  it('mục khớp không còn cấp dưới nào khớp thì không có nút khoanh', async () => {
     show();
     await click(badge('In Progress'));
     // Epic và Task t3 In Progress, không có Subtask nào In Progress.
     expect(rowOf(`${TASK}-u1`)).toBeNull();
-    // Nút mở vẫn giữ chỗ để tên thẳng hàng nhưng bị ẩn.
-    expect(within(rowOf(TASK)!).getByRole('button', { name: /nhánh/ })).toHaveClass('invisible');
+    expect(within(rowOf(TASK)!).queryByRole('button', { name: 'Khoanh nhánh' })).not.toBeInTheDocument();
   });
 });

@@ -10,6 +10,8 @@ export interface Item {
   parentId: string | null;
   name: string;
   description: string;
+  /** Người phụ trách, gõ tự do; vắng là chưa ghi. */
+  assignee?: string;
   /** start, end, status chỉ có ý nghĩa khi mục không có con; mục có con được tính từ con. */
   start: string; // YYYY-MM-DD
   end: string; // YYYY-MM-DD, tính cả ngày cuối

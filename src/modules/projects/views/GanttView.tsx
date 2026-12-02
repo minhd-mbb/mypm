@@ -11,17 +11,22 @@ import {
 import { ResizeHandle } from '../../../shared/ui/ResizeHandle';
 import { Toggle } from '../../../shared/ui/Toggle';
 import { AddButton } from '../components/AddButton';
+import { ReorderHandle } from '../components/ReorderHandle';
+import { ResetOrderButton } from '../components/ResetOrderButton';
 import { rowTone, StatusIcon, StatusLegend, statusSummary } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
 import { addDays, diffDays, duration, formatDate, formatShort, todayIso, weekday } from '../../../shared/lib/dates';
+import { orderTree, snapshotOrder } from '../domain/order';
 import { buildTree, progressPercent, setRange, shiftSubtree, timeSpan } from '../domain/tree';
 import type { Computed, Items } from '../domain/types';
 import { useData } from '../store/data';
+import { useProjectsUi } from '../store/ui';
 import { useProjectRoute } from '../routing';
 import { markClass } from './appearance';
 import { NAME_DEFAULT, NAME_MAX, NAME_MIN, NAME_STEP, useGanttNameWidth } from './ganttWidth';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
+import { REORDER_ROW, useReorder } from './useReorder';
 
 const ZOOM = { day: 34, week: 14, month: 5 } as const;
 type Zoom = keyof typeof ZOOM;
@@ -53,17 +58,22 @@ export function GanttView() {
   const items = useData((s) => s.items);
   const shift = useData((s) => s.shift);
   const setDates = useData((s) => s.setDates);
-  const { openDetail } = useProjectRoute();
+  const { openDetail, scopeId } = useProjectRoute();
   const [zoom, setZoom] = useState<Zoom>('week');
   const [drag, setDrag] = useState<Drag | null>(null);
   const dayW = ZOOM[zoom];
   const nameWidth = useGanttNameWidth((s) => s.width);
   const setNameWidth = useGanttNameWidth((s) => s.setWidth);
 
-  const committed = useMemo(() => buildTree(items), [items]);
-  // Trong lúc kéo, xem trước kết quả để các cấp trên cập nhật ngay.
-  const tree = useMemo(() => (drag ? buildTree(applyDrag(items, drag)) : committed), [items, drag, committed]);
+  const order = useProjectsUi((s) => s.order);
+  const committed = useMemo(() => orderTree(buildTree(items), order), [items, order]);
+  // Trong lúc kéo, xem trước kết quả để các cấp trên cập nhật ngay; thứ tự dòng đứng yên tới khi thả.
+  const tree = useMemo(
+    () => (drag ? orderTree(buildTree(applyDrag(items, drag)), snapshotOrder(committed)) : committed),
+    [items, drag, committed],
+  );
   const { roots, rows, toggle, openTo, levels, empty, filtering } = useOutline('gantt', tree, 'task');
+  const reorder = useReorder(tree, rows);
 
   // Khung thời gian tính từ dữ liệu đã lưu nên đứng yên khi đang kéo.
   const range = useMemo(() => {
@@ -178,6 +188,7 @@ export function GanttView() {
             </button>
           </div>
           <OpenToButtons levels={levels} onPick={openTo} />
+          <ResetOrderButton tree={committed} scopeId={scopeId} />
         </div>
         <StatusLegend />
       </div>
@@ -254,20 +265,40 @@ export function GanttView() {
                   <div className="absolute inset-y-0 w-0.5 bg-red-500" style={{ left: todayX + dayW / 2 }} />
                 </div>
 
-                {rows.map(({ node, depth, open, expandable, context }) => {
+                {rows.map(({ node, depth, open, expandable, context }, index) => {
                   const isParent = node.childIds.length > 0;
                   const left = diffDays(range.start, node.start) * dayW;
                   const barWidth = duration(node.start, node.end) * dayW;
                   const percent = progressPercent(node);
                   const dragging = drag?.id === node.id;
                   const done = percent === null ? '' : `, ${percent}% hoàn thành`;
+                  const dropEdge = reorder.dropLine?.index === index ? reorder.dropLine.edge : null;
+                  const draggedRows = reorder.draggedRows;
+                  const beingMoved = !!draggedRows && index >= draggedRows.from && index <= draggedRows.to;
                   return (
                     <div
                       key={node.id}
-                      className="flex border-b border-slate-100 dark:border-slate-800"
+                      {...{ [REORDER_ROW]: node.id }}
+                      data-drop={dropEdge ?? undefined}
+                      className={`relative flex border-b border-slate-100 dark:border-slate-800 ${beingMoved ? 'opacity-50' : ''}`}
                       style={{ height: ROW_H }}
                     >
-                      <div className={`group ${nameColumn} flex items-center gap-1 pr-2`} style={{ paddingLeft: depth * 12 + 2 }}>
+                      {dropEdge && (
+                        <div
+                          aria-hidden
+                          data-drop-line={dropEdge}
+                          className={`pointer-events-none absolute inset-x-0 z-40 h-0.5 bg-primary ${dropEdge === 'top' ? 'top-0' : 'bottom-0'}`}
+                        />
+                      )}
+                      <div className={`group ${nameColumn} relative flex items-center gap-1 pr-2`} style={{ paddingLeft: depth * 12 + 18 }}>
+                        {reorder.siblingsOf(node.id).length > 1 && (
+                          <ReorderHandle
+                            label={`Đổi thứ tự ${node.name}`}
+                            onMove={(delta) => reorder.move(node.id, delta)}
+                            dragProps={reorder.dragProps(node.id)}
+                            className="absolute top-1/2 left-0.5 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                          />
+                        )}
                         <Toggle open={open} hidden={!expandable} onClick={() => toggle(node)} />
                         <button
                           type="button"

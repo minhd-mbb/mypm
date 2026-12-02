@@ -63,6 +63,16 @@ describe('patch', () => {
     expect('progress' in (await read())[LEAF]).toBe(false);
   });
 
+  it('ghi Assignee rồi đọc lại; xóa trắng thì trường vắng', async () => {
+    const who = `Nguyễn "An" '1`;
+    expect((await post([patch(LEAF, { assignee: who })])).status).toBe(200);
+    expect((await read())[LEAF]).toStrictEqual({ ...seed[LEAF], assignee: who });
+    await post([patch(LEAF, { name: 'Tên khác' })]);
+    expect((await read())[LEAF].assignee).toBe(who);
+    await post([patch(LEAF, { assignee: '' })]);
+    expect('assignee' in (await read())[LEAF]).toBe(false);
+  });
+
   it('tắt Urgent thì trường vắng khi đọc lại', async () => {
     await post([patch('s1-p1-e1-t3-u2', { urgent: false })]);
     expect('urgent' in (await read())['s1-p1-e1-t3-u2']).toBe(false);

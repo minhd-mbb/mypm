@@ -90,3 +90,49 @@ describe('DateInput khi gõ bàn phím', () => {
     expect(onCommit).toHaveBeenCalledExactlyOnceWith('2026-10-25');
   });
 });
+
+describe('DateInput allowEmpty', () => {
+  const setup = (props: { allowEmpty?: boolean; value?: string; min?: string } = {}) => {
+    const onCommit = vi.fn();
+    render(<DateInput aria-label="Ngày" value={props.value ?? '2026-10-10'} onCommit={onCommit} {...props} />);
+    return onCommit;
+  };
+
+  it('chọn xóa ô thì gọi onCommit với chuỗi rỗng', () => {
+    const onCommit = setup({ allowEmpty: true });
+    fireEvent.change(input(), { target: { value: '' } });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('');
+  });
+
+  it('xóa bằng bàn phím: lưu khi Enter', () => {
+    const onCommit = setup({ allowEmpty: true });
+    fireEvent.keyDown(input(), { key: 'Backspace' });
+    fireEvent.change(input(), { target: { value: '' } });
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('');
+  });
+
+  it('không có allowEmpty thì ô rỗng không được nhận (hành vi cũ)', () => {
+    const onCommit = setup();
+    fireEvent.change(input(), { target: { value: '' } });
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    fireEvent.blur(input());
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('ô đang rỗng mà rời ô thì không gọi onCommit', () => {
+    const onCommit = setup({ allowEmpty: true, value: '' });
+    fireEvent.keyDown(input(), { key: '1' });
+    fireEvent.blur(input());
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it('giá trị không rỗng vẫn theo min và nhận ngày hợp lệ', () => {
+    const onCommit = setup({ allowEmpty: true, value: '', min: '2026-10-05' });
+    fireEvent.change(input(), { target: { value: '2026-10-01' } });
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.change(input(), { target: { value: '2026-10-07' } });
+    expect(onCommit).toHaveBeenCalledExactlyOnceWith('2026-10-07');
+  });
+});

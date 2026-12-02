@@ -21,14 +21,26 @@ export function rowNumbers(rows: readonly Pick<Item, 'id' | 'type' | 'parentId'>
   return numbers;
 }
 
-/** Nhóm dòng của một nhánh đang mở: dòng đó và mọi cấp dưới đang hiện. */
-export function branchRange(
-  rows: readonly { id: string; depth: number; open: boolean }[],
+/** Dòng của một mục và mọi cấp dưới đang hiện ngay sau nó. */
+export function rowGroup(
+  rows: readonly { id: string; depth: number }[],
   id: string | null,
 ): { from: number; to: number } | null {
   const from = rows.findIndex((row) => row.id === id);
-  if (from < 0 || !rows[from].open) return null;
+  if (from < 0) return null;
   let to = from;
   while (to + 1 < rows.length && rows[to + 1].depth > rows[from].depth) to++;
   return { from, to };
+}
+
+/**
+ * Nhóm dòng của một nhánh được khoanh: dòng đó và mọi cấp dưới đang hiện (nhánh đóng thì một dòng).
+ * Mục không có cấp dưới để hiện thì không khoanh được.
+ */
+export function branchRange(
+  rows: readonly { id: string; depth: number; expandable: boolean }[],
+  id: string | null,
+): { from: number; to: number } | null {
+  const group = rowGroup(rows, id);
+  return group && rows[group.from].expandable ? group : null;
 }

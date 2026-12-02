@@ -1,7 +1,20 @@
 import type { Item, Items, ItemType } from './types';
 
-/** Phần chữ của Space key và Project key. */
-export const CODE_PATTERN = /^[A-Z]{1,8}$/;
+/** Loại mục dùng key chữ. */
+export type CodeType = 'space' | 'project';
+
+/** Phần chữ của Space key và Project key: mỗi cấp một quy tắc, dùng chung cho giao diện, API, database. */
+export const CODE_MAX: Record<CodeType, number> = { space: 8, project: 12 };
+export const CODE_PATTERNS: Record<CodeType, RegExp> = { space: /^[A-Z]{1,8}$/, project: /^[A-Z0-9]{1,12}$/ };
+const CODE_REJECTED: Record<CodeType, RegExp> = { space: /[^A-Z]/g, project: /[^A-Z0-9]/g };
+
+/** Cấp khác Project theo quy tắc của Space. */
+export const isValidCode = (type: ItemType, code: string): boolean =>
+  CODE_PATTERNS[type === 'project' ? 'project' : 'space'].test(code);
+
+/** Chữ người dùng gõ hoặc dán thành key: viết hoa, bỏ ký tự lạ rồi mới cắt độ dài. */
+export const cleanCode = (type: CodeType, raw: string): string =>
+  raw.toUpperCase().replace(CODE_REJECTED[type], '').slice(0, CODE_MAX[type]);
 
 /** Key đặt sẵn cho Space, Project của dữ liệu mẫu, theo mã `id`. */
 const SEED_CODES: Record<string, string> = {

@@ -13,6 +13,6 @@ export const REQUEST_TIMEOUT_MS = 15000;
 /** Trình duyệt chỉ cho gửi tiếp khi đóng trang với thân dưới 64 KB. */
 export const KEEPALIVE_MAX_BYTES = 60000;
 
-/** Tên, mô tả được lưu khi người dùng bấm Save, nên gửi ngay. */
+/** Tên, mô tả, Assignee được lưu khi người dùng bấm Save, nên gửi ngay. */
 export const isTextChange = (change: Change): boolean =>
-  change.op === 'patch' && ('name' in change.fields || 'description' in change.fields);
+  change.op === 'patch' && ['name', 'description', 'assignee'].some((field) => field in change.fields);

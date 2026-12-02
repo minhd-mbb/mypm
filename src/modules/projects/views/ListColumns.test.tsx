@@ -51,6 +51,7 @@ describe('Danh sách: cột', () => {
       'Công việc',
       'Trạng thái',
       'Chuyển',
+      'Check-In',
       'Bắt đầu',
       'Kết thúc',
       'Số ngày',

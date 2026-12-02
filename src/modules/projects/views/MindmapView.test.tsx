@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMemo } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -275,5 +275,17 @@ describe('Mindmap: toàn màn hình', () => {
     await userEvent.keyboard('{Escape}');
     expect(screen.queryAllByRole('option')).toEqual([]);
     expect(full(container)).toBe(true);
+  });
+});
+
+describe('Mindmap: nút Đặt lại thứ tự', () => {
+  it('có nút; bật khi phạm vi có thứ tự tự xếp', () => {
+    useProjectsUi.setState({ order: {} });
+    show();
+    expect(screen.getByRole('button', { name: 'Đặt lại thứ tự', hidden: true })).toBeDisabled();
+    cleanup();
+    useProjectsUi.setState({ order: { [EPIC]: [TASK] } });
+    show();
+    expect(screen.getByRole('button', { name: 'Đặt lại thứ tự', hidden: true })).toBeEnabled();
   });
 });

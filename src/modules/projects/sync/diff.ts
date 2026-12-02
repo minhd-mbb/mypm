@@ -8,6 +8,7 @@ function changedFields(before: Item, after: Item): PatchFields {
   for (const key of PLAIN_FIELDS) {
     if (before[key] !== after[key]) fields[key] = after[key];
   }
+  if ((before.assignee ?? '') !== (after.assignee ?? '')) fields.assignee = after.assignee ?? '';
   if (!!before.urgent !== !!after.urgent) fields.urgent = !!after.urgent;
   if ((before.progress ?? 0) !== (after.progress ?? 0)) fields.progress = after.progress ?? 0;
   return fields as PatchFields;

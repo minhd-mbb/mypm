@@ -2,6 +2,7 @@
 import { vi } from 'vitest';
 import { useSession } from '../shared/auth/session';
 import type { Change, NewBatch, NewItem, SaveResult } from '../modules/projects/domain/changes';
+import type { RecurringTask } from '../modules/projects/domain/recurrence';
 import { createSeed } from '../modules/projects/domain/seed';
 import { childTypeOf } from '../modules/projects/domain/remove';
 import type { Items } from '../modules/projects/domain/types';
@@ -39,6 +40,26 @@ export interface FakeApi {
   feedbackSaves: string[];
   /** Lần lưu feedback chờ lời hứa này rồi mới trả lời. */
   hold: Promise<void> | null;
+  /** Check-in đã lưu (mọi người dùng giả là một người). */
+  checkins: { id: number; itemId: string; at: string; note: string }[];
+  /** Các yêu cầu check-in đã nhận, kể cả bị từ chối. */
+  checkinPosts: { itemId: string; note: string }[];
+  /** Mã các dòng check-in đã xin xóa. */
+  checkinDeletes: number[];
+  /** Check-in chờ lời hứa này rồi mới trả lời. */
+  checkinHold: Promise<void> | null;
+  /** Số lần hỏi số check-in hôm nay. */
+  checkinTodayReads: number;
+  /** Việc lặp lại đã lưu, theo mã. */
+  recurring: Record<string, RecurringTask>;
+  /** Dấu đã làm, dạng `<mã việc>@<ngày>`. */
+  recurringMarks: string[];
+  /** Các lệnh gọi việc lặp lại đã nhận, dạng `METHOD đường dẫn`. */
+  recurringCalls: string[];
+  /** Thao tác ghi việc lặp lại chờ lời hứa này rồi mới trả lời. */
+  recurringHold: Promise<void> | null;
+  /** Số lần đọc danh sách việc lặp lại. */
+  recurringReads: number;
 }
 
 export const FAKE_USER = { id: 'u1', username: 'thu-nghiem', role: 'superadmin' };
@@ -67,6 +88,16 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     feedback: { content: '', updatedAt: null },
     feedbackSaves: [],
     hold: null,
+    checkins: [],
+    checkinPosts: [],
+    checkinDeletes: [],
+    checkinHold: null,
+    checkinTodayReads: 0,
+    recurring: {},
+    recurringMarks: [],
+    recurringCalls: [],
+    recurringHold: null,
+    recurringReads: 0,
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (api.down) throw new TypeError('Failed to fetch');
@@ -84,6 +115,87 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       return new Response(null, { status: 204 });
     }
     if (url === '/api/health') return json({ ok: true, target: 'local' });
+    if (url.startsWith('/api/recurring')) {
+      const { pathname, searchParams } = new URL(url, 'http://localhost');
+      const method = init?.method ?? 'GET';
+      api.recurringCalls.push(`${method} ${pathname}`);
+      const [, , , taskId, , date] = pathname.split('/');
+      if (method === 'GET') {
+        api.recurringReads++;
+        if (api.failReads) return json({}, 500);
+        const from = searchParams.get('from') ?? '';
+        const to = searchParams.get('to') ?? '';
+        const marks: Record<string, string[]> = {};
+        for (const key of api.recurringMarks.slice().sort()) {
+          const [id, day] = key.split('@');
+          if (day >= from && day <= to) (marks[id] ??= []).push(day);
+        }
+        return json({ tasks: Object.values(api.recurring), marks });
+      }
+      await api.recurringHold;
+      if (api.failWrites) return json({}, 500);
+      if (api.createError) return json({ error: api.createError }, 409);
+      if (method === 'POST' && !taskId) {
+        const task = JSON.parse(init!.body as string) as RecurringTask;
+        const existing = api.recurring[task.id];
+        if (!existing) api.recurring[task.id] = task;
+        return json({ task: existing ?? task }, existing ? 200 : 201);
+      }
+      if (!api.recurring[taskId] && method !== 'DELETE') return json({ error: 'Việc không còn tồn tại.' }, 409);
+      if (method === 'PATCH') {
+        api.recurring[taskId] = { ...api.recurring[taskId], ...(JSON.parse(init!.body as string) as object) };
+        return json({ task: api.recurring[taskId] });
+      }
+      if (method === 'DELETE' && date) {
+        api.recurringMarks = api.recurringMarks.filter((key) => key !== `${taskId}@${date}`);
+        return new Response(null, { status: 204 });
+      }
+      if (method === 'DELETE') {
+        delete api.recurring[taskId];
+        api.recurringMarks = api.recurringMarks.filter((key) => !key.startsWith(`${taskId}@`));
+        return new Response(null, { status: 204 });
+      }
+      if (method === 'PUT' && date) {
+        if (!api.recurringMarks.includes(`${taskId}@${date}`)) api.recurringMarks.push(`${taskId}@${date}`);
+        return new Response(null, { status: 204 });
+      }
+    }
+    if (url.startsWith('/api/checkins')) {
+      const { pathname, searchParams } = new URL(url, 'http://localhost');
+      const method = init?.method ?? 'GET';
+      if (method === 'GET' && pathname === '/api/checkins/today') {
+        api.checkinTodayReads++;
+        if (api.failReads) return json({}, 500);
+        const since = Date.parse(searchParams.get('since') ?? '');
+        const counts: Record<string, number> = {};
+        for (const row of api.checkins) if (Date.parse(row.at) >= since) counts[row.itemId] = (counts[row.itemId] ?? 0) + 1;
+        return json({ counts });
+      }
+      if (method === 'GET') {
+        if (api.failReads) return json({}, 500);
+        const own = api.checkins.filter((row) => row.itemId === searchParams.get('item')).sort((a, b) => b.id - a.id);
+        return json({ rows: own.slice(0, 200).map(({ id, at, note }) => ({ id, at, note })), total: own.length });
+      }
+      if (method === 'POST') {
+        const { itemId, note } = JSON.parse(init!.body as string) as { itemId: string; note: string };
+        api.checkinPosts.push({ itemId, note });
+        await api.checkinHold;
+        if (api.failWrites) return json({}, 500);
+        if (api.createError) return json({ error: api.createError }, 409);
+        if (!Object.hasOwn(api.items, itemId)) return json({ error: 'Mục không còn tồn tại.' }, 409);
+        const row = { id: api.checkins.reduce((max, r) => Math.max(max, r.id), 0) + 1, itemId, at: new Date().toISOString(), note };
+        api.checkins.push(row);
+        return json({ checkin: { id: row.id, at: row.at, note: row.note } }, 201);
+      }
+      if (method === 'DELETE') {
+        const id = Number(pathname.split('/').at(-1));
+        api.checkinDeletes.push(id);
+        await api.checkinHold;
+        if (api.failWrites) return json({}, 500);
+        api.checkins = api.checkins.filter((row) => row.id !== id);
+        return new Response(null, { status: 204 });
+      }
+    }
     if (url === '/api/feedback' && init?.method === 'POST') {
       await api.hold;
       if (api.failWrites) return json({}, 500);

@@ -1,25 +1,122 @@
+import type { DatesSetInfo } from '@fullcalendar/react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import viLocale from '@fullcalendar/react/locales/vi';
 import classicTheme from '@fullcalendar/react/themes/classic';
+import { useMemo, useState } from 'react';
+import { addDays, isoOfLocalDate } from '../../../shared/lib/dates';
+import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
+import { OccurrenceBadge } from '../components/OccurrenceBadge';
+import { RecurringPanel } from '../components/RecurringPanel';
+import { RecurringWeek } from '../components/RecurringWeek';
 import { StatusLegend } from '../components/common';
+import { occurrencesBetween } from '../domain/recurrence';
+import { markKey, useRecurring } from '../store/recurring';
 
-/** Lưới tháng chưa hiện công việc: dành cho công việc lặp lại làm sau. */
+type Mode = 'month' | 'week';
+/** Panel đang mở: việc (rỗng là tạo mới) và ngày của lần xuất hiện vừa bấm. */
+type Panel = { taskId: string | null; date: string | null };
+
+/** Số badge nhiều nhất trong một ô trước khi gom thành "+n". */
+const MAX_PER_DAY = 4;
+
+interface MonthProps {
+  onOpen: (taskId: string, date: string | null) => void;
+  onAdd: () => void;
+}
+
+/** Lưới tháng (FullCalendar) hiện từng lần xuất hiện của việc lặp lại bằng badge. */
+function RecurringMonth({ onOpen, onAdd }: MonthProps) {
+  const tasks = useRecurring((s) => s.tasks);
+  const marks = useRecurring((s) => s.marks);
+  const load = useRecurring((s) => s.load);
+  /** Khoảng ngày đang hiện (cả các ngày của tháng kề), gồm hai đầu. */
+  const [visible, setVisible] = useState<{ from: string; to: string } | null>(null);
+
+  const events = useMemo(
+    () =>
+      visible
+        ? Object.values(tasks).flatMap((task) =>
+            occurrencesBetween(task, visible.from, visible.to).map((date) => ({
+              id: markKey(task.id, date),
+              title: task.abbr,
+              start: date,
+              allDay: true,
+              extendedProps: { taskId: task.id, date },
+            })),
+          )
+        : [],
+    [tasks, visible],
+  );
+
+  const onDates = ({ start, end }: DatesSetInfo) => {
+    const from = isoOfLocalDate(start);
+    // `end` là ngày đầu tiên sau khoảng.
+    const to = addDays(isoOfLocalDate(end), -1);
+    setVisible((current) => (current?.from === from && current.to === to ? current : { from, to }));
+    void load(from, to);
+  };
+
+  return (
+    <div className="min-h-0 flex-1 overflow-auto border-t border-slate-200 bg-white p-2 md:p-3 dark:border-slate-800 dark:bg-slate-900">
+      <FullCalendar
+        plugins={[dayGridPlugin, classicTheme]}
+        initialView="dayGridMonth"
+        locale={viLocale}
+        height="100%"
+        headerToolbar={{ left: 'title', right: 'add today prev,next' }}
+        buttons={{ add: { text: 'Thêm Công việc', click: onAdd } }}
+        events={events}
+        dayMaxEvents={MAX_PER_DAY}
+        eventColor="transparent"
+        datesSet={onDates}
+        eventContent={({ event }) => {
+          const { taskId, date } = event.extendedProps as { taskId: string; date: string };
+          const task = tasks[taskId];
+          return task ? (
+            <OccurrenceBadge task={task} date={date} marked={!!marks[markKey(taskId, date)]} onOpen={onOpen} />
+          ) : (
+            true
+          );
+        }}
+      />
+    </div>
+  );
+}
+
+/** Lịch dành cho công việc lặp lại: dạng Tháng và dạng Tuần; bấm badge hoặc Thêm Công việc để mở panel. */
 export default function CalendarView() {
+  const [mode, setMode] = useState<Mode>('month');
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const open = (taskId: string | null, date: string | null) => setPanel({ taskId, date });
+
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 px-3 py-2">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+        <SegmentedControl<Mode>
+          label="Kiểu xem Lịch"
+          value={mode}
+          options={[
+            { value: 'month', label: 'Tháng' },
+            { value: 'week', label: 'Tuần' },
+          ]}
+          onChange={setMode}
+        />
         <StatusLegend />
       </div>
-      <div className="min-h-0 flex-1 overflow-auto border-t border-slate-200 bg-white p-2 md:p-3 dark:border-slate-800 dark:bg-slate-900">
-        <FullCalendar
-          plugins={[dayGridPlugin, classicTheme]}
-          initialView="dayGridMonth"
-          locale={viLocale}
-          height="100%"
-          headerToolbar={{ left: 'title', right: 'today prev,next' }}
+      {mode === 'month' ? (
+        <RecurringMonth onOpen={open} onAdd={() => open(null, null)} />
+      ) : (
+        <RecurringWeek onOpen={open} onAdd={() => open(null, null)} />
+      )}
+      {panel && (
+        <RecurringPanel
+          key={panel.taskId ?? 'new'}
+          taskId={panel.taskId}
+          date={panel.date}
+          onClose={() => setPanel(null)}
         />
-      </div>
+      )}
     </div>
   );
 }

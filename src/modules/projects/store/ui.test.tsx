@@ -12,7 +12,15 @@ import { useData } from './data';
 import { useProjectsUi } from './ui';
 
 const KEY = 'mypm-projects-ui';
-const initial = { lastView: 'list' as const, lastScope: null, expanded: {}, focus: {}, sidebarOpen: {}, filter: NO_FILTER };
+const initial = {
+  lastView: 'list' as const,
+  lastScope: null,
+  expanded: {},
+  focus: {},
+  sidebarOpen: {},
+  order: {},
+  filter: NO_FILTER,
+};
 const saved = () => JSON.parse(localStorage.getItem(KEY)!).state;
 const load = async (state: unknown) => {
   localStorage.setItem(KEY, JSON.stringify({ state, version: 0 }));
@@ -40,6 +48,7 @@ describe('nhớ trạng thái trên trình duyệt', () => {
       expanded: { 'list:s1-p1-e1': false },
       focus: { 's1-p1': 's1-p1-e1' },
       sidebarOpen: { 's1-p1': true },
+      order: {},
     });
   });
 
@@ -73,6 +82,45 @@ describe('nhớ trạng thái trên trình duyệt', () => {
 
   it.each([null, 'chuỗi', 12, []])('dữ liệu lưu là %j thì dùng mặc định', async (state) => {
     expect(await load(state)).toMatchObject({ lastScope: null, expanded: {}, focus: {} });
+  });
+
+  it('lưu và nạp lại thứ tự tự xếp', async () => {
+    useProjectsUi.getState().setOrder('s1-p1', ['s1-p1-e2', 's1-p1-e1']);
+    useProjectsUi.getState().setOrder('', ['s2', 's1']);
+    expect(saved().order).toEqual({ 's1-p1': ['s1-p1-e2', 's1-p1-e1'], '': ['s2', 's1'] });
+    const ui = await load(saved());
+    expect(ui.order).toEqual({ 's1-p1': ['s1-p1-e2', 's1-p1-e1'], '': ['s2', 's1'] });
+  });
+
+  it('thứ tự lưu sai dạng thì bỏ phần sai, thiếu thì rỗng', async () => {
+    const ui = await load({
+      order: {
+        's1-p1': ['s1-p1-e2', 5, 's1-p1-e1'],
+        'bad key': ['s1'],
+        s2: 'khong-phai-danh-sach',
+        s1: ['s1-p1', 'Không hợp lệ'],
+        'e-ok': ['a', 'b'],
+      },
+    });
+    expect(ui.order).toEqual({ 'e-ok': ['a', 'b'] });
+    expect((await load({ lastView: 'list' })).order).toEqual({});
+    expect((await load({ order: [['s1']] })).order).toEqual({});
+  });
+
+  it('danh sách dài quá 1.000 mã thì bỏ', async () => {
+    const long = Array.from({ length: 1001 }, (_, i) => `m${i}`);
+    const ok = long.slice(0, 1000);
+    expect((await load({ order: { s1: long, s2: ok } })).order).toEqual({ s2: ok });
+  });
+
+  it('đặt lại chỉ xóa các khóa được nêu', () => {
+    const ui = useProjectsUi.getState();
+    ui.setOrder('s1', ['s1-p1']);
+    ui.setOrder('s1-p1', ['s1-p1-e1']);
+    ui.setOrder('s2', ['s2-p1']);
+    ui.resetOrder(['s1', 's1-p1', 'khong-co']);
+    expect(useProjectsUi.getState().order).toEqual({ s2: ['s2-p1'] });
+    expect(saved().order).toEqual({ s2: ['s2-p1'] });
   });
 
   it('bỏ chọn nhóm làm nổi thì xóa khỏi bộ nhớ', () => {

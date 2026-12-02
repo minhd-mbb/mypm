@@ -6,6 +6,7 @@ import { moveItem, setLeafDates, shiftSubtree } from '../domain/tree';
 import type { Items } from '../domain/types';
 import { applyToItems } from './apply';
 import { diffItems } from './diff';
+import { isTextChange } from './policy';
 
 const seed = createSeed();
 const LEAF = 's1-p1-e1-t1-u1';
@@ -28,6 +29,17 @@ describe('diffItems', () => {
     const half = setLeafProgress(todo, LEAF, 40);
     expect(diffItems(todo, half)).toEqual([{ op: 'patch', id: LEAF, fields: { status: 'in_progress', progress: 40 } }]);
     expect(diffItems(half, setLeafProgress(half, LEAF, 0))).toEqual([{ op: 'patch', id: LEAF, fields: { progress: 0 } }]);
+  });
+
+  it('đổi Assignee thì gửi, xóa trắng gửi chuỗi rỗng, gửi ngay như tên', () => {
+    const named = edit({ assignee: 'An' });
+    expect(diffItems(seed, named)).toEqual([{ op: 'patch', id: LEAF, fields: { assignee: 'An' } }]);
+    expect(diffItems(named, edit({ assignee: '' }))).toEqual([{ op: 'patch', id: LEAF, fields: { assignee: '' } }]);
+    expect(isTextChange(diffItems(seed, named)[0])).toBe(true);
+  });
+
+  it('vắng Assignee và rỗng là như nhau', () => {
+    expect(diffItems(seed, edit({ assignee: '' }))).toEqual([]);
   });
 
   it('vắng progress và 0 là như nhau', () => {

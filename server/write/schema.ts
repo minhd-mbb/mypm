@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  MAX_ASSIGNEE_LENGTH,
   MAX_CHANGES,
   MAX_DESCRIPTION_LENGTH,
   MAX_NAME_LENGTH,
@@ -8,7 +9,7 @@ import {
   type NewItem,
 } from '../../src/modules/projects/domain/changes';
 import { MAX_BULK_LINES } from '../../src/modules/projects/domain/bulk';
-import { CODE_PATTERN } from '../../src/modules/projects/domain/identity';
+import { CODE_PATTERNS } from '../../src/modules/projects/domain/identity';
 import { STATUSES } from '../../src/modules/projects/domain/types';
 import { isDate, isFilledName, isItemId } from '../../src/modules/projects/domain/validate';
 
@@ -22,6 +23,7 @@ const fields = z
   .strictObject({
     name: name.optional(),
     description: text(MAX_DESCRIPTION_LENGTH).optional(),
+    assignee: text(MAX_ASSIGNEE_LENGTH).optional(),
     status: z.enum(STATUSES as [string, ...string[]]).optional(),
     urgent: z.boolean().optional(),
     progress: z.int().min(0).max(100).optional(),
@@ -53,9 +55,11 @@ const newItem = z
     end: date,
     status: z.enum(STATUSES as [string, ...string[]]),
     urgent: z.boolean(),
-    code: z.string().regex(CODE_PATTERN).optional(),
+    // Cấp suy ra từ cha nên ở đây nhận quy tắc rộng hơn (Project); không có cha là Space.
+    code: z.string().regex(CODE_PATTERNS.project).optional(),
   })
-  .refine((value) => value.start <= value.end);
+  .refine((value) => value.start <= value.end)
+  .refine((value) => value.parentId !== null || value.code === undefined || CODE_PATTERNS.space.test(value.code));
 
 /** Kiểm tra thân `POST /api/items`. Sai dạng thì trả `null`. */
 export function parseNewItem(body: unknown): NewItem | null {

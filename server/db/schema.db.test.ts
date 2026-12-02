@@ -38,7 +38,7 @@ const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 
 beforeAll(async () => {
-  await sql`drop table if exists items, retired_codes`;
+  await sql`drop table if exists recurring_marks, recurring_tasks, checkins, items, retired_codes`;
   await sql`drop schema if exists auth_app cascade`;
   await sql`drop schema if exists drizzle cascade`;
   await runMigrations(db);
@@ -49,6 +49,11 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0008_recurring');
+    expect((await sql`select to_regclass('public.recurring_tasks') is null as gone`)[0].gone).toBe(true);
+    expect(await rollbackLast(sql)).toBe('0007_checkins');
+    expect((await sql`select to_regclass('public.checkins') is null as gone`)[0].gone).toBe(true);
+    expect(await rollbackLast(sql)).toBe('0006_assignee_project_key');
     expect(await rollbackLast(sql)).toBe('0005_item_progress');
     expect(await rollbackLast(sql)).toBe('0004_feedback');
     expect((await sql`select to_regclass('auth_app.feedback') is null as gone`)[0].gone).toBe(true);
@@ -182,9 +187,27 @@ describe('ràng buộc', () => {
     ['loại lạ', { type: 'viec' }],
     ['code sai dạng', { code: 'abc1' }],
     ['số không dương', { no: 0 }],
+    ['assignee quá 100 ký tự', { assignee: 'a'.repeat(101) }],
+    ['Project key 13 ký tự', { type: 'project', parentId: 's1', code: 'ABCDEF1234567' }],
+    ['Space key có số', { type: 'space', parentId: null, code: 'AB1' }],
+    ['Space key 9 ký tự', { type: 'space', parentId: null, code: 'ABCDEFGHI' }],
     ['mục không phải Space mà không có cha', { parentId: null }],
   ])('từ chối %s', async (_, patch) => {
     expect(await pgCode(insert(patch))).toBe(CHECK_VIOLATION);
+  });
+
+  it('Project key gồm chữ số, tới 12 ký tự; assignee tới 100 ký tự', async () => {
+    await insert({ type: 'project', parentId: 's1', code: 'A1B2C3D4E5F6', assignee: 'a'.repeat(100) });
+    expect(await countItems()).toBe(319);
+  });
+
+  it('đã có key theo quy tắc mới thì không hoàn lại được, dữ liệu giữ nguyên', async () => {
+    await insert({ type: 'project', parentId: 's1', code: 'MOI2', assignee: 'An' });
+    expect(await rollbackLast(sql)).toBe('0008_recurring');
+    expect(await rollbackLast(sql)).toBe('0007_checkins');
+    expect(await pgCode(rollbackLast(sql))).toBe(CHECK_VIOLATION);
+    expect((await sql`select code, assignee from items where id = 'thu-1'`)[0]).toEqual({ code: 'MOI2', assignee: 'An' });
+    await runMigrations(db);
   });
 
   it.each([
@@ -198,5 +221,158 @@ describe('ràng buộc', () => {
 
   it('từ chối cha không tồn tại', async () => {
     expect(await pgCode(insert({ parentId: 'khong-co' }))).toBe(FOREIGN_KEY_VIOLATION);
+  });
+});
+
+describe('bảng checkins', () => {
+  const LEAF = 's1-p1-e1-t1-u1';
+  let userId: string;
+  const add = (patch: { item?: string; user?: string; note?: string } = {}) =>
+    sql`insert into checkins (item_id, user_id, note) values (${patch.item ?? LEAF}, ${patch.user ?? userId}, ${patch.note ?? ''})`;
+  const total = async () => (await sql`select count(*)::int as n from checkins`)[0].n as number;
+
+  beforeEach(async () => {
+    await seedDatabase(db, seed, { reset: true });
+    await sql`truncate auth_app.users cascade`;
+    [{ id: userId }] = await sql`insert into auth_app.users (username, password_hash) values ('ck-user', 'x') returning id`;
+  });
+
+  it('nhận dòng hợp lệ, giờ do database đặt', async () => {
+    await add({ note: 'Làm xong phần A' });
+    const [row] = await sql`select note, now() - checked_at < interval '1 minute' as fresh from checkins`;
+    expect(row).toEqual({ note: 'Làm xong phần A', fresh: true });
+  });
+
+  it('ghi chú dài đúng 500 ký tự được, 501 thì không', async () => {
+    await add({ note: 'a'.repeat(500) });
+    expect(await pgCode(add({ note: 'a'.repeat(501) }))).toBe(CHECK_VIOLATION);
+  });
+
+  it.each([
+    ['mục không có thật', { item: 'khong-co' }],
+    ['người dùng không có thật', { user: '00000000-0000-4000-8000-000000000000' }],
+  ])('từ chối %s', async (_, patch) => {
+    expect(await pgCode(add(patch))).toBe(FOREIGN_KEY_VIOLATION);
+  });
+
+  it('xóa mục thì xóa theo check-in của mục đó, check-in của mục khác còn', async () => {
+    await add();
+    await add({ item: 's1-p1-e1-t1-u2' });
+    await sql`delete from items where id = ${LEAF}`;
+    expect(await total()).toBe(1);
+  });
+
+  it('xóa cả nhánh thì xóa theo check-in của cấp dưới', async () => {
+    await add();
+    await sql`delete from items where id like 's1-p1-e1-t1-u%'`;
+    expect(await total()).toBe(0);
+  });
+
+  it('xóa người dùng thì xóa theo check-in của họ', async () => {
+    await add();
+    await sql`delete from auth_app.users where id = ${userId}`;
+    expect(await total()).toBe(0);
+  });
+
+  it('có hai chỉ mục phục vụ thống kê theo mục và theo người dùng', async () => {
+    const names = (await sql`select indexname from pg_indexes where tablename = 'checkins'`).map((r) => r.indexname);
+    expect(names).toEqual(expect.arrayContaining(['checkins_item_time_index', 'checkins_user_time_index']));
+  });
+});
+
+describe('bảng recurring_tasks, recurring_marks', () => {
+  let userId: string;
+  const task = (patch: Record<string, unknown> = {}) => ({
+    id: 'viec-1',
+    user_id: userId,
+    name: 'Báo cáo tuần',
+    abbr: 'BCT',
+    status: 'todo',
+    assignee: '',
+    description: '',
+    unit: 'week',
+    every: 1,
+    month_mode: 'date',
+    weekday: 3,
+    nth: 1,
+    start_date: '2026-12-02',
+    end_date: null,
+    ...patch,
+  });
+  const add = (patch: Record<string, unknown> = {}) => sql`insert into recurring_tasks ${sql(task(patch))}`;
+  const mark = (taskId: string, date = '2026-12-09') => sql`insert into recurring_marks (task_id, on_date) values (${taskId}, ${date})`;
+  const count = async (table: string) => (await sql`select count(*)::int as n from ${sql(table)}`)[0].n as number;
+
+  beforeEach(async () => {
+    await sql`truncate auth_app.users cascade`;
+    [{ id: userId }] = await sql`insert into auth_app.users (username, password_hash) values ('rc-user', 'x') returning id`;
+  });
+
+  it('nhận hàng hợp lệ, có và không có ngày kết thúc; thời điểm tạo tự đặt', async () => {
+    await add();
+    await add({ id: 'viec-2', end_date: '2027-01-01' });
+    expect(await count('recurring_tasks')).toBe(2);
+    const [row] = await sql`select now() - created_at < interval '1 minute' as fresh from recurring_tasks limit 1`;
+    expect(row.fresh).toBe(true);
+  });
+
+  it.each([
+    ['tên trống', { name: '' }],
+    ['tên 201 ký tự', { name: 'a'.repeat(201) }],
+    ['viết tắt rỗng', { abbr: '' }],
+    ['viết tắt 8 ký tự', { abbr: 'ABCDEFGH' }],
+    ['trạng thái lạ', { status: 'xong' }],
+    ['assignee 101 ký tự', { assignee: 'a'.repeat(101) }],
+    ['mô tả 10001 ký tự', { description: 'a'.repeat(10001) }],
+    ['every 0', { every: 0 }],
+    ['every 366', { every: 366 }],
+    ['unit lạ', { unit: 'hour' }],
+    ['month_mode lạ', { month_mode: 'sometimes' }],
+    ['weekday 7', { weekday: 7 }],
+    ['weekday -1', { weekday: -1 }],
+    ['nth 0', { nth: 0 }],
+    ['nth 6', { nth: 6 }],
+    ['kết thúc trước bắt đầu', { end_date: '2026-12-01' }],
+  ])('từ chối %s', async (_, patch) => {
+    expect(await pgCode(add(patch))).toBe(CHECK_VIOLATION);
+  });
+
+  it('từ chối người dùng không có thật và mã trùng', async () => {
+    expect(await pgCode(add({ user_id: '00000000-0000-4000-8000-000000000000' }))).toBe(FOREIGN_KEY_VIOLATION);
+    await add();
+    expect(await pgCode(add())).toBe(UNIQUE_VIOLATION);
+  });
+
+  it('xóa người dùng thì xóa theo việc và dấu của họ', async () => {
+    await add();
+    await mark('viec-1');
+    await sql`delete from auth_app.users where id = ${userId}`;
+    expect(await count('recurring_tasks')).toBe(0);
+    expect(await count('recurring_marks')).toBe(0);
+  });
+
+  it('dấu: khóa chính (việc, ngày) chặn trùng; việc không có thật bị từ chối', async () => {
+    await add();
+    await mark('viec-1');
+    await mark('viec-1', '2026-12-16');
+    expect(await pgCode(mark('viec-1'))).toBe(UNIQUE_VIOLATION);
+    expect(await pgCode(mark('khong-co'))).toBe(FOREIGN_KEY_VIOLATION);
+    expect(await count('recurring_marks')).toBe(2);
+  });
+
+  it('xóa việc thì xóa theo dấu của việc đó, dấu của việc khác còn', async () => {
+    await add();
+    await add({ id: 'viec-2' });
+    await mark('viec-1');
+    await mark('viec-2');
+    await sql`delete from recurring_tasks where id = 'viec-1'`;
+    expect(await count('recurring_marks')).toBe(1);
+  });
+
+  it('dấu có giờ đánh dấu do database đặt', async () => {
+    await add();
+    await mark('viec-1');
+    const [row] = await sql`select now() - marked_at < interval '1 minute' as fresh from recurring_marks`;
+    expect(row.fresh).toBe(true);
   });
 });

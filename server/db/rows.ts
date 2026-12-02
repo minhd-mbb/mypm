@@ -12,6 +12,7 @@ export function itemToRow(item: Item, sortOrder: number): ItemRow {
     sortOrder,
     name: item.name,
     description: item.description,
+    assignee: item.assignee ?? '',
     startDate: item.start,
     endDate: item.end,
     status: item.status,

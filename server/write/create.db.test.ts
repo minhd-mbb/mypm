@@ -136,6 +136,12 @@ describe('POST /api/items', () => {
     expect(await response.json()).toMatchObject({ item: { id: 'n-moi', no: 5 } });
   });
 
+  it('Project key gồm chữ và số, tới 12 ký tự, tạo được', async () => {
+    const response = await post(input({ parentId: 's1', code: 'A1B2C3D4E5F6' }));
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ item: { type: 'project', code: 'A1B2C3D4E5F6' } });
+  });
+
   it('trái quy tắc trả 409 kèm lý do', async () => {
     const response = await post(input({ parentId: 's1', code: 'CONGKH' }));
     expect(response.status).toBe(409);

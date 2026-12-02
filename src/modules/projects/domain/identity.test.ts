@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assignIdentity, CODE_PATTERN, fullKey, nextChildNo } from './identity';
+import { assignIdentity, cleanCode, CODE_PATTERNS, fullKey, isValidCode, nextChildNo } from './identity';
 import { createSeed } from './seed';
 import { setSubtreeStatus } from './status';
 import { moveItem, shiftSubtree } from './tree';
@@ -99,7 +99,7 @@ describe('assignIdentity', () => {
     const { items } = assignIdentity(toItems(list));
     const codes = [items.x.code!, items.y.code!, items.z.code!];
     expect(new Set(codes).size).toBe(3);
-    codes.forEach((code) => expect(code).toMatch(CODE_PATTERN));
+    codes.forEach((code) => expect(code).toMatch(CODE_PATTERNS.space));
   });
 
   it('không lấy code mẫu đã có object khác dùng', () => {
@@ -163,5 +163,27 @@ describe('chuyển cha', () => {
     for (const id of Object.keys(seed)) {
       expect([changed[id].uid, key(changed, id)]).toEqual([seed[id].uid, key(seed, id)]);
     }
+  });
+});
+
+describe('quy tắc key theo cấp', () => {
+  it.each(['A', 'A1', '2026', 'ABCDEF123456'])('Project nhận %s', (code) => {
+    expect(isValidCode('project', code)).toBe(true);
+  });
+
+  it.each(['', 'ABCDEF1234567', 'a', 'A B', 'A-1', 'DỰ'])('Project từ chối "%s"', (code) => {
+    expect(isValidCode('project', code)).toBe(false);
+  });
+
+  it('Space vẫn chỉ nhận 1–8 chữ cái', () => {
+    expect(isValidCode('space', 'CONGVIEC')).toBe(true);
+    expect(isValidCode('space', 'A1')).toBe(false);
+    expect(isValidCode('space', 'ABCDEFGHI')).toBe(false);
+  });
+
+  it('làm sạch: viết hoa và bỏ ký tự lạ trước rồi mới cắt độ dài', () => {
+    expect(cleanCode('project', 'abc - def 2026 xyz')).toBe('ABCDEF2026XY');
+    expect(cleanCode('project', 'dự án 1')).toBe('DN1');
+    expect(cleanCode('space', 'ab1 c-def ghij')).toBe('ABCDEFGH');
   });
 });

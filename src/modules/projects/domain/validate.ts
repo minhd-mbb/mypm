@@ -1,5 +1,6 @@
 import { addDays } from '../../../shared/lib/dates';
-import { CODE_PATTERN } from './identity';
+import { MAX_ASSIGNEE_LENGTH } from './changes';
+import { isValidCode } from './identity';
 import { parentTypeOf, STATUSES, TYPES, type Item, type Items } from './types';
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -33,6 +34,8 @@ export function isItem(value: unknown): value is Item {
     (item.parentId === null || typeof item.parentId === 'string') &&
     typeof item.name === 'string' &&
     typeof item.description === 'string' &&
+    (item.assignee === undefined ||
+      (typeof item.assignee === 'string' && item.assignee.length <= MAX_ASSIGNEE_LENGTH)) &&
     isDate(item.start) &&
     isDate(item.end) &&
     item.start <= item.end &&
@@ -42,7 +45,7 @@ export function isItem(value: unknown): value is Item {
     isOptionalCount(item.uid) &&
     isOptionalCount(item.no) &&
     isOptionalCount(item.lastChildNo) &&
-    (item.code === undefined || (typeof item.code === 'string' && CODE_PATTERN.test(item.code)))
+    (item.code === undefined || (typeof item.code === 'string' && isValidCode(item.type as Item['type'], item.code)))
   );
 }
 

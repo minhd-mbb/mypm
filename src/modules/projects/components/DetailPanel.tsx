@@ -6,7 +6,7 @@ import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { Drawer } from '../../../shared/ui/Drawer';
-import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
+import { MAX_ASSIGNEE_LENGTH, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
 import { fullKey } from '../domain/identity';
 import { isLastSpace } from '../domain/remove';
 import { MAX_DURATION, pathTo, progressPercent, subtreeIds, type Tree } from '../domain/tree';
@@ -52,7 +52,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   const dirty = Object.keys(changed).length > 0;
   const blankName = hasBlankName(changed);
 
-  /** Lưu tên, mô tả; `true` khi database đã nhận và không còn chữ gõ thêm. */
+  /** Lưu tên, Assignee, mô tả; `true` khi database đã nhận và không còn chữ gõ thêm. */
   const saveText = async () => {
     const id = node.id;
     setSaving(true);
@@ -133,6 +133,16 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             </span>
           )}
         </div>
+
+        <label className="block">
+          <span className="mb-1 block text-xs font-medium text-slate-500">Assignee</span>
+          <input
+            className="field w-full"
+            value={draft?.assignee ?? node.assignee ?? ''}
+            maxLength={MAX_ASSIGNEE_LENGTH}
+            onChange={(e) => edit(node.id, 'assignee', e.target.value)}
+          />
+        </label>
 
         <div>
           <span className="mb-1 block text-xs font-medium text-slate-500">Trạng thái</span>
@@ -253,7 +263,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           </div>
         )}
       </div>
-      {/* Tên, mô tả chỉ lưu khi bấm Save; các trường khác tự lưu. */}
+      {/* Tên, Assignee, mô tả chỉ lưu khi bấm Save; các trường khác tự lưu. */}
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-bar px-4 py-2">
         <Button
           size="sm"
@@ -323,7 +333,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           open
           onClose={() => setLeaving(null)}
           title="Lưu thay đổi?"
-          description="Tên hoặc mô tả đã sửa nhưng chưa lưu."
+          description="Thông tin đã sửa nhưng chưa lưu."
           actions={[
             { label: 'Ở lại', autoFocus: true },
             {

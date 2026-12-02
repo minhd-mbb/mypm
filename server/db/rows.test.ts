@@ -7,7 +7,7 @@ const items = createSeed();
 
 describe('itemToRow', () => {
   it('giữ đủ trường của một mục', () => {
-    const item = { ...items['s1-p1-e1-t3-u2'], description: 'Ghi chú' };
+    const item = { ...items['s1-p1-e1-t3-u2'], description: 'Ghi chú', assignee: 'An' };
     expect(itemToRow(item, 7)).toEqual({
       uid: item.uid,
       id: item.id,
@@ -16,6 +16,7 @@ describe('itemToRow', () => {
       sortOrder: 7,
       name: item.name,
       description: 'Ghi chú',
+      assignee: 'An',
       startDate: item.start,
       endDate: item.end,
       status: 'todo',
@@ -28,7 +29,7 @@ describe('itemToRow', () => {
   });
 
   it('trường tùy chọn không có thì thành null, urgent thành false', () => {
-    expect(itemToRow(items.s1, 0)).toMatchObject({ parentId: null, urgent: false, code: 'CONGVIEC', no: null });
+    expect(itemToRow(items.s1, 0)).toMatchObject({ parentId: null, assignee: '', urgent: false, code: 'CONGVIEC', no: null });
   });
 
   it('giữ % đã làm', () => {

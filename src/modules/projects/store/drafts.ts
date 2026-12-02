@@ -1,5 +1,5 @@
 /**
- * Tên, mô tả đang gõ mà chưa Save. Giữ ngoài bảng chi tiết để không mất khi bảng bị đóng từ ngoài
+ * Tên, mô tả, Assignee đang gõ mà chưa Save. Giữ ngoài bảng chi tiết để không mất khi bảng bị đóng từ ngoài
  * (nút Back); không lưu xuống trình duyệt.
  */
 import { create } from 'zustand';
@@ -8,23 +8,29 @@ import { isFilledName } from '../domain/validate';
 import { useData } from './data';
 import { registerUnsaved } from './lifecycle';
 
-export type TextField = 'name' | 'description';
+export type TextField = 'name' | 'description' | 'assignee';
 
 export interface Draft {
   name?: string;
   description?: string;
+  assignee?: string;
   /** Lần Save gần nhất không thành công. */
   failed?: boolean;
 }
 
-const TEXT_FIELDS: readonly TextField[] = ['name', 'description'];
+const TEXT_FIELDS: readonly TextField[] = ['name', 'description', 'assignee'];
+
+/** Giá trị sẽ lưu của chữ đang gõ: Assignee bỏ khoảng trắng đầu cuối. */
+const toSave = (field: TextField, value: string) => (field === 'assignee' ? value.trim() : value);
 
 /** Trường trong bản nháp khác với dữ liệu đang có. */
 export function changedText(draft: Draft | undefined, item: Item | undefined): Partial<Pick<Item, TextField>> {
   const changed: Partial<Pick<Item, TextField>> = {};
   for (const field of TEXT_FIELDS) {
-    const value = draft?.[field];
-    if (item && value !== undefined && value !== item[field]) changed[field] = value;
+    const typed = draft?.[field];
+    if (!item || typed === undefined) continue;
+    const value = toSave(field, typed);
+    if (value !== (item[field] ?? '')) changed[field] = value;
   }
   return changed;
 }
@@ -69,7 +75,10 @@ export const useDrafts = create<DraftState>()((set, get) => {
       // Chữ gõ thêm trong lúc đang lưu vẫn là bản nháp.
       const rest: Draft = {};
       for (const field of TEXT_FIELDS) {
-        if (draft[field] !== undefined && draft[field] !== sent[field]) rest[field] = draft[field];
+        const typed = draft[field];
+        // Trường không nằm trong lần gửi mà bản nháp trùng giá trị cũ thì cũng bỏ được.
+        const stored = sent[field] ?? useData.getState().items[id]?.[field] ?? '';
+        if (typed !== undefined && toSave(field, typed) !== stored) rest[field] = typed;
       }
       put(id, Object.keys(rest).length ? rest : null);
       return true;

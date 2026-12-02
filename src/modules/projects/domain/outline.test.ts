@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { branchRange, rowNumbers } from './outline';
+import { branchRange, rowGroup, rowNumbers } from './outline';
 import type { ItemType } from './types';
 
 const row = (id: string, type: ItemType, parentId: string | null) => ({ id, type, parentId });
@@ -47,12 +47,13 @@ describe('rowNumbers', () => {
 
 describe('branchRange', () => {
   const rows = [
-    { id: 'e', depth: 0, open: true },
-    { id: 't1', depth: 1, open: true },
-    { id: 'u1', depth: 2, open: false },
-    { id: 't2', depth: 1, open: false },
-    { id: 't3', depth: 1, open: true },
-    { id: 'u3', depth: 2, open: false },
+    { id: 'e', depth: 0, expandable: true },
+    { id: 't1', depth: 1, expandable: true },
+    { id: 'u1', depth: 2, expandable: false },
+    // Đang đóng: có cấp dưới nhưng không dòng nào hiện.
+    { id: 't2', depth: 1, expandable: true },
+    { id: 't3', depth: 1, expandable: true },
+    { id: 'u3', depth: 2, expandable: false },
   ];
 
   it('gồm dòng đó và mọi cấp dưới đang hiện', () => {
@@ -64,7 +65,33 @@ describe('branchRange', () => {
     expect(branchRange(rows, 't3')).toEqual({ from: 4, to: 5 });
   });
 
-  it.each([null, 't2', 'khong-co'])('không có khung khi chọn %s', (id) => {
+  it('nhánh đang đóng thì khung một dòng', () => {
+    expect(branchRange(rows, 't2')).toEqual({ from: 3, to: 3 });
+  });
+
+  it.each([null, 'u1', 'khong-co'])('không có khung khi chọn %s', (id) => {
     expect(branchRange(rows, id)).toBeNull();
+  });
+});
+
+describe('rowGroup', () => {
+  const rows = [
+    { id: 'e', depth: 0 },
+    { id: 't1', depth: 1 },
+    { id: 'u1', depth: 2 },
+    { id: 't2', depth: 1 },
+    { id: 't3', depth: 1 },
+    { id: 'u3', depth: 2 },
+  ];
+
+  it('gồm dòng đó và mọi cấp dưới đang hiện, kể cả khi không có cấp dưới', () => {
+    expect(rowGroup(rows, 't1')).toEqual({ from: 1, to: 2 });
+    expect(rowGroup(rows, 'u1')).toEqual({ from: 2, to: 2 });
+    expect(rowGroup(rows, 't3')).toEqual({ from: 4, to: 5 });
+    expect(rowGroup(rows, 'e')).toEqual({ from: 0, to: 5 });
+  });
+
+  it('mã lạ thì không có nhóm', () => {
+    expect(rowGroup(rows, 'khong-co')).toBeNull();
   });
 });

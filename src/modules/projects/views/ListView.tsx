@@ -1,20 +1,28 @@
+import { SquareDashed } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { PercentSlider } from '../../../shared/ui/PercentSlider';
-import { Toggle } from '../../../shared/ui/Toggle';
+import { Tooltip } from '../../../shared/ui/Tooltip';
 import { AddButton } from '../components/AddButton';
 import { DaysInput } from '../components/DaysInput';
 import { rowTone, StatusIcon, StatusLegend, TypeBadge, UrgentFlag } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
+import { CheckInCell } from '../components/CheckInCell';
+import { CheckInHistory } from '../components/CheckInHistory';
+import { ReorderHandle } from '../components/ReorderHandle';
+import { ResetOrderButton } from '../components/ResetOrderButton';
 import { StatusLetters } from '../components/StatusLetters';
 import { duration, formatDate } from '../../../shared/lib/dates';
 import { branchRange, rowNumbers } from '../domain/outline';
-import { pathTo, progressPercent, type Tree } from '../domain/tree';
-import { isClosed, STATUS_LABEL, type Computed, type Status } from '../domain/types';
+import { progressPercent, type Tree } from '../domain/tree';
+import { isClosed, STATUS_LABEL, type Status } from '../domain/types';
+import { useCheckinToday } from '../store/useCheckinToday';
 import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
 import { useProjectRoute } from '../routing';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
+import { REORDER_ROW, useReorder } from './useReorder';
 
 /** Trạng thái cần chú ý: chữ ở cột Trạng thái của mục cuối nhánh in đậm. */
 const ACTIVE: readonly Status[] = ['in_progress', 'pending'];
@@ -27,34 +35,38 @@ export function ListView({ tree }: { tree: Tree }) {
   const setProgress = useData((s) => s.setProgress);
   const setDuration = useData((s) => s.setDuration);
   const numbers = rowNumbers(rows.map((r) => r.node));
-  // Nhánh đang chọn: nhánh mở bằng nút mũi tên sau cùng, nhớ theo phạm vi.
+  const reorder = useReorder(tree, rows);
+  useCheckinToday();
+  /** Mục đang xem lịch sử check-in (panel bên phải). */
+  const [historyFor, setHistoryFor] = useState<string | null>(null);
+  const historyNode = historyFor ? tree.byId[historyFor] : undefined;
+  // Mục bị xóa trong lúc xem lịch sử: đóng panel.
+  useEffect(() => {
+    if (historyFor && !historyNode) setHistoryFor(null);
+  }, [historyFor, historyNode]);
+  // Nhánh đang khoanh: chọn bằng nút đầu tên, nhớ theo phạm vi.
   const focusKey = scopeId ?? '';
   const focusId = useProjectsUi((s) => s.focus[focusKey] ?? null);
   const setFocus = useProjectsUi((s) => s.setFocus);
   const setFocusId = (id: string | null) => setFocus(focusKey, id);
   const range = branchRange(
-    rows.map(({ node, depth, open }) => ({ id: node.id, depth, open })),
+    rows.map(({ node, depth, expandable }) => ({ id: node.id, depth, expandable })),
     focusId,
   );
-
-  const flip = (node: Computed, open: boolean, byArrow: boolean) => {
-    if (open) {
-      // Đóng nhánh đang chọn hoặc một cấp trên của nó thì bỏ chọn.
-      if (focusId && pathTo(tree.byId, focusId).some((p) => p.id === node.id)) setFocusId(null);
-    } else if (byArrow) setFocusId(node.id);
-    toggle(node);
-  };
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
-        <OpenToButtons
-          levels={levels}
-          onPick={(level) => {
-            setFocusId(null);
-            openTo(level);
-          }}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <OpenToButtons
+            levels={levels}
+            onPick={(level) => {
+              setFocusId(null);
+              openTo(level);
+            }}
+          />
+          <ResetOrderButton tree={tree} scopeId={scopeId} />
+        </div>
         <StatusLegend />
       </div>
       <FilterArea
@@ -62,7 +74,7 @@ export function ListView({ tree }: { tree: Tree }) {
         className="overflow-auto border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
       >
         {/* Chiều cao dòng cố định để đường kẻ ở phần trống khớp với dòng dữ liệu. */}
-        <div className="@container flex min-h-full flex-col [--row-h:40px] md:min-w-[940px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[1080px]">
+        <div className="@container flex min-h-full flex-col [--row-h:40px] md:min-w-[1020px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[1160px]">
           <table className="w-full table-fixed border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <tr className="text-center whitespace-nowrap uppercase [&>th]:px-2 [&>th]:py-2 [&>th]:font-medium">
@@ -70,6 +82,7 @@ export function ListView({ tree }: { tree: Tree }) {
                 <th>Công việc</th>
                 <th className="hidden w-25 md:table-cell">Trạng thái</th>
                 <th className="hidden w-32 md:table-cell pointer-coarse:w-59">Chuyển</th>
+                <th className="hidden w-20 px-1! md:table-cell">Check-In</th>
                 <th className="w-19 px-1.5! md:w-35">Bắt đầu</th>
                 <th className="w-19 px-1.5! md:w-35">Kết thúc</th>
                 <th className="hidden w-16 px-1! md:table-cell">Số ngày</th>
@@ -78,10 +91,14 @@ export function ListView({ tree }: { tree: Tree }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ node, depth, open, expandable, context }, index) => {
-                // Đang chọn nhánh thì chỉ nhóm của nó hiện thông tin từ cột Trạng thái, có khung bao.
+              {rows.map(({ node, depth, expandable, context }, index) => {
+                const { dropLine, draggedRows } = reorder;
+                const dropEdge = dropLine?.index === index ? dropLine.edge : null;
+                const beingDragged = !!draggedRows && index >= draggedRows.from && index <= draggedRows.to;
+                // Đang khoanh nhánh thì chỉ nhóm của nó hiện thông tin từ cột Trạng thái, có khung bao.
                 const inGroup = !!range && index >= range.from && index <= range.to;
                 const detailed = !range || inGroup;
+                const framed = !!range && node.id === focusId;
                 const frame = (side = '') =>
                   inGroup
                     ? [
@@ -124,18 +141,50 @@ export function ListView({ tree }: { tree: Tree }) {
                 return (
                   <tr
                     key={node.id}
-                    className={`group h-(--row-h) border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''}`}
+                    {...{ [REORDER_ROW]: node.id }}
+                    data-drop={dropEdge ?? undefined}
+                    // Bấm bất cứ đâu trên dòng ngoài khung thì bỏ khung; thao tác của cú bấm vẫn chạy sau đó.
+                    onClickCapture={() => {
+                      if (range && !inGroup) setFocusId(null);
+                    }}
+                    className={`group h-(--row-h) border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''} ${beingDragged ? 'opacity-50' : ''} ${dropEdge === 'top' ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-primary)]' : ''} ${dropEdge === 'bottom' ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-primary)]' : ''}`}
                   >
-                    <td className={`px-1.5 py-1 text-xs text-muted tabular-nums md:px-2 ${tone.row} ${frame('border-l border-l-primary')}`}>{numbers[node.id]}</td>
+                    <td className={`relative px-1.5 py-1 text-xs text-muted tabular-nums md:px-2 ${tone.row} ${frame('border-l border-l-primary')}`}>
+                      {/* Tay nắm nổi ở mép trái ô, hiện khi trỏ vào dòng hoặc khi được chọn bằng bàn phím. */}
+                      {reorder.siblingsOf(node.id).length > 1 && (
+                        <ReorderHandle
+                          label={`Đổi thứ tự ${node.name}`}
+                          onMove={(delta) => reorder.move(node.id, delta)}
+                          dragProps={reorder.dragProps(node.id)}
+                          className="absolute top-1/2 left-0 -translate-y-1/2 bg-surface opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                        />
+                      )}
+                      {numbers[node.id]}
+                    </td>
                     {/* Bấm chỗ trống để mở, đóng nhánh; bàn phím dùng nút mũi tên. */}
                     <td
                       className={`relative py-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame()}`}
                       onClick={(e) => {
-                        if (expandable && !(e.target as HTMLElement).closest('button')) flip(node, open, false);
+                        if (expandable && !(e.target as HTMLElement).closest('button')) toggle(node);
                       }}
                     >
                       <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 14 + 4 }}>
-                        <Toggle open={open} hidden={!expandable} onClick={() => flip(node, open, true)} />
+                        {expandable ? (
+                          <Tooltip content="Khoanh nhánh">
+                            <button
+                              type="button"
+                              aria-label="Khoanh nhánh"
+                              aria-pressed={framed}
+                              className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-slate-200 dark:hover:bg-slate-700 ${framed ? 'bg-selected text-selected-ink' : 'text-muted'}`}
+                              onClick={() => setFocusId(framed ? null : node.id)}
+                            >
+                              <SquareDashed className="size-4" aria-hidden />
+                            </button>
+                          </Tooltip>
+                        ) : (
+                          // Giữ chỗ để tên các dòng thẳng cột.
+                          <span aria-hidden className="size-6 shrink-0" />
+                        )}
                         {/* Bảng hẹp thì bỏ nhãn cấp để tên còn đủ chỗ. */}
                         <span className="hidden sm:inline-flex md:@max-[999px]:hidden">
                           <TypeBadge type={node.type} />
@@ -170,6 +219,9 @@ export function ListView({ tree }: { tree: Tree }) {
                     </td>
                     <td className={`hidden px-1 py-1 text-center md:table-cell ${frame()}`}>
                       {detailed && <StatusLetters node={node} />}
+                    </td>
+                    <td className={`hidden px-1 py-1 text-center md:table-cell ${frame()}`}>
+                      {detailed && <CheckInCell node={node} onHistory={setHistoryFor} />}
                     </td>
                     {dateCell('start')}
                     {dateCell('end')}
@@ -224,6 +276,7 @@ export function ListView({ tree }: { tree: Tree }) {
           <div aria-hidden="true" data-list-filler className="list-filler flex-1" />
         </div>
       </FilterArea>
+      {historyNode && <CheckInHistory key={historyNode.id} node={historyNode} onClose={() => setHistoryFor(null)} />}
     </div>
   );
 }

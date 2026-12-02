@@ -59,7 +59,7 @@ export type CreateResult = { ok: true } | { ok: false; error: string };
 
 const CREATE_FAILED = 'Chưa lưu được. Kiểm tra kết nối rồi thử lại.';
 
-type TextPatch = Partial<Pick<Item, 'name' | 'description'>>;
+type TextPatch = Partial<Pick<Item, 'name' | 'description' | 'assignee'>>;
 
 /**
  * Lớp dữ liệu duy nhất mà giao diện được dùng để đọc và ghi. Màn hình đổi ngay; thay đổi được đưa
@@ -73,7 +73,7 @@ interface DataState {
   /** Tải dữ liệu từ API; đã có dữ liệu thì làm mới, lỗi vẫn giữ dữ liệu đang có. */
   load: () => Promise<void>;
   update: (id: string, patch: Partial<Pick<Item, 'name' | 'description' | 'status'>>) => void;
-  /** Lưu tên, mô tả ngay. Kết quả `true` khi database đã nhận. */
+  /** Lưu tên, mô tả, Assignee ngay. Kết quả `true` khi database đã nhận. */
   updateText: (id: string, patch: TextPatch) => Promise<boolean>;
   /** Đặt % hoàn thành của mục không có con; trạng thái đổi theo. */
   setProgress: (id: string, progress: number) => void;

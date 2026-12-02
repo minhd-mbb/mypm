@@ -9,6 +9,7 @@ import { CreatePanel } from './components/CreatePanel';
 import { DetailPanel } from './components/DetailPanel';
 import { Sidebar } from './components/Sidebar';
 import { UndoToast } from './components/UndoToast';
+import { orderTree } from './domain/order';
 import { buildTree, pathTo } from './domain/tree';
 import { useProjectRoute } from './routing';
 import { useData } from './store/data';
@@ -63,7 +64,9 @@ function ViewPage() {
   const { view } = useParams();
   const location = useLocation();
   const items = useData((s) => s.items);
-  const tree = useMemo(() => buildTree(items), [items]);
+  const order = useProjectsUi((s) => s.order);
+  // Cây đã sắp: mọi nơi đọc thứ tự các mục con từ đây nên cùng một thứ tự.
+  const tree = useMemo(() => orderTree(buildTree(items), order), [items, order]);
   const { scopeId, itemId, newParentId, setScope } = useProjectRoute();
   const setLastView = useProjectsUi((s) => s.setLastView);
   const setLastScope = useProjectsUi((s) => s.setLastScope);
