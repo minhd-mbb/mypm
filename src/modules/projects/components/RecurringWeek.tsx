@@ -3,6 +3,8 @@ import { addDays, todayIso, weekday } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { occurrencesBetween } from '../domain/recurrence';
+import { shownIn } from '../domain/recurringScope';
+import { useData } from '../store/data';
 import { markKey, useRecurring } from '../store/recurring';
 import { OccurrenceBadge } from './OccurrenceBadge';
 
@@ -12,6 +14,8 @@ const DAYS_AFTER = 10;
 const WEEKDAY_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 interface Props {
+  /** Mục đang chọn; rỗng là MyPM. */
+  scopeId: string | null;
   /** Mở panel của việc; `date` rỗng khi bấm vào tên việc. */
   onOpen: (taskId: string, date: string | null) => void;
   /** Vắng: người này không được thêm. */
@@ -19,8 +23,9 @@ interface Props {
 }
 
 /** Lịch dạng Tuần: ngày chạy ngang, mỗi việc lặp lại một hàng, badge nằm ở ngày xuất hiện. */
-export function RecurringWeek({ onOpen, onAdd }: Props) {
+export function RecurringWeek({ scopeId, onOpen, onAdd }: Props) {
   const tasks = useRecurring((s) => s.tasks);
+  const items = useData((s) => s.items);
   const marks = useRecurring((s) => s.marks);
   const load = useRecurring((s) => s.load);
   const range = useRecurring((s) => s.range);
@@ -42,10 +47,11 @@ export function RecurringWeek({ onOpen, onAdd }: Props) {
   const rows = useMemo(
     () =>
       Object.values(tasks)
+        .filter((task) => shownIn(task, items, scopeId))
         .map((task) => ({ task, found: new Set(occurrencesBetween(task, first, last, today)) }))
         .filter(({ task, found }) => found.size > 0 || (task.status !== 'done' && task.status !== 'cancelled'))
         .sort((a, b) => a.task.name.localeCompare(b.task.name, 'vi') || a.task.id.localeCompare(b.task.id)),
-    [tasks, first, last, today],
+    [tasks, items, scopeId, first, last, today],
   );
 
   const scrollToToday = () => todayHeader.current?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });

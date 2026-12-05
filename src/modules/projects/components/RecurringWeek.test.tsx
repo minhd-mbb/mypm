@@ -19,7 +19,7 @@ const daily = (id: string, patch: Partial<RecurringTask> = {}): RecurringTask =>
 const seed = (...tasks: RecurringTask[]) => {
   api.recurring = Object.fromEntries(tasks.map((t) => [t.id, t]));
 };
-const show = () => render(<RecurringWeek onOpen={onOpen} onAdd={onAdd} />);
+const show = (scopeId: string | null = null) => render(<RecurringWeek scopeId={scopeId} onOpen={onOpen} onAdd={onAdd} />);
 const dayHeaders = () => screen.getAllByRole('columnheader').filter((th) => th.hasAttribute('data-day'));
 const rowOf = (name: string) => screen.getByRole('rowheader', { name: new RegExp(name) }).closest('tr')!;
 
@@ -177,5 +177,28 @@ describe('RecurringWeek: nút', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Hôm nay' }));
     expect(scroll).toHaveBeenCalled();
     expect((scroll.mock.contexts.at(-1) as HTMLElement).getAttribute('data-day')).toBe(TODAY);
+  });
+});
+
+describe('RecurringWeek: theo mục đang chọn', () => {
+  const seedScoped = () =>
+    seed(daily('khong-gian', { itemId: 's1' }), daily('du-an', { itemId: 's1-p1' }), daily('noi-khac', { itemId: 's2' }));
+  const names = () => screen.getAllByRole('rowheader').map((th) => th.textContent);
+
+  it.each([
+    ['MyPM', null, ['khong-gian', 'noi-khac']],
+    ['Space', 's1', ['khong-gian']],
+    ['Project', 's1-p1', ['du-an', 'khong-gian']],
+  ])('đang chọn %s', async (_, scope, shown) => {
+    seedScoped();
+    show(scope);
+    await waitFor(() => expect(screen.getAllByRole('rowheader')).toHaveLength(shown.length));
+    for (const id of shown) expect(names().join()).toContain(`Việc ${id}`);
+  });
+
+  it('không có việc nào ở mục đang chọn thì hiện trạng thái rỗng', async () => {
+    seed(daily('du-an', { itemId: 's1-p1' }));
+    show('s2');
+    expect(await screen.findByText('Chưa có công việc lặp lại')).toBeInTheDocument();
   });
 });

@@ -60,6 +60,10 @@ export interface FakeApi {
   checkinHold: Promise<void> | null;
   /** Số lần hỏi số check-in hôm nay. */
   checkinTodayReads: number;
+  /** Địa chỉ của mọi lần đọc theo kỳ báo cáo. */
+  checkinRangeReads: string[];
+  /** API báo còn dòng cũ hơn chưa trả. */
+  checkinRangeTruncated: boolean;
   /** Việc lặp lại đã lưu, theo mã. */
   recurring: Record<string, RecurringTask>;
   /** Dấu đã làm, dạng `<mã việc>@<ngày>`. */
@@ -125,6 +129,8 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     checkinDeletes: [],
     checkinHold: null,
     checkinTodayReads: 0,
+    checkinRangeReads: [],
+    checkinRangeTruncated: false,
     recurring: {},
     recurringMarks: [],
     recurringCalls: [],
@@ -260,6 +266,16 @@ export function resetStore(items: Items = createSeed()): FakeApi {
         const counts: Record<string, number> = {};
         for (const row of api.checkins) if (Date.parse(row.at) >= since) counts[row.itemId] = (counts[row.itemId] ?? 0) + 1;
         return json({ counts });
+      }
+      if (method === 'GET' && pathname === '/api/checkins/range') {
+        api.checkinRangeReads.push(url);
+        if (api.failReads) return json({}, 500);
+        const from = Date.parse(searchParams.get('from') ?? '');
+        const to = Date.parse(searchParams.get('to') ?? '');
+        const rows = api.checkins
+          .filter((row) => Date.parse(row.at) >= from && Date.parse(row.at) < to)
+          .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b.id - a.id);
+        return json({ rows, truncated: api.checkinRangeTruncated });
       }
       if (method === 'GET') {
         if (api.failReads) return json({}, 500);

@@ -14,9 +14,9 @@ const TODAY = todayIso();
 const MONTH_START = `${TODAY.slice(0, 8)}01`;
 let api: FakeApi;
 
-const show = () =>
+const show = (search = '') =>
   render(
-    <MemoryRouter initialEntries={['/projects/calendar']}>
+    <MemoryRouter initialEntries={[`/projects/calendar${search}`]}>
       <CalendarView />
     </MemoryRouter>,
   );
@@ -105,7 +105,7 @@ describe('Lịch tháng', () => {
   });
 
   it('Thêm Công việc mở panel trống; lưu xong thì badge hiện ngay trên lịch', async () => {
-    show();
+    show('?scope=s1');
     await userEvent.click(screen.getByRole('button', { name: 'Thêm Công việc' }));
     const panel = await screen.findByRole('dialog', { name: 'Thêm công việc lặp lại' });
     await userEvent.type(within(panel).getByRole('textbox', { name: 'Tên' }), 'Việc mới');
@@ -175,5 +175,35 @@ describe('Lịch dạng Tuần', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
     await userEvent.click(screen.getByRole('button', { name: 'Thêm Công việc' }));
     expect(await screen.findByRole('dialog', { name: 'Thêm công việc lặp lại' })).toBeInTheDocument();
+  });
+});
+
+describe('Lịch theo mục đang chọn', () => {
+  const two = () => {
+    const shared = { start: MONTH_START, rule: { ...task().rule, unit: 'day' as const } };
+    api.recurring = {
+      a: task({ ...shared, id: 'a', name: 'Của Space', itemId: 's1' }),
+      b: task({ ...shared, id: 'b', name: 'Của Project', itemId: 's1-p1' }),
+    };
+  };
+
+  it('ở Space chỉ thấy việc của Space', async () => {
+    two();
+    show('?scope=s1');
+    await waitForBadges(/^Của Space, /);
+    expect(badgeNodes(/^Của Project, /)).toHaveLength(0);
+  });
+
+  it('ở Project thấy cả việc của Project và của Space chứa nó', async () => {
+    two();
+    show('?scope=s1-p1');
+    await waitForBadges(/^Của Project, /);
+    expect(badgeNodes(/^Của Space, /).length).toBeGreaterThan(0);
+  });
+
+  it('việc mới mặc định gán vào mục đang chọn', async () => {
+    show('?scope=s1-p1');
+    await userEvent.click(screen.getByRole('button', { name: 'Thêm Công việc' }));
+    expect(screen.getByRole('combobox', { name: 'Gán cho' })).toHaveValue('s1-p1');
   });
 });

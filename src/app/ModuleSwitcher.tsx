@@ -1,4 +1,3 @@
-import { ClipboardCheck } from 'lucide-react';
 import { NavLink, useMatch } from 'react-router';
 import type { ModuleDefinition } from '../shared/module';
 import { Tooltip } from '../shared/ui/Tooltip';
@@ -34,13 +33,8 @@ export function ModuleSwitcher({ layout, onNavigate }: Props) {
   const rail = layout === 'rail';
   return (
     <nav aria-label="Module" className={rail ? 'flex flex-col items-center gap-1' : 'flex flex-col gap-1 p-2'}>
-      {/* Logo ứng dụng, cùng hình với public/favicon.svg. */}
-      <span
-        className={`flex size-9 items-center justify-center rounded-lg bg-primary text-inverse ${rail ? 'my-2.5' : 'mx-2 my-1'}`}
-        aria-hidden
-      >
-        <ClipboardCheck className="size-5" />
-      </span>
+      {/* Logo ứng dụng, cùng ảnh với icon trên tab trình duyệt (index.html). */}
+      <img src="/apps.png" alt="" className={`size-9 shrink-0 object-contain ${rail ? 'my-2.5' : 'mx-2 my-1'}`} />
       {MODULES.filter(canAccess).map((module) => {
         if (rail) return <RailLink key={module.id} module={module} onNavigate={onNavigate} />;
         const { id, label, icon: Icon } = module;

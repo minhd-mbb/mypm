@@ -12,6 +12,9 @@ import { RecurringPanel } from '../components/RecurringPanel';
 import { RecurringWeek } from '../components/RecurringWeek';
 import { useRole } from '../store/rights';
 import { occurrencesBetween } from '../domain/recurrence';
+import { defaultAssignee, shownIn } from '../domain/recurringScope';
+import { useProjectRoute } from '../routing';
+import { useData } from '../store/data';
 import { markKey, useRecurring } from '../store/recurring';
 
 type Mode = 'month' | 'week';
@@ -22,14 +25,17 @@ type Panel = { taskId: string | null; date: string | null };
 const MAX_PER_DAY = 4;
 
 interface MonthProps {
+  /** Mục đang chọn; rỗng là MyPM. */
+  scopeId: string | null;
   onOpen: (taskId: string, date: string | null) => void;
   /** Vắng: người này không được thêm. */
   onAdd?: () => void;
 }
 
 /** Lưới tháng (FullCalendar) hiện từng lần xuất hiện của việc lặp lại bằng badge. */
-function RecurringMonth({ onOpen, onAdd }: MonthProps) {
+function RecurringMonth({ scopeId, onOpen, onAdd }: MonthProps) {
   const tasks = useRecurring((s) => s.tasks);
+  const items = useData((s) => s.items);
   const marks = useRecurring((s) => s.marks);
   const load = useRecurring((s) => s.load);
   const range = useRecurring((s) => s.range);
@@ -39,17 +45,19 @@ function RecurringMonth({ onOpen, onAdd }: MonthProps) {
   const events = useMemo(
     () =>
       visible
-        ? Object.values(tasks).flatMap((task) =>
-            occurrencesBetween(task, visible.from, visible.to).map((date) => ({
-              id: markKey(task.id, date),
-              title: task.abbr,
-              start: date,
-              allDay: true,
-              extendedProps: { taskId: task.id, date },
-            })),
-          )
+        ? Object.values(tasks)
+            .filter((task) => shownIn(task, items, scopeId))
+            .flatMap((task) =>
+              occurrencesBetween(task, visible.from, visible.to).map((date) => ({
+                id: markKey(task.id, date),
+                title: task.abbr,
+                start: date,
+                allDay: true,
+                extendedProps: { taskId: task.id, date },
+              })),
+            )
         : [],
-    [tasks, visible],
+    [tasks, items, scopeId, visible],
   );
 
   const onDates = ({ start, end }: DatesSetInfo) => {
@@ -100,6 +108,8 @@ export default function CalendarView() {
   const open = (taskId: string | null, date: string | null) => setPanel({ taskId, date });
   const loadError = useRecurring((s) => s.loadError);
   const retry = useRecurring((s) => s.retry);
+  const { scopeId } = useProjectRoute();
+  const items = useData((s) => s.items);
   const onAdd = useRole() === 'viewer' ? undefined : () => open(null, null);
 
   return (
@@ -125,15 +135,16 @@ export default function CalendarView() {
         </div>
       )}
       {mode === 'month' ? (
-        <RecurringMonth onOpen={open} onAdd={onAdd} />
+        <RecurringMonth scopeId={scopeId} onOpen={open} onAdd={onAdd} />
       ) : (
-        <RecurringWeek onOpen={open} onAdd={onAdd} />
+        <RecurringWeek scopeId={scopeId} onOpen={open} onAdd={onAdd} />
       )}
       {panel && (
         <RecurringPanel
           key={panel.taskId ?? 'new'}
           taskId={panel.taskId}
           date={panel.date}
+          defaultItemId={defaultAssignee(items, scopeId)}
           onClose={() => setPanel(null)}
         />
       )}

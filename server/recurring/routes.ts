@@ -38,6 +38,7 @@ const fields = {
   status: z.enum(STATUSES as [string, ...string[]]),
   assignee: trimmed(MAX_ASSIGNEE_LENGTH),
   description: text(MAX_DESCRIPTION_LENGTH),
+  itemId: id,
   start: date,
   end: date.nullable(),
   rule: z.strictObject({
@@ -62,6 +63,7 @@ const changes = z
     description: fields.description.optional(),
     start: fields.start.optional(),
     end: fields.end.optional(),
+    itemId: fields.itemId.optional(),
     rule: fields.rule.optional(),
   })
   .refine((value) => Object.keys(value).length > 0)
@@ -89,7 +91,7 @@ export function recurringRoutes({ withDb }: Pick<AuthDeps, 'withDb'>) {
   routes.post('/', sameOriginJson, limitBody(MAX_BODY_BYTES), async (c) => {
     const body = newTask.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json(invalid, 400);
-    const result = await withDb((db) => create(db, c.get('user').id, body.data as unknown as RecurringTask));
+    const result = await withDb((db) => create(db, actorOf(c.get('user')), body.data as unknown as RecurringTask));
     return c.json({ task: result.task }, result.created ? 201 : 200);
   });
 
@@ -98,7 +100,7 @@ export function recurringRoutes({ withDb }: Pick<AuthDeps, 'withDb'>) {
     const body = changes.safeParse(await c.req.json().catch(() => null));
     if (!taskId.success || !body.success) return c.json(invalid, 400);
     const task = await withDb((db) =>
-      update(db, c.get('user').id, taskId.data, body.data as unknown as Partial<Omit<RecurringTask, 'id'>>),
+      update(db, actorOf(c.get('user')), taskId.data, body.data as unknown as Partial<Omit<RecurringTask, 'id'>>),
     );
     return c.json({ task });
   });

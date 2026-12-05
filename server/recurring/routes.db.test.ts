@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { RecurringTask, Rule } from '../../src/modules/projects/domain/recurrence';
+import { createSeed } from '../../src/modules/projects/domain/seed';
 import { createApp } from '../app';
 import { SESSION_COOKIE } from '../auth/routes';
 import { createSession } from '../auth/sessions';
 import { createDb } from '../db/client';
 import { requireTestDatabaseUrl } from '../db/guard';
 import { runMigrations } from '../db/migrate';
+import { seedDatabase } from '../db/seed';
 import { signedIn, TEST_ORIGIN } from '../test/session';
 import { RuleError } from '../write/policy';
 import { mark } from './store';
@@ -18,6 +20,7 @@ let me: Awaited<ReturnType<typeof signedIn>>;
 beforeAll(() => runMigrations(db));
 beforeEach(async () => {
   await sql`truncate auth_app.users cascade`;
+  await seedDatabase(db, createSeed(), { reset: true });
   me = await signedIn(db);
 });
 afterAll(async () => {
@@ -37,6 +40,7 @@ const task = (patch: Partial<RecurringTask> = {}): RecurringTask => ({
   start: '2025-01-01',
   end: null,
   rule,
+  itemId: 's1',
   ...patch,
 });
 const req = (method: string, path: string, who = me, body?: unknown) =>
@@ -241,5 +245,74 @@ describe('sửa luật khi đã có dấu', () => {
     expect((await list('2025-01-01', '2025-01-31')).marks['n-viec1']).toEqual(['2025-01-08']);
     await req('PATCH', '/api/recurring/n-viec1', me, { rule });
     expect((await list('2025-01-01', '2025-01-31')).marks['n-viec1']).toEqual(['2025-01-08']);
+  });
+});
+
+describe('gán vào Space hoặc Project', () => {
+  const NO_TARGET = { error: 'Không gán được vào mục này.' };
+  const items = createSeed();
+  const EPIC = Object.values(items).find((item) => item.parentId === 's1-p1')!.id;
+  /** User thường được gán một Project: `s1` chỉ là khung. */
+  const member = async (grants: string[]) => {
+    const [user] = await sql`insert into auth_app.users (username, password_hash, role) values ('thanh-vien', 'x', 'user') returning id`;
+    for (const item of grants) await sql`insert into auth_app.grants (user_id, item_id) values (${user.id}, ${item})`;
+    const who = { cookie: `${SESSION_COOKIE}=${await createSession(db, user.id as string)}`, origin: TEST_ORIGIN };
+    return { id: user.id as string, who };
+  };
+  const refused = async (response: Response) => {
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual(NO_TARGET);
+  };
+
+  it('tạo thiếu hoặc rỗng mục gán thì 400', async () => {
+    const { itemId: _, ...without } = task();
+    expect((await req('POST', '/api/recurring', me, without)).status).toBe(400);
+    expect((await create({ itemId: null })).status).toBe(400);
+  });
+
+  it('đọc lại có mục gán; đổi sang Project được', async () => {
+    await create();
+    expect((await list()).tasks[0].itemId).toBe('s1');
+    expect((await req('PATCH', '/api/recurring/n-viec1', me, { itemId: 's1-p2' })).status).toBe(200);
+    expect((await list()).tasks[0].itemId).toBe('s1-p2');
+  });
+
+  it('không nhận Epic và mã không tồn tại', async () => {
+    await refused(await create({ itemId: EPIC }));
+    await refused(await create({ itemId: 'khong-co' }));
+    await create();
+    await refused(await req('PATCH', '/api/recurring/n-viec1', me, { itemId: EPIC }));
+  });
+
+  it('chỉ gán được vào phần được cấp; Space khung thì không', async () => {
+    const { who } = await member(['s1-p1']);
+    await refused(await create({ itemId: 's1' }, who));
+    await refused(await create({ itemId: 's1-p2' }, who));
+    expect((await create({ itemId: 's1-p1' }, who)).status).toBe(201);
+    await refused(await req('PATCH', '/api/recurring/n-viec1', who, { itemId: 's2' }));
+  });
+
+  it('giữ nguyên mục gán thì sửa được dù không còn được cấp', async () => {
+    const { id, who } = await member(['s1']);
+    await create({}, who);
+    await sql`delete from auth_app.grants where user_id = ${id}`;
+    expect((await req('PATCH', '/api/recurring/n-viec1', who, { name: 'Mới', itemId: 's1' })).status).toBe(200);
+  });
+
+  it('việc cũ chưa gán sửa được mà không cần gán', async () => {
+    await create();
+    await sql`update recurring_tasks set item_id = null`;
+    expect((await req('PATCH', '/api/recurring/n-viec1', me, { name: 'Mới' })).status).toBe(200);
+    expect((await list()).tasks[0].itemId).toBeNull();
+  });
+
+  it('xóa Project thì việc gán vào đó và dấu bị xóa theo, việc khác còn', async () => {
+    await create({ itemId: 's1-p1' });
+    await create({ id: 'n-viec2', itemId: 's2' });
+    await putMark('2025-01-08');
+    const response = await req('POST', '/api/changes', me, { changes: [{ op: 'delete', id: 's1-p1' }] });
+    expect(response.status).toBe(200);
+    expect((await list()).tasks.map((t) => t.id)).toEqual(['n-viec2']);
+    expect(await marksInDb()).toBe(0);
   });
 });

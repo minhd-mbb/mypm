@@ -225,11 +225,14 @@ export const recurringTasks = pgTable(
     nth: integer('nth').notNull(),
     startDate: date('start_date', { mode: 'string' }).notNull(),
     endDate: date('end_date', { mode: 'string' }),
+    /** Space hoặc Project được gán (API kiểm loại); rỗng là việc tạo trước khi có gán. */
+    itemId: text('item_id').references(() => items.id, { onDelete: 'cascade' }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index('recurring_tasks_user_index').on(table.userId),
+    index('recurring_tasks_item_index').on(table.itemId),
     check('recurring_tasks_name_check', sql`char_length(${table.name}) between 1 and ${sql.raw(String(MAX_NAME_LENGTH))} and btrim(${table.name}) <> ''`),
     check('recurring_tasks_abbr_check', sql`char_length(${table.abbr}) between 1 and ${sql.raw(String(MAX_ABBR_LENGTH))}`),
     check('recurring_tasks_status_check', oneOf(table.status, STATUSES)),

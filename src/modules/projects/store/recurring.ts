@@ -19,8 +19,8 @@ const LOAD_ATTEMPTS = 2;
 
 /** Cùng nội dung (bỏ qua thứ tự khóa), để biết bản server trả về có phải đúng bản vừa gửi. */
 const sameTask = (a: RecurringTask, b: RecurringTask): boolean => {
-  const plain = ({ id, name, abbr, status, assignee, description, start, end, rule }: RecurringTask) =>
-    JSON.stringify([id, name, abbr, status, assignee, description, start, end, rule.unit, rule.every, rule.monthMode, rule.weekday, rule.nth]);
+  const plain = ({ id, name, abbr, status, assignee, description, start, end, rule, itemId }: RecurringTask) =>
+    JSON.stringify([id, itemId, name, abbr, status, assignee, description, start, end, rule.unit, rule.every, rule.monthMode, rule.weekday, rule.nth]);
   return plain(a) === plain(b);
 };
 

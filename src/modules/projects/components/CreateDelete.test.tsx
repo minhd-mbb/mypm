@@ -201,6 +201,14 @@ describe('xóa trong bảng chi tiết', () => {
     expect(useData.getState().items[TASK]).toBeDefined();
   });
 
+  it('Project: câu hỏi nói rõ việc lặp lại bị xóa theo', async () => {
+    await detail('s1-p1');
+    await click(button('Xóa'));
+    expect(screen.getByRole('dialog', { name: /^Xóa “/ })).toHaveTextContent(
+      'Việc lặp lại gán vào đây hoặc cấp dưới (của mọi người) cũng bị xóa.',
+    );
+  });
+
   it('Task: đồng ý thì xóa cả nhánh và gửi ngay, không hoàn tác', async () => {
     await detail(TASK);
     await click(button('Xóa'));

@@ -339,7 +339,11 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           open
           onClose={() => setDeleting(null)}
           title={`Xóa “${node.name}”?`}
-          description={`${TYPE_LABEL[node.type]} này${below ? ` và ${below} mục cấp dưới` : ''} sẽ bị xóa hẳn, không hoàn tác được.`}
+          description={`${TYPE_LABEL[node.type]} này${below ? ` và ${below} mục cấp dưới` : ''} sẽ bị xóa hẳn, không hoàn tác được.${
+            node.type === 'space' || node.type === 'project'
+              ? ' Việc lặp lại gán vào đây hoặc cấp dưới (của mọi người) cũng bị xóa.'
+              : ''
+          }`}
           actions={[
             { label: 'Hủy', autoFocus: true },
             { label: 'Xóa', variant: 'danger', onClick: () => erase(remove) },

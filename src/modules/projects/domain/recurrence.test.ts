@@ -25,6 +25,7 @@ const make = (rule: Partial<Rule>, start: string, end: string | null = null, sta
   start,
   end,
   rule: { ...base, ...rule },
+  itemId: null,
 });
 /** Các ngày trong khoảng mà `task` xuất hiện. */
 const days = (task: RecurringTask, from: string, to: string) => occurrencesBetween(task, from, to, TODAY);

@@ -181,10 +181,28 @@ describe('đăng xuất', () => {
     open('/projects/list');
     await screen.findByRole('table');
   };
-  const signOut = async () => {
+  const askSignOut = async () => {
     await userEvent.click(button('Tài khoản thu-nghiem'));
     await userEvent.click(button('Đăng xuất'));
   };
+  const answer = (dialog: string, choice: string) =>
+    userEvent.click(within(screen.getByRole('dialog', { name: dialog })).getByRole('button', { name: choice }));
+  const signOut = async () => {
+    await askSignOut();
+    await answer('Đăng xuất?', 'Đăng xuất');
+  };
+
+  it('bấm Đăng xuất thì hỏi trước và chờ trả lời', async () => {
+    await start();
+    await askSignOut();
+    expect(screen.getByRole('dialog', { name: 'Đăng xuất?' })).toBeInTheDocument();
+    expect(api.logouts).toBe(0);
+    await answer('Đăng xuất?', 'Ở lại');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(api.logouts).toBe(0);
+    expect(reloadToLogin).not.toHaveBeenCalled();
+  });
 
   it('đăng xuất rồi tải lại trang đăng nhập', async () => {
     await start();
@@ -193,15 +211,14 @@ describe('đăng xuất', () => {
     expect(api.logouts).toBe(1);
   });
 
-  it('còn chữ chưa lưu thì hỏi trước', async () => {
+  it('còn chữ chưa lưu thì hỏi thêm trước khi bỏ', async () => {
     await start();
     act(() => useDrafts.getState().edit(LEAF, 'name', 'Chưa lưu'));
     await signOut();
-    const question = () => screen.getByRole('dialog', { name: 'Đăng xuất?' });
-    await userEvent.click(within(question()).getByRole('button', { name: 'Ở lại' }));
+    await answer('Bỏ nội dung chưa lưu?', 'Ở lại');
     expect(api.logouts).toBe(0);
     await signOut();
-    await userEvent.click(within(question()).getByRole('button', { name: 'Đăng xuất' }));
+    await answer('Bỏ nội dung chưa lưu?', 'Đăng xuất');
     await waitFor(() => expect(reloadToLogin).toHaveBeenCalledOnce());
     expect(useDrafts.getState().drafts).toEqual({});
   });

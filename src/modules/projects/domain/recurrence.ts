@@ -50,6 +50,8 @@ export interface RecurringTask {
   start: string; // YYYY-MM-DD
   end: string | null;
   rule: Rule;
+  /** Space hoặc Project được gán; rỗng là việc cũ chưa gán. */
+  itemId: string | null;
 }
 
 /** Trạng thái đã đóng hoặc tạm dừng: không còn các lần tương lai. */
@@ -151,6 +153,7 @@ export function isRecurringTask(value: unknown): value is RecurringTask {
     task.abbr.length <= MAX_ABBR_LENGTH &&
     isEnum(STATUSES, task.status) &&
     typeof task.assignee === 'string' &&
+    (task.itemId === null || (typeof task.itemId === 'string' && isItemId(task.itemId))) &&
     typeof task.description === 'string' &&
     isDate(task.start) &&
     (task.end === null || (isDate(task.end) && task.end >= task.start)) &&

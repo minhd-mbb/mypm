@@ -88,10 +88,26 @@ describe('DELETE /api/checkins/:id: chặn đầu vào sai', () => {
   });
 });
 
+describe('GET /api/checkins/range: chặn đầu vào sai', () => {
+  const query = (from: string, to: string) => `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+  it.each([
+    ['thiếu cả hai', ''],
+    ['thiếu to', '?from=2026-11-01T00:00:00Z'],
+    ['không phải giờ', query('hom-qua', '2026-11-02T00:00:00Z')],
+    ['ngày không có giờ', query('2026-11-01', '2026-11-02')],
+    ['from bằng to', query('2026-11-01T00:00:00Z', '2026-11-01T00:00:00Z')],
+    ['from sau to', query('2026-11-02T00:00:00Z', '2026-11-01T00:00:00Z')],
+    ['quá 32 ngày', query('2026-11-01T00:00:00Z', '2026-12-03T00:00:01Z')],
+  ])('%s thì 400', async (_, search) => {
+    expect((await call('GET', `/api/checkins/range${search}`)).status).toBe(400);
+  });
+});
+
 describe('chưa đăng nhập', () => {
   it.each([
     ['GET', '/api/checkins/today?since=2026-12-02T00:00:00Z'],
     ['GET', '/api/checkins?item=s1'],
+    ['GET', '/api/checkins/range?from=2026-11-01T00:00:00Z&to=2026-11-02T00:00:00Z'],
     ['POST', '/api/checkins'],
     ['DELETE', '/api/checkins/1'],
   ])('%s %s trả 401 rỗng', async (method, path) => {

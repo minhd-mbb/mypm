@@ -9,6 +9,8 @@
   --color-bg-overlay: rgba(2, 6, 23, 0.4);
   --color-border-default: #e2e8f0;
   --color-border-strong: #cbd5e1;
+  /* Viền cho bảng số liệu dày: đủ đậm để tách ô trên nền trắng. */
+  --color-border-contrast: #94a3b8;
   --color-border-focus: #4f46e5;
   --color-text-primary: #0f172a;
   --color-text-body: #334155;
@@ -58,6 +60,7 @@
   --color-bg-overlay: rgba(2, 6, 23, 0.6);
   --color-border-default: #1e293b;
   --color-border-strong: #334155;
+  --color-border-contrast: #475569;
   --color-border-focus: #818cf8;
   --color-text-primary: #f1f5f9;
   --color-text-body: #cbd5e1;
@@ -100,6 +103,7 @@
   --color-overlay: var(--color-bg-overlay);
   --color-line: var(--color-border-default);
   --color-line-strong: var(--color-border-strong);
+  --color-line-contrast: var(--color-border-contrast);
   --color-focus: var(--color-border-focus);
   --color-ink: var(--color-text-primary);
   --color-body: var(--color-text-body);

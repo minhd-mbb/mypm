@@ -34,6 +34,7 @@ Giá trị màu (hex)  →  token ngữ nghĩa (CSS variable, :root và :root.da
 | `--color-bg-overlay` | `rgba(2,6,23,.4)` | `rgba(2,6,23,.6)` | Nền mờ sau drawer, modal |
 | `--color-border-default` | `#E2E8F0` | `#1E293B` | Viền card, đường chia |
 | `--color-border-strong` | `#CBD5E1` | `#334155` | Viền input, nút |
+| `--color-border-contrast` | `#94A3B8` | `#475569` | Viền ô, đường nối cây ở bảng số liệu dày (Báo cáo) |
 | `--color-border-focus` | `#4F46E5` | `#818CF8` | Vòng focus |
 
 ### 1.3. Chữ và hành động
@@ -138,14 +139,15 @@ Chỉ dùng **Lucide** (`lucide-react`).
 
 | Ý nghĩa | Icon |
 |---|---|
-| Module Dự án / Cài đặt | `FolderKanban` / `Settings` |
+| Module Dự án / Báo cáo / Cài đặt | `FolderKanban` / `ChartColumn` / `Settings` |
+| Kỳ trước / kỳ sau (báo cáo) | `ChevronLeft` / `ChevronRight` |
 | Danh sách / Lịch / Gantt / Mindmap | `ListTree` / `CalendarDays` / `ChartGantt` / `Network` |
 | To Do / In Progress / Done | `Circle` / `CircleDashed` / `CircleCheck` |
 | Cancelled / Hold / Urgent | `CircleX` / `CirclePause` / `Flame` |
 | Mở, đóng nhánh | `ChevronRight` |
 | Khoanh nhánh (Danh sách) | `SquareDashed` |
 | Tay nắm đổi thứ tự / Đặt lại thứ tự | `GripVertical` / `ListRestart` |
-| Check-in chưa có / đã có hôm nay / lịch sử | `CircleCheck` / `CircleCheckBig` / `ScrollText` |
+| Check-in chưa có / đã có hôm nay / lịch sử | `Check` / `CircleCheckBig` / `ScrollText` |
 | Lần xuất hiện đã làm / bỏ lỡ (badge Lịch) | `CircleCheck` / `CircleAlert` |
 | Menu, đóng | `Menu`, `X` |
 | Sáng, tối | `Sun`, `Moon` |
@@ -207,7 +209,7 @@ co giãn ngày), `NumberInput` (số nguyên trong khoảng `min`–`max`: số 
 hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`, `MindCard` (node Mindmap, sửa tên tại chỗ), `NodeSearch` (ô tìm node), `DaysInput` (ô Số ngày kèm thanh trượt 0–30 nổi khi bấm vào ô),
 `SaveStatus` (trạng thái lưu; lỗi dùng màu `danger`, đọc bằng trình đọc màn hình; số giây đếm ngược
 không được đọc liên tục), `DbTarget` (tên database), `FilterArea` (phủ thông báo khi không mục nào
-khớp bộ lọc), `ReorderHandle` (tay nắm đổi thứ tự: kéo chuột hoặc mũi tên lên, xuống; có `aria-label`, tooltip, ẩn trên cảm ứng; logic kéo ở hook `useReorder`), `ResetOrderButton` (nút và hộp xác nhận đặt lại thứ tự theo phạm vi), `CheckInCell` (nút ô cột Check-In, đổi hình icon khi đã check-in), `CheckInPopup` (Radix Popover: ô ghi chú, check-in, lịch sử, đóng), `CheckInHistory` (`Drawer` phải: bảng ngày giờ và ghi chú, xóa từng dòng), `OccurrenceBadge` (badge viết tắt một lần xuất hiện của việc lặp lại), `RecurringWeek` (lưới tuần), `RecurringPanel` (`Drawer` phải: tạo, sửa, xóa việc lặp lại, đánh dấu từng lần), `RecurrenceField` (nhập luật lặp và chọn cùng ngày hay theo thứ).
+khớp bộ lọc), `ReorderHandle` (tay nắm đổi thứ tự: kéo chuột hoặc mũi tên lên, xuống; có `aria-label`, tooltip, ẩn trên cảm ứng; logic kéo ở hook `useReorder`), `ResetOrderButton` (nút và hộp xác nhận đặt lại thứ tự theo phạm vi), `CheckInCell` (nút ô cột Check-In, đổi hình icon khi đã check-in), `CheckInPopup` (Radix Popover: ô ghi chú, check-in, lịch sử, đóng), `CheckInHistory` (`Drawer` phải: bảng ngày giờ và ghi chú, xóa từng dòng), `OccurrenceBadge` (badge viết tắt một lần xuất hiện của việc lặp lại), `RecurringWeek` (lưới tuần), `RecurringPanel` (`Drawer` phải: tạo, sửa, xóa việc lặp lại, ô **Gán cho** Space/Project, đánh dấu từng lần), `RecurrenceField` (nhập luật lặp và chọn cùng ngày hay theo thứ). Module Báo cáo: `CheckInGrid` (bảng cây công việc × ngày: mở sẵn tới Task, nút đóng mở từng nhánh, mỗi cấp lùi 2 ký tự có đường chấm nối cha con; đầu bảng nền `neutral`, viền `line-contrast`; cột tên đứng yên, cuộn ngang, ô có số là nút lọc, ngày hôm nay viền `primary`), `CheckInJournal` (nhật ký theo ngày, nhãn đang lọc và nút Bỏ lọc).
 
 **Chú giải trạng thái là bộ lọc:** mỗi badge là nút bật, tắt (`aria-pressed`); đang chọn có viền
 `primary` và nền `selected`; nút Bỏ lọc (`RotateCcw`) đứng cạnh, vô hiệu khi chưa lọc. Cấp cha không
@@ -305,7 +307,7 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 - Mọi màn hình dùng `ModuleFrame`, trừ trang đăng nhập (`LoginPage`, không có thanh module).
 - Cột module chỉ có icon, mỗi mục có `aria-label` và `Tooltip` bên phải; avatar tài khoản (`UserMenu`) ở đáy
   cột. Menu trượt hiện icon kèm chữ.
-- Logo ứng dụng: icon `ClipboardCheck` trên nền `primary`; favicon `public/favicon.svg` dùng cùng hình.
+- Logo ứng dụng và icon trên tab trình duyệt dùng chung ảnh `public/apps.png` (chủ dự án cung cấp).
 - Ô bắt buộc: nhãn có lớp `required` (dấu `*`) và ô nhập có `aria-required`.
 - Bảng chi tiết: thanh trên và thanh dưới nền `bar` (xám nhạt), phần nội dung nền `surface`. Thanh dưới có
   **Save** (`primary`) và **Reset** (`neutral`) bên trái, **Xóa** (`danger`) bên phải: cùng cỡ, rộng 96px,

@@ -7,6 +7,7 @@ import { useNotice } from '../../../shared/lib/notice';
 import { resetStore, type FakeApi } from '../../../test/api';
 import { task } from '../../../test/recurring';
 import type { RecurringTask } from '../domain/recurrence';
+import { useData } from '../store/data';
 import { useRecurring } from '../store/recurring';
 import { RecurringPanel } from './RecurringPanel';
 
@@ -14,8 +15,8 @@ const TODAY = todayIso();
 let api: FakeApi;
 const onClose = vi.fn();
 
-const open = (taskId: string | null = null, date: string | null = null) =>
-  render(<RecurringPanel taskId={taskId} date={date} onClose={onClose} />);
+const open = (taskId: string | null = null, date: string | null = null, defaultItemId = 's1') =>
+  render(<RecurringPanel taskId={taskId} date={date} defaultItemId={defaultItemId} onClose={onClose} />);
 const withTask = (patch: Partial<RecurringTask> = {}) => {
   const value = task(patch);
   api.recurring[value.id] = value;
@@ -311,5 +312,79 @@ describe('RecurringPanel: lần xuất hiện', () => {
     await userEvent.click(within(section()).getByRole('button', { name: 'Đánh dấu đã làm' }));
     expect(await within(section()).findByRole('alert')).toHaveTextContent('Ngày này không phải một lần xuất hiện của việc.');
     expect(section()).toHaveTextContent('Bỏ lỡ');
+  });
+});
+
+describe('RecurringPanel: gán cho', () => {
+  const target = () => screen.getByRole('combobox', { name: 'Gán cho' }) as HTMLSelectElement;
+  const optionValues = () => [...target().options].map((option) => option.value);
+  const frame = (id: string) =>
+    useData.setState((s) => ({ items: { ...s.items, [id]: { ...s.items[id], frame: true } } }));
+  /** Thân các lệnh PATCH đã gửi. */
+  const patches = () => {
+    const sent: Record<string, unknown>[] = [];
+    const real = globalThis.fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method === 'PATCH') sent.push(JSON.parse(init.body as string));
+      return real(url, init);
+    });
+    return sent;
+  };
+
+  it('điền sẵn mục đang chọn và lưu theo đó', async () => {
+    open(null, null, 's1-p1');
+    expect(target()).toHaveValue('s1-p1');
+    await fillNew();
+    await userEvent.click(button('Save'));
+    await waitFor(() => expect(Object.values(api.recurring)[0]?.itemId).toBe('s1-p1'));
+  });
+
+  it('ở MyPM để trống, chưa chọn thì chưa Save được', async () => {
+    open(null, null, '');
+    expect(target()).toHaveValue('');
+    await fillNew();
+    expect(button('Save')).toBeDisabled();
+    await userEvent.selectOptions(target(), 's2');
+    expect(button('Save')).toBeEnabled();
+  });
+
+  it('chỉ có Space và Project; Space khung không chọn mới được', () => {
+    frame('s1');
+    open(null, null, '');
+    expect(optionValues()).toContain('s1-p1');
+    expect(optionValues()).toContain('s2');
+    expect(optionValues()).not.toContain('s1');
+  });
+
+  it('việc đang gán ở Space khung vẫn giữ lựa chọn đó', () => {
+    frame('s1');
+    const value = withTask({ itemId: 's1' });
+    open(value.id);
+    expect(target()).toHaveValue('s1');
+    expect(button('Save')).toBeDisabled();
+  });
+
+  it('việc cũ chưa gán: sửa được mà không gán, không gửi mục rỗng', async () => {
+    const value = withTask({ itemId: null });
+    const sent = patches();
+    open(value.id);
+    expect(target()).toHaveValue('');
+    expect(target()).toHaveDisplayValue('Chưa gán');
+    await type('Tên', 'Tên mới');
+    await userEvent.click(button('Save'));
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).not.toHaveProperty('itemId');
+  });
+
+  it('việc đã gán không quay lại Chưa gán', () => {
+    const value = withTask({ itemId: 's2' });
+    open(value.id);
+    expect(optionValues()).not.toContain('');
+  });
+
+  it('chưa được gán Space, Project nào thì báo vì sao không tạo được', () => {
+    useData.setState({ items: {} });
+    open(null, null, '');
+    expect(screen.getByText('Bạn chưa được cấp Space hoặc Project nào để gán.')).toBeInTheDocument();
   });
 });

@@ -10,6 +10,7 @@ export const task = (patch: Partial<RecurringTask> = {}): RecurringTask => ({
   description: '',
   start: '2026-12-02',
   end: null,
+  itemId: null,
   rule: { unit: 'week', every: 1, monthMode: 'date', weekday: 3, nth: 1 },
   ...patch,
 });

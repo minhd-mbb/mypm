@@ -50,6 +50,7 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0012_recurring_item');
     expect(await rollbackLast(sql)).toBe('0011_users_grants');
     expect(await rollbackLast(sql)).toBe('0010_captcha_revoke');
     expect(await rollbackLast(sql)).toBe('0009_revoke_new_tables');
@@ -247,6 +248,7 @@ describe('ràng buộc', () => {
 
   it('đã có key theo quy tắc mới thì không hoàn lại được, dữ liệu giữ nguyên', async () => {
     await insert({ type: 'project', parentId: 's1', code: 'MOI2', assignee: 'An' });
+    expect(await rollbackLast(sql)).toBe('0012_recurring_item');
     expect(await rollbackLast(sql)).toBe('0011_users_grants');
     expect(await rollbackLast(sql)).toBe('0010_captcha_revoke');
     expect(await rollbackLast(sql)).toBe('0009_revoke_new_tables');

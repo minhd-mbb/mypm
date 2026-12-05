@@ -26,7 +26,9 @@ và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
 
 - Phân loại theo trường được đổi, không theo nơi sửa.
 - Việc lặp lại và dấu đã làm (`/api/recurring`) cũng gọi API trực tiếp như check-in: màn hình chỉ đổi khi database đã nhận; lỗi thì báo trong panel và giữ chữ đã gõ; tạo việc dùng mã do giao diện tạo nên gửi lại không tạo trùng.
+- Việc lặp lại gán vào Space, Project: API chỉ nhận mục trong phạm vi khi tạo hoặc đổi mục gán; xóa mục thì database xóa theo việc và dấu của mọi người.
 - Check-in (`POST /api/checkins`, `DELETE /api/checkins/<id>`) không đi qua hàng đợi: gọi API ngay, màn hình chỉ đổi khi database đã nhận; lỗi thì báo ở popup hoặc panel và giữ chữ đã gõ. Không có thay đổi chờ lưu nên tắt trang không mất gì ngoài lần đang gửi.
+- Báo cáo check-in (`GET /api/checkins/range`) chỉ đọc, không ghi gì.
 - Rủi ro đã biết, chấp nhận (chủ dự án chốt 2026-12-02): check-in chưa có khóa chống gửi lặp. Nếu server đã ghi nhưng
   mất phản hồi rồi người dùng bấm lại thì có hai lần check-in; xóa được từng dòng trong lịch sử.
 - Tạo mục: gửi hết phần đang chờ rồi mới tạo; màn hình chỉ thêm mục khi database đã nhận.

@@ -8,9 +8,9 @@ const PROBLEM = {
   offline: 'Chưa đăng xuất được',
 } as const;
 
-/** Gửi hết thay đổi, hỏi nếu còn chữ chưa lưu, rồi đăng xuất. Nơi dùng phải hiện `dialogs`. */
+/** Hỏi xác nhận, gửi hết thay đổi, hỏi thêm nếu còn chữ chưa lưu, rồi đăng xuất. Nơi dùng phải hiện `dialogs`. */
 export function useLogout() {
-  const [asking, setAsking] = useState<'drafts' | keyof typeof PROBLEM | null>(null);
+  const [asking, setAsking] = useState<'confirm' | 'drafts' | keyof typeof PROBLEM | null>(null);
   const [busy, setBusy] = useState(false);
 
   const stop = (reason: NonNullable<typeof asking>) => {
@@ -41,11 +41,23 @@ export function useLogout() {
           actions={[{ label: 'Đang đăng xuất…', loading: true, closeOnClick: false }]}
         />
       )}
-      {asking === 'drafts' && (
+      {asking === 'confirm' && (
         <Dialog
           open
           onClose={() => setAsking(null)}
           title="Đăng xuất?"
+          description="Bạn sẽ cần đăng nhập lại để dùng tiếp."
+          actions={[
+            { label: 'Ở lại', autoFocus: true },
+            { label: 'Đăng xuất', variant: 'primary', onClick: () => void run() },
+          ]}
+        />
+      )}
+      {asking === 'drafts' && (
+        <Dialog
+          open
+          onClose={() => setAsking(null)}
+          title="Bỏ nội dung chưa lưu?"
           description="Nội dung đang nhập chưa lưu sẽ bị bỏ."
           actions={[
             { label: 'Ở lại', autoFocus: true },
@@ -65,5 +77,5 @@ export function useLogout() {
     </>
   );
 
-  return { busy, start: () => void run(), dialogs };
+  return { busy, start: () => setAsking('confirm'), dialogs };
 }

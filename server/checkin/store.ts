@@ -1,6 +1,6 @@
 /** Check-in công việc của người dùng đang đăng nhập. Mọi giá trị đi bằng tham số. */
-import { and, count, desc, eq, gte } from 'drizzle-orm';
-import { HISTORY_LIMIT, type CheckIn } from '../../src/modules/projects/domain/checkin';
+import { and, count, desc, eq, gte, lt } from 'drizzle-orm';
+import { HISTORY_LIMIT, REPORT_LIMIT, type CheckIn, type CheckInRow } from '../../src/modules/projects/domain/checkin';
 import type { Database } from '../db/client';
 import { checkins } from '../db/schema';
 import { requireWrite, scopesOf, type Actor } from '../write/access';
@@ -38,6 +38,25 @@ export async function history(db: Database, actor: Actor, itemId: string): Promi
     .limit(HISTORY_LIMIT);
   const [{ total }] = await db.select({ total: count() }).from(checkins).where(mine);
   return { rows: rows.map((row) => ({ id: row.id, at: row.at.toISOString(), note: row.note })), total };
+}
+
+/**
+ * Check-in của người này ở mọi mục trong [from, to), mới trước. Mục ngoài phạm vi bị bỏ. `truncated`: còn dòng cũ hơn
+ * chưa trả.
+ */
+export async function range(db: Database, actor: Actor, from: Date, to: Date): Promise<{ rows: CheckInRow[]; truncated: boolean }> {
+  const found = await db
+    .select({ id: checkins.id, itemId: checkins.itemId, at: checkins.checkedAt, note: checkins.note })
+    .from(checkins)
+    .where(and(eq(checkins.userId, actor.id), gte(checkins.checkedAt, from), lt(checkins.checkedAt, to)))
+    .orderBy(desc(checkins.checkedAt), desc(checkins.id))
+    .limit(REPORT_LIMIT + 1);
+  let rows = found.slice(0, REPORT_LIMIT);
+  if (actor.role !== 'superadmin') {
+    const scopes = await scopesOf(db, actor, [...new Set(rows.map((row) => row.itemId))]);
+    rows = rows.filter((row) => scopes.get(row.itemId)?.inside === true);
+  }
+  return { rows: rows.map((row) => ({ ...row, at: row.at.toISOString() })), truncated: found.length > REPORT_LIMIT };
 }
 
 /** Thêm một lần check-in; giờ do database đặt. Mục không còn thì ném `RuleError`. */

@@ -45,14 +45,28 @@ describe('Danh sách: cột Check-In', () => {
     expect(list[list.indexOf('Chuyển') + 1]).toBe('Check-In');
   });
 
-  it('chưa check-in hôm nay: icon CircleCheck, tên đọc không có số lần', async () => {
+  it('chưa check-in hôm nay: icon Check, tên đọc không có số lần', async () => {
     show(T1);
     await waitFor(() => expect(api.checkinTodayReads).toBeGreaterThan(0));
     const button = checkInButton(LEAF);
     expect(button).toHaveAccessibleName(`Check-in ${name(LEAF)}`);
     expect(button).toHaveAttribute('aria-haspopup', 'dialog');
-    expect(button.querySelector('.lucide-circle-check')).not.toBeNull();
+    expect(button.querySelector('.lucide-check')).not.toBeNull();
     expect(button.querySelector('.lucide-circle-check-big')).toBeNull();
+  });
+
+  // jsdom không chạy CSS nên kiểm các lớp quyết định lúc nào thấy nút.
+  it('chưa check-in thì ẩn, hiện khi trỏ vào dòng, khi focus, khi đang mở popup; cảm ứng luôn hiện', () => {
+    show(T1);
+    const button = checkInButton(LEAF);
+    expect(button).toHaveClass(
+      'opacity-0',
+      'group-hover:opacity-100',
+      'focus-visible:opacity-100',
+      'aria-expanded:opacity-100',
+      'pointer-coarse:opacity-100',
+    );
+    expect(button.closest('tr')).toHaveClass('group');
   });
 
   it('đã check-in hôm nay: icon khác hình, tên đọc và tooltip nêu số lần', async () => {
@@ -64,6 +78,7 @@ describe('Danh sách: cột Check-In', () => {
     const button = await within(row(LEAF)).findByRole('button', { name: `Check-in ${name(LEAF)}: hôm nay đã check-in 2 lần` });
     expect(button.querySelector('.lucide-circle-check-big')).not.toBeNull();
     expect(button.querySelector('.lucide-circle-check')).toBeNull();
+    expect(button).not.toHaveClass('opacity-0');
     await userEvent.hover(button);
     expect((await screen.findAllByText('Hôm nay đã check-in 2 lần')).length).toBeGreaterThan(0);
   });

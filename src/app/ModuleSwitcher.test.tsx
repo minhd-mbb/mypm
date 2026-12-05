@@ -27,6 +27,13 @@ describe('thanh module', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent('Cài đặt');
   });
 
+  it.each(['rail', 'list'] as const)('logo (%s): ảnh apps.png, chỉ để trang trí', (layout) => {
+    show(layout);
+    const logo = document.querySelector('img')!;
+    expect(logo).toHaveAttribute('src', '/apps.png');
+    expect(logo).toHaveAttribute('alt', '');
+  });
+
   it('đánh dấu module đang mở', () => {
     show('rail');
     expect(link('Dự án')).toHaveAttribute('aria-current', 'page');

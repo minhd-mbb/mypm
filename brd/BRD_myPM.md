@@ -70,11 +70,12 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 |---|---|
 | `/projects/list`, `/projects/calendar`, `/projects/gantt`, `/projects/mindmap` | Bốn view dự án |
 | `?scope=<id>`, `?item=<id>` | Phạm vi đang xem, mục đang mở chi tiết |
+| `/reports/checkin?view=week\|month&date=<ngày>` | Báo cáo check-in (mục 3.15) |
 | `/settings/appearance`, `/settings/data` | Giao diện sáng tối, hướng dẫn nạp lại dữ liệu mẫu |
 
 - URL gốc và `/projects` chuyển tới view mở gần nhất.
 - URL không tồn tại hiện trang không tìm thấy; tham số không hợp lệ bị loại khỏi URL.
-- Module dự kiến sau: quản lý người dùng, quiz, báo cáo. Chưa tạo màn hình trống.
+- Module dự kiến sau: quiz. Chưa tạo màn hình trống.
 
 ---
 
@@ -200,16 +201,31 @@ Nhật ký mỗi lần làm một mục, để sau này thống kê mức độ 
 
 | Mã | Quy tắc |
 |---|---|
-| CHK-01 | Cột **Check-In** ở Danh sách, sau cột Chuyển; mọi cấp, mọi trạng thái đều có nút, mỗi mục tự có số lần, mục cha không cộng dồn. Đã check-in hôm nay thì icon đổi hình (`CircleCheckBig`), tooltip và tên đọc nêu số lần; qua ngày theo giờ máy thì về chưa check |
+| CHK-01 | Cột **Check-In** ở Danh sách, sau cột Chuyển; mọi cấp, mọi trạng thái đều có nút, mỗi mục tự có số lần, mục cha không cộng dồn. Chưa check-in: ô trống, trỏ vào dòng (hoặc focus) mới hiện icon `Check`, cảm ứng luôn hiện; đã check-in hôm nay thì icon đổi hình (`CircleCheckBig`), tooltip và tên đọc nêu số lần; qua ngày theo giờ máy thì về chưa check |
 | CHK-02 | Bấm nút thì hiện popup: ô ghi chú một dòng (không bắt buộc, tối đa 500 ký tự), check-in (Enter cũng được), xem lịch sử, đóng (Esc). Ghi chú chỉ lưu khi check-in; một mục check-in nhiều lần, kể cả trong một ngày |
 | CHK-03 | Mỗi lần check-in lưu vào bảng `checkins`: mục, người dùng (từ phiên đăng nhập), giờ do server đặt, ghi chú. Gọi API ngay, không qua hàng đợi tự lưu; icon chỉ đổi khi database đã nhận; lỗi thì popup ở lại và giữ ghi chú |
 | CHK-04 | Panel lịch sử bên phải: ngày giờ (giờ máy) và ghi chú, mới trước, 200 lần gần nhất của chính người dùng; xóa từng dòng ngay, không xác nhận. Xóa hết các dòng của hôm nay thì icon về chưa check |
 | CHK-05 | Xóa mục thì xóa theo check-in của mục đó (và của cấp dưới) |
-| CHK-06 | Chưa có màn thống kê. Dữ liệu giữ giờ chính xác; thống kê sau này cộng theo cây hiện tại (Task chuyển Epic thì check-in cũ tính cho Epic mới) |
+| CHK-06 | Thống kê theo ngày, cộng dồn theo cây: mục 3.15; dữ liệu theo cây hiện tại (Task chuyển Epic thì check-in cũ nằm ở Epic mới) |
+
+### 3.15. Báo cáo check-in — Đã làm (local)
+
+Xem lại theo tuần hoặc tháng đã check-in công việc nào, bao nhiêu lần, ghi chú gì
+([thiết kế](../docs/superpowers/specs/2026-12-05-checkin-report-design.md)).
+
+| Mã | Yêu cầu |
+|---|---|
+| RPT-01 | Module **Báo cáo** ở menu bên trái, giữa Dự án và Cài đặt; địa chỉ `/reports/checkin` |
+| RPT-02 | Kỳ xem: Tuần (mặc định, Thứ Hai đến Chủ nhật) hoặc Tháng; lùi, tiến, Hôm nay; kỳ nằm trên URL; ngày giờ theo giờ máy |
+| RPT-03 | Ba con số của kỳ: tổng lần check-in, số ngày có check-in, số công việc |
+| RPT-04 | Bảng cây công việc × ngày (Space → Subtask): mở sẵn tới Task, đóng mở được từng nhánh; số của mỗi hàng gồm của mục và mọi cấp dưới; mỗi cấp lùi 2 ký tự, có đường chấm nối cha con; có tổng theo hàng và theo ngày. Ba con số và hàng Tổng đếm mỗi lần check-in một lần |
+| RPT-05 | Nhật ký theo ngày (mới trước): giờ, tên, ghi chú. Bấm ô, ngày hoặc tên công việc để lọc (cấp trên gồm cả cấp dưới); bấm lại hoặc Bỏ lọc để hết. Bấm tên trong nhật ký mở chi tiết ở Dự án |
+| RPT-06 | Chỉ check-in của chính người đăng nhập; mục không còn được cấp thì không hiện; chỉ xem, không sửa, không xóa |
+| RPT-07 | Tối đa 1000 lần mới nhất của một kỳ, vượt thì báo. Xóa mục thì mất check-in, số liệu kỳ trước giảm |
 
 ### 3.14. Công việc lặp lại trên Lịch — Đã làm
 
-Việc định kỳ khai báo một lần với luật lặp, hiện từng lần xuất hiện trên Lịch và đánh dấu đã làm từng lần ([thiết kế](../docs/superpowers/specs/2026-12-02-viec-lap-lai-design.md)). Việc đứng riêng, không thuộc Space hay Project; mỗi người dùng chỉ thấy việc của mình.
+Việc định kỳ khai báo một lần với luật lặp, hiện từng lần xuất hiện trên Lịch và đánh dấu đã làm từng lần ([thiết kế](../docs/superpowers/specs/2026-12-02-viec-lap-lai-design.md)). Mỗi việc gán vào một Space hoặc Project ([thiết kế](../docs/superpowers/specs/2026-12-05-viec-lap-lai-gan-muc-design.md)); mỗi người dùng chỉ thấy việc của mình.
 
 | Mã | Quy tắc |
 |---|---|
@@ -220,6 +236,9 @@ Việc định kỳ khai báo một lần với luật lặp, hiện từng lầ
 | REC-05 | Mỗi lần xuất hiện có dấu "đã làm" riêng (bảng `recurring_marks`), đánh dấu và bỏ đánh dấu trong panel, gọi API ngay; chỉ từ hôm nay trở về trước; server kiểm ngày đó đúng là một lần xuất hiện. Chưa tải được dấu thì ngày quá khứ, hôm nay hiện trung tính và có nút Thử lại, không báo "bỏ lỡ". Badge: đã làm (icon check, màu Done), quá khứ chưa làm = bỏ lỡ (icon cảnh báo, màu Cancelled), hôm nay chưa làm (viền), tương lai (xám) |
 | REC-06 | Panel: tạo, sửa (Save, Reset), xóa (xác nhận, dấu cũng bị xóa); xem trước các lần tới theo luật đang nhập; đóng khi còn sửa dở thì hỏi Lưu, Bỏ, Ở lại |
 | REC-07 | Sửa luật: dấu cũ giữ nguyên theo ngày; ngày không còn là lần xuất hiện thì dấu còn trong database nhưng không hiện |
+| REC-08 | Tạo mới bắt buộc **Gán cho** một Space hoặc Project được cấp (mặc định theo mục đang chọn). Việc cũ chưa gán hiện ở mọi nơi cho tới khi được gán |
+| REC-09 | Lịch chỉ hiện việc gán vào mục đang chọn hoặc cấp trên của nó: việc của Space hiện ở Space và mọi Project bên trong, việc của Project chỉ hiện từ Project trở xuống; ở MyPM chỉ hiện việc gán Space |
+| REC-10 | Xóa Space, Project xóa luôn việc lặp lại gán vào đó (của mọi người) và dấu đã làm; chuyển Project thì việc đi theo |
 
 ### 3.9. Thêm và xóa mục — Đã làm
 
@@ -272,7 +291,7 @@ Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 | AUTH-05 | Hết phiên giữa chừng: không mất thay đổi chưa lưu, đăng nhập lại thì gửi tiếp |
 | AUTH-06 | Sau một lần sai phải nhập đúng mã xác nhận (ảnh chữ tự vẽ) mới được kiểm mật khẩu; username sai 5 lần trong 15 phút từ mọi địa chỉ cũng phải nhập mã |
 | AUTH-07 | Báo rõ: sai username hoặc password; tài khoản chưa active (chỉ khi mật khẩu đúng); sai mã. Cùng câu lặp lại thì kèm số lượt |
-| AUTH-08 | Menu avatar có Đổi mật khẩu (2 bước) và Đăng xuất; mật khẩu tối thiểu 8; đổi xong buộc đăng nhập lại |
+| AUTH-08 | Menu avatar có Đổi mật khẩu (2 bước) và Đăng xuất (hỏi xác nhận trước); mật khẩu tối thiểu 8; đổi xong buộc đăng nhập lại |
 | AUTH-09 | Phiên bị thu hồi: hiện “User cần đăng nhập lại”, chỉ có nút Đăng nhập lại, bỏ thay đổi chưa lưu |
 
 Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Chạy trên Cloudflare: đã phát hành
@@ -333,7 +352,7 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-12-05-quan-ly-user-pha
 | SSO | Cấp đăng nhập cho các ứng dụng cá nhân khác | Rủi ro cao; cân nhắc tách dịch vụ riêng, dùng thư viện đã kiểm chứng |
 | Nhập, xuất dữ liệu | Nhập và xuất dữ liệu dự án | Định dạng chưa chốt |
 | Quiz | Chức năng làm quiz | Cần BRD riêng |
-| Báo cáo | Tổng hợp, biểu đồ | Cần BRD riêng |
+| Báo cáo | Tổng hợp, biểu đồ ngoài báo cáo check-in (3.15) | Cần BRD riêng |
 | Ứng dụng Android | Một phần chức năng của web | Sau khi web hoàn chỉnh |
 
 Các ràng buộc ở mục 2 áp dụng cho mọi chức năng trên.

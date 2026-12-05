@@ -11,11 +11,13 @@ import {
 import type { Status } from '../../src/modules/projects/domain/types';
 import type { Database } from '../db/client';
 import { recurringMarks, recurringTasks } from '../db/schema';
+import { scopesOf, type Actor } from '../write/access';
 import { RuleError } from '../write/policy';
 
 type Row = typeof recurringTasks.$inferSelect;
 
 const GONE = 'Việc không còn tồn tại.';
+const NO_TARGET = 'Không gán được vào mục này.';
 /** Lỗi của PostgreSQL khi `task_id` không còn trỏ tới việc nào (việc bị xóa giữa chừng). */
 const FOREIGN_KEY_VIOLATION = '23503';
 
@@ -28,6 +30,7 @@ const toTask = (row: Row): RecurringTask => ({
   description: row.description,
   start: row.startDate,
   end: row.endDate,
+  itemId: row.itemId,
   rule: {
     unit: row.unit as Unit,
     every: row.every,
@@ -50,6 +53,7 @@ const toValues = (task: RecurringTask) => ({
   nth: task.rule.nth,
   startDate: task.start,
   endDate: task.end,
+  itemId: task.itemId,
 });
 
 async function findOwned(db: Database, userId: string, id: string): Promise<Row | undefined> {
@@ -93,13 +97,38 @@ export async function list(
   return { tasks: rows.map(toTask), marks };
 }
 
+const isForeignKey = (error: unknown): boolean => {
+  const { code, cause } = error as { code?: string; cause?: { code?: string } };
+  return (cause?.code ?? code) === FOREIGN_KEY_VIOLATION;
+};
+
+/** Chỉ gán được vào Space, Project trong phạm vi; không tồn tại và không có quyền trả cùng một lỗi. */
+async function requireTarget(db: Database, actor: Actor, itemId: string): Promise<void> {
+  const scope = (await scopesOf(db, actor, [itemId])).get(itemId);
+  if (!scope?.inside || (scope.type !== 'space' && scope.type !== 'project')) throw new RuleError(NO_TARGET);
+}
+
+/** Mục gán bị xóa giữa lúc kiểm và lúc ghi. */
+async function writeTarget<T>(run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (isForeignKey(error)) throw new RuleError(NO_TARGET);
+    throw error;
+  }
+}
+
 /** Tạo việc. Gửi lại cùng mã của chính mình thì trả bản đã có; mã của người khác thì `RuleError`. */
-export async function create(db: Database, userId: string, task: RecurringTask): Promise<{ task: RecurringTask; created: boolean }> {
-  const inserted = await db
-    .insert(recurringTasks)
-    .values({ id: task.id, userId, ...toValues(task) })
-    .onConflictDoNothing({ target: recurringTasks.id })
-    .returning();
+export async function create(db: Database, actor: Actor, task: RecurringTask): Promise<{ task: RecurringTask; created: boolean }> {
+  const userId = actor.id;
+  await requireTarget(db, actor, task.itemId!);
+  const inserted = await writeTarget(() =>
+    db
+      .insert(recurringTasks)
+      .values({ id: task.id, userId, ...toValues(task) })
+      .onConflictDoNothing({ target: recurringTasks.id })
+      .returning(),
+  );
   if (inserted.length > 0) return { task: toTask(inserted[0]), created: true };
   const existing = await findOwned(db, userId, task.id);
   if (!existing) throw new RuleError('Mã việc đã được dùng.');
@@ -109,20 +138,25 @@ export async function create(db: Database, userId: string, task: RecurringTask):
 /** Sửa việc: gộp với bản đang có rồi kiểm lại toàn bộ. */
 export async function update(
   db: Database,
-  userId: string,
+  actor: Actor,
   id: string,
   fields: Partial<Omit<RecurringTask, 'id'>>,
 ): Promise<RecurringTask> {
+  const userId = actor.id;
   const row = await findOwned(db, userId, id);
   if (!row) throw new RuleError(GONE);
   const merged: RecurringTask = { ...toTask(row), ...fields };
   const problem = ruleProblem(merged);
   if (problem) throw new RuleError(problem);
-  const [saved] = await db
-    .update(recurringTasks)
-    .set({ ...toValues(merged), updatedAt: sql`now()` })
-    .where(and(eq(recurringTasks.id, id), eq(recurringTasks.userId, userId)))
-    .returning();
+  // Giữ nguyên mục gán thì không hỏi lại quyền: Space khung hoặc mục đã mất quyền vẫn sửa được việc của mình.
+  if (merged.itemId !== null && merged.itemId !== row.itemId) await requireTarget(db, actor, merged.itemId);
+  const [saved] = await writeTarget(() =>
+    db
+      .update(recurringTasks)
+      .set({ ...toValues(merged), updatedAt: sql`now()` })
+      .where(and(eq(recurringTasks.id, id), eq(recurringTasks.userId, userId)))
+      .returning(),
+  );
   if (!saved) throw new RuleError(GONE);
   return toTask(saved);
 }
@@ -144,8 +178,7 @@ export async function mark(db: Database, userId: string, id: string, date: strin
   try {
     await db.insert(recurringMarks).values({ taskId: id, onDate: date }).onConflictDoNothing();
   } catch (error) {
-    const { code, cause } = error as { code?: string; cause?: { code?: string } };
-    if ((cause?.code ?? code) === FOREIGN_KEY_VIOLATION) throw new RuleError(GONE);
+    if (isForeignKey(error)) throw new RuleError(GONE);
     throw error;
   }
 }

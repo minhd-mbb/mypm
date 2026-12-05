@@ -5,6 +5,12 @@ import type { ModuleDefinition } from '../../shared/module';
 export { SaveStatus as ProjectsStatus } from './sync/SaveStatus';
 export { DbTarget as ProjectsDbTarget } from './sync/DbTarget';
 export { isRole, ROLE_LABEL, ROLES, type Role } from './domain/access';
+// Cho báo cáo check-in.
+export { isCheckInRow, REPORT_LIMIT, type CheckInRow } from './domain/checkin';
+export { buildTree, type Tree } from './domain/tree';
+export type { Items, ItemType } from './domain/types';
+export { fetchCheckInRange } from './sync/checkinApi';
+export { useProjectTree } from './store/useProjectTree';
 
 export const projectsModule: ModuleDefinition = {
   id: 'projects',

@@ -25,6 +25,17 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Cập nhật BRD mục 4, đặc tả đăng nhập, chính sách ghi, `docs/COMPONENTS.md`, `UI-DESIGN.md`, traceability.
 - Review độc lập phần xác thực, phân quyền; `docs/DEPLOY_CLOUDFLARE.md` thêm cảnh báo khi quay về bản có trước phân quyền (REQ-20261205-04).
 - Đăng nhập: username sai 5 lần trong 15 phút (mọi IP) thì địa chỉ mới cũng phải nhập CAPTCHA, chống dò từ nhiều địa chỉ; `server/auth/attempts.ts` (REQ-20261205-03).
+- Bấm Đăng xuất thì hỏi xác nhận (trước đây chỉ hiện thoáng hộp “Đang đăng xuất”); `src/app/auth/useLogout.tsx` (REQ-20261205-05).
+- Chủ dự án duyệt việc lặp lại gán theo Space/Project; thêm thiết kế và kế hoạch `2026-12-05-viec-lap-lai-gan-muc` (REQ-20261205-06).
+- Việc lặp lại có ô **Gán cho**; Lịch chỉ hiện việc của mục đang chọn và cấp trên; xóa Space, Project xóa theo. Migration `0012_recurring_item`: **chạy `db:migrate` trên Supabase trước khi push** (REQ-20261205-06).
+- Logo ở thanh module và favicon đổi sang ốc sên (`Snail`) trong hình tròn nền xanh; token `--color-bg-logo` (REQ-20261205-07).
+- Danh sách, cột Check-In: mục chưa check dùng icon `Check`; icon đã check giữ nguyên (REQ-20261205-07).
+- Logo và favicon đổi từ ốc sên sang `CircuitBoard`, vẫn trong hình tròn nền xanh (REQ-20261205-07).
+- Cột Check-In: mục chưa check-in để trống, trỏ vào dòng hoặc focus mới hiện icon `Check`; cảm ứng luôn hiện; mục đã check-in giữ nguyên (REQ-20261205-07).
+- Logo và favicon dùng ảnh `public/apps.png` thay cho `CircuitBoard`; bỏ `public/favicon.svg` và token `--color-bg-logo` không còn dùng (REQ-20261205-07).
+- Thiết kế báo cáo check-in (module Báo cáo, bảng công việc × ngày và nhật ký), chờ duyệt (REQ-20261205-08).
+- Thêm module Báo cáo với báo cáo check-in theo tuần, tháng; API đọc `GET /api/checkins/range` (không migration) (REQ-20261205-08).
+- Báo cáo check-in: bảng dạng cây mở sẵn tới Task, cộng dồn cấp dưới, đường chấm nối cha con, viền và nền tương phản hơn (token `--color-border-contrast`) (REQ-20261205-08).
 
 ## 2026-12-02
 

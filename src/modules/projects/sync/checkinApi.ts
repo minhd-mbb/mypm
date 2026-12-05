@@ -1,6 +1,6 @@
 /** Gọi API check-in. Phản hồi là dữ liệu không tin cậy nên được kiểm tra trước khi dùng. */
 import { apiFetch } from '../../../shared/auth/session';
-import { isCheckIn, type CheckIn } from '../domain/checkin';
+import { isCheckIn, isCheckInRow, type CheckIn, type CheckInRow } from '../domain/checkin';
 import { isItemId } from '../domain/validate';
 import { Rejected } from './api';
 import { REQUEST_TIMEOUT_MS } from './policy';
@@ -62,4 +62,15 @@ export async function postCheckIn(itemId: string, note: string): Promise<CheckIn
 export async function deleteCheckIn(id: number): Promise<void> {
   const response = await apiFetch(`/api/checkins/${id}`, { method: 'DELETE', signal: timeout() });
   if (!response.ok) throw new Error(`API trả mã ${response.status}.`);
+}
+
+/** Check-in của người đang đăng nhập ở mọi mục trong [from, to) (giờ ISO UTC), mới trước. */
+export async function fetchCheckInRange(from: string, to: string): Promise<{ rows: CheckInRow[]; truncated: boolean }> {
+  const query = new URLSearchParams({ from, to });
+  const response = await apiFetch(`/api/checkins/range?${query}`, { cache: 'no-store', signal: timeout() });
+  const { rows, truncated } = (await readJson(response)) as { rows?: unknown; truncated?: unknown };
+  if (!Array.isArray(rows) || !rows.every(isCheckInRow) || typeof truncated !== 'boolean') {
+    throw new Error('Phản hồi báo cáo check-in không hợp lệ.');
+  }
+  return { rows, truncated };
 }

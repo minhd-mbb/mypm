@@ -128,6 +128,53 @@ describe('GET /api/checkins?item=', () => {
   });
 });
 
+describe('GET /api/checkins/range', () => {
+  const FROM = '2026-11-01T00:00:00.000Z';
+  const TO = '2026-12-01T00:00:00.000Z';
+  const read = async (who = me) => {
+    const response = await get(`/api/checkins/range?from=${FROM}&to=${TO}`, who);
+    expect(response.status).toBe(200);
+    return (await response.json()) as { rows: { id: number; itemId: string; at: string; note: string }[]; truncated: boolean };
+  };
+
+  it('mọi mục của mình trong khoảng, mới trước; tính from, không tính to', async () => {
+    const mine = await myId();
+    const { id: theirs } = await other();
+    const first = await insertAt(mine, LEAF, FROM, 'đầu kỳ');
+    const second = await insertAt(mine, OTHER_ITEM, '2026-11-15T08:00:00.000Z', 'giữa kỳ');
+    await insertAt(mine, LEAF, '2026-10-31T23:59:59.000Z', 'trước kỳ');
+    await insertAt(mine, LEAF, TO, 'đầu kỳ sau');
+    await insertAt(theirs, LEAF, '2026-11-10T00:00:00.000Z', 'của người khác');
+    expect(await read()).toEqual({
+      rows: [
+        { id: second, itemId: OTHER_ITEM, at: '2026-11-15T08:00:00.000Z', note: 'giữa kỳ' },
+        { id: first, itemId: LEAF, at: FROM, note: 'đầu kỳ' },
+      ],
+      truncated: false,
+    });
+  });
+
+  it('tối đa 1000 dòng mới nhất và báo đã cắt', async () => {
+    await sql`
+      insert into checkins (item_id, user_id, checked_at, note)
+      select ${LEAF}, ${await myId()}, ${FROM}::timestamptz + make_interval(mins => g), 'dòng ' || g from generate_series(1, 1001) g`;
+    const body = await read();
+    expect(body.rows).toHaveLength(1000);
+    expect(body.rows[0].note).toBe('dòng 1001');
+    expect(body.truncated).toBe(true);
+  });
+
+  it('người không phải Superadmin: mục ngoài phạm vi được gán không trả về', async () => {
+    const { who, id } = await other();
+    await sql`update auth_app.users set role = 'user' where id = ${id}`;
+    await insertAt(id, LEAF, '2026-11-10T00:00:00.000Z', 'trong');
+    await insertAt(id, 's2', '2026-11-11T00:00:00.000Z', 'ngoài');
+    expect((await read(who)).rows).toEqual([]);
+    await sql`insert into auth_app.grants (user_id, item_id) values (${id}, 's1')`;
+    expect((await read(who)).rows.map((row) => row.note)).toEqual(['trong']);
+  });
+});
+
 describe('DELETE /api/checkins/:id', () => {
   it('xóa dòng của mình: 204 và mất', async () => {
     const id = await insertAt(await myId(), LEAF, hoursAgo(1));

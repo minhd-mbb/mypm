@@ -20,7 +20,9 @@ import {
   type OccurrenceState,
   type RecurringTask,
 } from '../domain/recurrence';
+import { assignableItems } from '../domain/recurringScope';
 import { STATUS_LABEL, STATUSES, type Status } from '../domain/types';
+import { useData } from '../store/data';
 import { markKey, useRecurring } from '../store/recurring';
 import { useRole } from '../store/rights';
 import { newId } from '../store/newId';
@@ -37,8 +39,9 @@ const STATE_TEXT: Record<OccurrenceState, string> = {
   future: 'Chưa đến ngày',
 };
 
-const blank = (id: string, today: string): RecurringTask => ({
+const blank = (id: string, today: string, itemId: string | null): RecurringTask => ({
   id,
+  itemId,
   name: '',
   abbr: '',
   status: 'todo',
@@ -65,11 +68,13 @@ interface Props {
   taskId: string | null;
   /** Ngày của lần xuất hiện vừa bấm (nếu mở từ badge). */
   date: string | null;
+  /** Mục gán điền sẵn cho việc mới; rỗng là người dùng tự chọn. */
+  defaultItemId?: string;
   onClose: () => void;
 }
 
 /** Panel chi tiết của việc lặp lại: tạo, sửa, xóa và đánh dấu từng lần xuất hiện. */
-export function RecurringPanel({ taskId, date, onClose }: Props) {
+export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Props) {
   const stored = useRecurring((s) => (taskId ? s.tasks[taskId] : undefined));
   const marks = useRecurring((s) => s.marks);
   const { save, remove, setMark } = useRecurring.getState();
@@ -78,7 +83,8 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
   const today = todayIso();
   // Mã của việc mới giữ nguyên qua các lần thử lưu: gửi lại không tạo trùng.
   const [freshId] = useState(newId);
-  const initial = stored ?? blank(freshId, today);
+  const initial = stored ?? blank(freshId, today, defaultItemId || null);
+  const items = useData((s) => s.items);
   const [draft, setDraft] = useState<RecurringTask>(initial);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -97,6 +103,15 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
   const dirty = !same(draft, initial);
   const clean = cleaned(draft);
   const problem = ruleProblem(clean);
+  // Việc mới phải chọn mục gán; việc cũ chưa gán thì vẫn sửa được.
+  const unplaced = !stored && draft.itemId === null;
+  const blocked = problem !== null || unplaced;
+  const choices = assignableItems(items);
+  // Mục đang gán vẫn phải chọn được dù là Space khung.
+  const current = initial.itemId && Object.hasOwn(items, initial.itemId) ? items[initial.itemId] : null;
+  if (current && !choices.some((item) => item.id === current.id)) choices.unshift(current);
+  const choiceName = (item: (typeof choices)[number]) =>
+    item.type === 'project' && item.parentId ? `${items[item.parentId]?.name ?? ''} / ${item.name}` : item.name;
   const edit = (patch: Partial<RecurringTask>) => setDraft((current) => ({ ...current, ...patch }));
 
   /** Đổi ngày bắt đầu: thứ và tuần thứ mấy đi theo, trừ khi người dùng đã chọn khác với mặc định của ngày cũ. */
@@ -222,6 +237,30 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
           />
         </div>
 
+        <div>
+          <label className="block">
+            <span className={stored ? LABEL : `${LABEL} required`}>Gán cho</span>
+            <select
+              className="field w-full"
+              aria-required={!stored}
+              value={draft.itemId ?? ''}
+              onChange={(event) => edit({ itemId: event.target.value || null })}
+            >
+              {initial.itemId === null && <option value="">{stored ? 'Chưa gán' : 'Chọn Space hoặc Project'}</option>}
+              {choices.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {choiceName(item)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="mt-1 block text-xs text-muted">
+            {!stored && choices.length === 0
+              ? 'Bạn chưa được cấp Space hoặc Project nào để gán.'
+              : 'Việc của Space hiện ở cả các Project bên trong; việc của Project chỉ hiện khi chọn Project đó.'}
+          </span>
+        </div>
+
         <label className="block">
           <span className={LABEL}>Assignee</span>
           <input
@@ -288,7 +327,7 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
           variant="primary"
           className={BAR_BUTTON}
           iconStart={<Save className="size-4" />}
-          disabled={!dirty || problem !== null}
+          disabled={!dirty || blocked}
           loading={saving}
           onClick={() => void submit()}
         >
@@ -351,7 +390,7 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
               label: 'Lưu',
               variant: 'primary',
               closeOnClick: false,
-              disabled: problem !== null,
+              disabled: blocked,
               onClick: () => {
                 setLeaving(false);
                 void submit();

@@ -1,15 +1,16 @@
 /** Check-in công việc. Người dùng lấy từ phiên, giờ do database đặt. */
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { MAX_NOTE_LENGTH } from '../../src/modules/projects/domain/checkin';
+import { MAX_NOTE_LENGTH, REPORT_MAX_DAYS } from '../../src/modules/projects/domain/checkin';
 import { isItemId } from '../../src/modules/projects/domain/validate';
 import type { AuthDeps, AuthEnv } from '../auth/routes';
 import { limitBody, notCrossSite, sameOriginJson } from '../http';
 import { actorOf, requireWrite } from '../write/access';
-import { add, history, remove, todayCounts } from './store';
+import { add, history, range, remove, todayCounts } from './store';
 
 const MAX_BODY_BYTES = 4096;
 const HOUR_MS = 3_600_000;
+const MAX_RANGE_MS = REPORT_MAX_DAYS * 24 * HOUR_MS;
 /** `since` phải nằm trong khoảng này quanh hiện tại: chặn quét cả bảng. */
 const SINCE_PAST_MS = 48 * HOUR_MS;
 const SINCE_FUTURE_MS = 24 * HOUR_MS;
@@ -26,6 +27,7 @@ const newCheckin = z.strictObject({
     .transform((text) => text.trim()),
 });
 const since = z.iso.datetime().transform((value) => new Date(value));
+const period = z.object({ from: since, to: since });
 const rowId = z.string().regex(/^[1-9]\d{0,15}$/).transform(Number).refine(Number.isSafeInteger);
 
 export function checkinRoutes({ withDb }: Pick<AuthDeps, 'withDb'>) {
@@ -38,6 +40,16 @@ export function checkinRoutes({ withDb }: Pick<AuthDeps, 'withDb'>) {
       return c.json(invalid, 400);
     }
     return c.json({ counts: await withDb((db) => todayCounts(db, c.get('user').id, parsed.data)) });
+  });
+
+  routes.get('/range', async (c) => {
+    const parsed = period.safeParse({ from: c.req.query('from'), to: c.req.query('to') });
+    if (!parsed.success) return c.json(invalid, 400);
+    const { from, to } = parsed.data;
+    const length = to.getTime() - from.getTime();
+    if (length <= 0 || length > MAX_RANGE_MS) return c.json(invalid, 400);
+    const actor = actorOf(c.get('user'));
+    return c.json(await withDb((db) => range(db, actor, from, to)));
   });
 
   routes.get('/', async (c) => {

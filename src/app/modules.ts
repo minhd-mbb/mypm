@@ -1,9 +1,10 @@
 import { projectsModule } from '../modules/projects';
+import { reportsModule } from '../modules/reports';
 import { settingsModule } from '../modules/settings';
 import type { ModuleDefinition } from '../shared/module';
 
 /** Danh sách module theo thứ tự hiển thị; module đầu tiên là trang mặc định. */
-export const MODULES: [ModuleDefinition, ...ModuleDefinition[]] = [projectsModule, settingsModule];
+export const MODULES: [ModuleDefinition, ...ModuleDefinition[]] = [projectsModule, reportsModule, settingsModule];
 
 /**
  * Điểm duy nhất quyết định module nào hiện và mở được. Hiện chưa có người dùng nên mở hết.

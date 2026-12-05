@@ -50,7 +50,10 @@ export async function createRecurring(task: RecurringTask): Promise<RecurringTas
 }
 
 export async function updateRecurring(id: string, fields: Partial<Omit<RecurringTask, 'id'>>): Promise<RecurringTask> {
-  const request = { method: 'PATCH', headers: json, body: JSON.stringify(fields), signal: timeout() };
+  // Việc cũ chưa gán: API không nhận mục rỗng, nên không gửi trường này.
+  const { itemId, ...rest } = fields;
+  const body = JSON.stringify(itemId ? fields : rest);
+  const request = { method: 'PATCH', headers: json, body, signal: timeout() };
   return readTask(await check(await apiFetch(`/api/recurring/${id}`, request)));
 }
 
