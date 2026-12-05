@@ -166,3 +166,58 @@ body {
 .row-context :is(td, td *):not(.flag-urgent, .flag-urgent *) {
   color: var(--color-text-muted);
 }
+
+/* Frosted blur: nền theo theme đục `--frost-opacity`, phần dưới bị làm nhòe. Ngoài @layer để thắng `bg-surface`. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .frosted {
+    background-color: color-mix(in srgb, var(--color-bg-surface) var(--frost-opacity, 30%), transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+  }
+}
+
+/* Float message: viền, icon theo kiểu nhấn; trượt vào từ mép gần nhất và trượt ra về mép đó (290ms). */
+.float-message {
+  --float-accent: var(--color-border-strong);
+  --float-from: translateX(calc(100% + 2rem));
+  border-color: var(--float-accent);
+}
+.float-message[data-location='top-center'] {
+  --float-from: translateY(calc(-100% - 5rem));
+}
+.float-success {
+  --float-accent: var(--color-status-done-border);
+}
+.float-info {
+  --float-accent: var(--color-status-progress-border);
+}
+.float-warning {
+  --float-accent: var(--color-status-warning-text);
+}
+.float-error {
+  --float-accent: var(--color-status-error-text);
+}
+.float-icon {
+  color: var(--float-accent);
+}
+@keyframes float-in {
+  from {
+    transform: var(--float-from);
+  }
+}
+@keyframes float-out {
+  to {
+    transform: var(--float-from);
+  }
+}
+.float-message[data-state='open'] {
+  animation: float-in 290ms ease-out;
+}
+.float-message[data-state='closed'] {
+  animation: float-out 290ms ease-in forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .float-message[data-state] {
+    animation: none;
+  }
+}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useMemo } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useNotice } from '../../../shared/lib/notice';
+import { useFloatMessages } from '../../../shared/lib/floatMessage';
 import { resetStore } from '../../../test/api';
 import { NO_FILTER } from '../domain/filter';
 import { orderTree } from '../domain/order';
@@ -50,7 +50,6 @@ const center = (index: number) => 120 + index * 40;
 beforeEach(() => {
   resetStore();
   useProjectsUi.setState({ expanded: {}, focus: {}, order: {}, filter: NO_FILTER });
-  useNotice.setState({ notice: null });
   // jsdom chưa có bắt con trỏ.
   HTMLElement.prototype.setPointerCapture = () => {};
 });
@@ -71,7 +70,7 @@ describe('Danh sách: tay nắm đổi thứ tự', () => {
     expect(stored(T1)).toEqual([U2, U1, U4, U3]);
     expect(rowEl(U1).cells[0]).toHaveTextContent('1.2');
     expect(handle(U1)).toHaveFocus();
-    expect(useNotice.getState().notice?.text).toContain('Đã dời');
+    expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ content: expect.stringContaining('Đã dời'), highlight: 'success', timeout: 5 });
   });
 
   it('mũi tên xuống: focus vẫn ở tay nắm của mục vừa dời dù React gỡ rồi gắn lại dòng (React tự khôi phục focus)', async () => {

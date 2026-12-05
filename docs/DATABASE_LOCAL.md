@@ -84,7 +84,7 @@ npm run test:db
 ## Tài khoản đăng nhập
 
 Sau `npm run db:migrate`, tạo tài khoản (một lần). Lệnh hỏi tên và mật khẩu; mật khẩu không hiện khi gõ, cần từ
-12 ký tự và tối đa 72 byte:
+8 ký tự và tối đa 72 byte:
 
 ```powershell
 npm run user -- create

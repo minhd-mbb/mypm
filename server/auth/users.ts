@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { RuleError } from '../write/policy';
 import { fitsBcrypt, normalizeUsername, passwordProblem } from './credentials';
+import { revokeSessions } from './sessions';
 
 export interface User {
   id: string;
@@ -13,7 +14,7 @@ export interface User {
 /** Hash giả cùng cost, để username không tồn tại tốn thời gian như username thật. Không phải bí mật. */
 const DUMMY_HASH = '$2a$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234';
 
-const hashOf = (password: string) => sql`extensions.crypt(${password}, extensions.gen_salt('bf', 12))`;
+export const hashOf = (password: string) => sql`extensions.crypt(${password}, extensions.gen_salt('bf', 12))`;
 
 function checkedPassword(password: string): void {
   const problem = passwordProblem(password);
@@ -30,7 +31,8 @@ export async function createUser(db: Database, username: string, password: strin
     await tx.execute(sql`lock table auth_app.users in exclusive mode`);
     const existing = await tx.execute(sql`select 1 from auth_app.users limit 1`);
     if (existing.length > 0) throw new RuleError('Đã có tài khoản. Dùng reset-password để đổi mật khẩu.');
-    await tx.execute(sql`insert into auth_app.users (username, password_hash) values (${name}, ${hashOf(password)})`);
+    await tx.execute(sql`
+      insert into auth_app.users (username, password_hash, role) values (${name}, ${hashOf(password)}, 'superadmin')`);
   });
 }
 
@@ -43,15 +45,29 @@ export async function resetPassword(db: Database, username: string, password: st
       where username = ${normalizeUsername(username)}
       returning id`);
     if (!user) throw new RuleError('Không có tài khoản này.');
-    await tx.execute(sql`delete from auth_app.sessions where user_id = ${user.id}`);
+    await revokeSessions(tx, user.id as string, 'password');
+  });
+}
+
+/** Người dùng tự đổi mật khẩu: đổi và thu hồi mọi phiên, kể cả phiên đang dùng. */
+export async function changePassword(db: Database, userId: string, password: string): Promise<void> {
+  checkedPassword(password);
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`
+      update auth_app.users set password_hash = ${hashOf(password)}, updated_at = now() where id = ${userId}`);
+    await revokeSessions(tx, userId, 'password');
   });
 }
 
 /**
- * Người dùng đúng tên và mật khẩu, tài khoản còn hoạt động; không thì `null`. Mọi trường hợp đều gọi
- * `crypt` một lần để thời gian trả lời không cho biết username có tồn tại.
+ * Người dùng đúng tên và mật khẩu; `'inactive'` khi đúng cả hai nhưng tài khoản bị khóa; sai thì `null`. Mọi
+ * trường hợp đều gọi `crypt` một lần để thời gian trả lời không cho biết username có tồn tại.
  */
-export async function verifyCredentials(db: Database, username: string | null, password: string): Promise<User | null> {
+export async function verifyCredentials(
+  db: Database,
+  username: string | null,
+  password: string,
+): Promise<User | 'inactive' | null> {
   // Mật khẩu quá 72 byte bị bcrypt cắt bớt, nên không được đưa vào so khớp.
   const usable = username !== null && fitsBcrypt(password);
   const [row] = await db.execute(sql`
@@ -61,6 +77,9 @@ export async function verifyCredentials(db: Database, username: string | null, p
       from (select 1) as one
       left join auth_app.users u on u.username = ${usable ? username : null}
     )
-    select id, username, role from candidate where is_active and computed = password_hash`);
-  return (row as unknown as User | undefined) ?? null;
+    select id, username, role, is_active from candidate where computed = password_hash`);
+  if (!row) return null;
+  if (!row.is_active) return 'inactive';
+  const { id, username: name, role } = row as unknown as User;
+  return { id, username: name, role };
 }

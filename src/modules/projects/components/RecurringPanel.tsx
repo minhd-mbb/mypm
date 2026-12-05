@@ -1,6 +1,7 @@
 import { RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatDate, todayIso } from '../../../shared/lib/dates';
+import { floatMessage } from '../../../shared/lib/floatMessage';
 import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
@@ -21,6 +22,7 @@ import {
 } from '../domain/recurrence';
 import { STATUS_LABEL, STATUSES, type Status } from '../domain/types';
 import { markKey, useRecurring } from '../store/recurring';
+import { useRole } from '../store/rights';
 import { newId } from '../store/newId';
 import { RecurrenceField } from './RecurrenceField';
 
@@ -72,6 +74,7 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
   const marks = useRecurring((s) => s.marks);
   const { save, remove, setMark } = useRecurring.getState();
   const showNotice = useNotice((s) => s.show);
+  const readOnly = useRole() === 'viewer';
   const today = todayIso();
   // Mã của việc mới giữ nguyên qua các lần thử lưu: gửi lại không tạo trùng.
   const [freshId] = useState(newId);
@@ -128,7 +131,7 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
     const result = await remove(draft.id);
     if (!result.ok) return setError(result.error);
     // Việc không còn trong store nên panel tự đóng.
-    showNotice(`Đã xóa “${draft.name}”`);
+    floatMessage.show({ content: `Đã xóa “${draft.name}”`, highlight: 'success', timeout: 5 });
     return undefined;
   };
 
@@ -164,7 +167,7 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
               <Button
                 size="sm"
                 className="ml-auto"
-                disabled={(state === 'future' && !marked) || marking}
+                disabled={readOnly || (state === 'future' && !marked) || marking}
                 loading={marking}
                 onClick={() => void toggleMark()}
               >
@@ -179,6 +182,7 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
           </div>
         )}
 
+        <fieldset disabled={readOnly} className="min-w-0 space-y-4">
         <label className="block">
           <span className={`${LABEL} required`}>Tên</span>
           <input
@@ -274,8 +278,10 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
             onChange={(event) => edit({ description: event.target.value })}
           />
         </label>
+        </fieldset>
       </div>
 
+      {!readOnly && (
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-bar px-4 py-2">
         <Button
           size="sm"
@@ -318,6 +324,7 @@ export function RecurringPanel({ taskId, date, onClose }: Props) {
           </Button>
         )}
       </div>
+      )}
 
       {deleting && (
         <Dialog

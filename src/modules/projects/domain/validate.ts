@@ -41,6 +41,7 @@ export function isItem(value: unknown): value is Item {
     item.start <= item.end &&
     STATUSES.includes(item.status as Item['status']) &&
     (item.urgent === undefined || typeof item.urgent === 'boolean') &&
+    (item.frame === undefined || typeof item.frame === 'boolean') &&
     isOptionalPercent(item.progress) &&
     isOptionalCount(item.uid) &&
     isOptionalCount(item.no) &&

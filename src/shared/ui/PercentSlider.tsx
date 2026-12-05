@@ -23,13 +23,15 @@ export interface PercentSliderProps {
   /** Tên cho trình đọc màn hình, ví dụ `% hoàn thành của …`. */
   label: string;
   onCommit: (value: number) => void;
+  /** Chỉ xem: không mở được thanh trượt. */
+  disabled?: boolean;
 }
 
 /**
  * Giá trị % bấm vào là mở thanh trượt có chốt cách nhau 10. Chọn chốt, thả chuột hoặc Enter thì lưu;
  * Esc hay bấm ra ngoài thì bỏ.
  */
-export function PercentSlider({ value, label, onCommit }: PercentSliderProps) {
+export function PercentSlider({ value, label, onCommit, disabled }: PercentSliderProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
 
@@ -54,7 +56,8 @@ export function PercentSlider({ value, label, onCommit }: PercentSliderProps) {
     <Popover.Root open={open} onOpenChange={toggle}>
       <Popover.Trigger
         aria-label={label}
-        className="min-h-8 w-full cursor-pointer rounded-md border border-line-strong bg-surface px-1 text-right tabular-nums hover:border-primary focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[state=open]:border-primary pointer-coarse:min-h-11"
+        disabled={disabled}
+        className="min-h-8 w-full cursor-pointer rounded-md border border-line-strong bg-surface px-1 text-right tabular-nums hover:border-primary focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[state=open]:border-primary disabled:cursor-default disabled:opacity-60 disabled:hover:border-line-strong pointer-coarse:min-h-11"
       >
         {value}%
       </Popover.Trigger>

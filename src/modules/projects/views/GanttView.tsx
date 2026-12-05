@@ -11,6 +11,7 @@ import {
 import { ResizeHandle } from '../../../shared/ui/ResizeHandle';
 import { Toggle } from '../../../shared/ui/Toggle';
 import { AddButton } from '../components/AddButton';
+import { useRightsOf } from '../store/rights';
 import { ReorderHandle } from '../components/ReorderHandle';
 import { ResetOrderButton } from '../components/ResetOrderButton';
 import { rowTone, StatusIcon, StatusLegend, statusSummary } from '../components/common';
@@ -74,6 +75,7 @@ export function GanttView() {
   );
   const { roots, rows, toggle, openTo, levels, empty, filtering } = useOutline('gantt', tree, 'task');
   const reorder = useReorder(tree, rows);
+  const rights = useRightsOf();
 
   // Khung thời gian tính từ dữ liệu đã lưu nên đứng yên khi đang kéo.
   const range = useMemo(() => {
@@ -134,7 +136,7 @@ export function GanttView() {
     return {
       onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
         // Trên cảm ứng để trình duyệt cuộn bình thường; chạm vào thanh sẽ mở chi tiết.
-        if (e.pointerType === 'touch' || e.button !== 0) return;
+        if (e.pointerType === 'touch' || e.button !== 0 || !rights(node.id).edit) return;
         e.preventDefault();
         e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -318,7 +320,7 @@ export function GanttView() {
                           tabIndex={0}
                           aria-label={`${node.name}: ${formatDate(node.start)} đến ${formatDate(node.end)}, ${statusSummary(node)}${done}`}
                           title={`${node.name}\n${formatDate(node.start)} – ${formatDate(node.end)} (${duration(node.start, node.end)} ngày)${done}`}
-                          className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} group absolute z-10 cursor-grab overflow-hidden bg-(--st-bg) text-(--st-text) active:cursor-grabbing ${
+                          className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} group absolute z-10 overflow-hidden bg-(--st-bg) text-(--st-text) ${rights(node.id).edit ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                             isParent ? 'top-2.5 h-4 rounded-sm' : 'top-1.5 h-6 rounded-md'
                           } ${dragging ? 'ring-2 ring-indigo-400' : ''}`}
                           style={{ left, width: barWidth }}
@@ -327,7 +329,9 @@ export function GanttView() {
                           }}
                           onClick={(e) => {
                             // Chuột đã được xử lý ở pointerup; click này dành cho cảm ứng.
-                            if ((e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') openDetail(node.id);
+                            // Thanh chỉ xem không có thao tác kéo nên mọi cú bấm đều mở chi tiết.
+                            const touch = (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch';
+                            if (touch || !rights(node.id).edit) openDetail(node.id);
                           }}
                           {...dragProps(node, 'move')}
                         >
@@ -348,7 +352,7 @@ export function GanttView() {
                               <StatusIcon status={node.status} decorative />
                             </span>
                           )}
-                          {(['start', 'end'] as const).map((side) => (
+                          {rights(node.id).edit && (['start', 'end'] as const).map((side) => (
                             <span
                               key={side}
                               data-handle={side}

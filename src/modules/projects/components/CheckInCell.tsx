@@ -1,6 +1,7 @@
 import { CircleCheck, CircleCheckBig } from 'lucide-react';
 import type { Computed } from '../domain/types';
 import { useCheckins } from '../store/checkins';
+import { useRole } from '../store/rights';
 import { CheckInPopup } from './CheckInPopup';
 
 /**
@@ -12,6 +13,7 @@ export function CheckInCell({ node, onHistory }: { node: Computed; onHistory: (i
   const checked = count > 0;
   const Icon = checked ? CircleCheckBig : CircleCheck;
   const times = `hôm nay đã check-in ${count} lần`;
+  if (useRole() === 'viewer') return null;
   return (
     <CheckInPopup node={node} onHistory={onHistory} tooltip={checked ? `Hôm nay đã check-in ${count} lần` : 'Check-in'}>
       <button

@@ -4,6 +4,7 @@ import { createDb, type Connection } from '../db/client';
 import { requireTestDatabaseUrl } from '../db/guard';
 import { runMigrations } from '../db/migrate';
 import { TEST_ORIGIN, TEST_USER } from '../test/session';
+import { storeCaptcha } from './captcha';
 import { createUser } from './users';
 
 const url = requireTestDatabaseUrl(process.env);
@@ -18,7 +19,7 @@ const WRONG = 'mat-khau-sai-hoan-toan';
 
 beforeAll(() => runMigrations(db));
 beforeEach(async () => {
-  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.feedback cascade`;
+  await sql`truncate auth_app.users, auth_app.sessions, auth_app.login_attempts, auth_app.captchas, auth_app.feedback cascade`;
   await createUser(db, TEST_USER.username, TEST_USER.password);
 });
 afterAll(async () => {
@@ -33,8 +34,13 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {},
     headers: { origin: TEST_ORIGIN, 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
-const login = (password = TEST_USER.password, username = TEST_USER.username, target = app) =>
-  post('/api/auth/login', { username, password }, {}, target);
+const login = (password = TEST_USER.password, username = TEST_USER.username, target = app, extra = {}) =>
+  post('/api/auth/login', { username, password, ...extra }, {}, target);
+/** Đăng nhập kèm một mã xác nhận đúng. */
+const solvedLogin = async (password = TEST_USER.password, username = TEST_USER.username, target = app) => {
+  const captchaId = await storeCaptcha(db, '192.0.2.1', 'ACDEF');
+  return login(password, username, target, { captchaId, captcha: 'acdef' });
+};
 const cookieOf = (response: Response) => response.headers.get('set-cookie')!.split(';')[0];
 const me = (cookie: string) => app.request('/api/auth/me', { headers: { cookie } });
 const count = async (table: 'sessions' | 'login_attempts') =>
@@ -55,8 +61,9 @@ describe('đăng nhập', () => {
     const wrongPassword = await login(WRONG);
     const wrongName = await login(TEST_USER.password, 'khong-co');
     expect([wrongPassword.status, wrongName.status]).toEqual([401, 401]);
-    const body = '{"error":"Tên đăng nhập hoặc mật khẩu không đúng."}';
-    expect([await wrongPassword.text(), await wrongName.text()]).toEqual([body, body]);
+    for (const response of [wrongPassword, wrongName]) {
+      expect(await response.json()).toMatchObject({ error: 'Sai username hoặc password, hãy thử lại.', code: 'credentials' });
+    }
     expect(wrongPassword.headers.get('set-cookie')).toBeNull();
     expect(await count('sessions')).toBe(0);
   });
@@ -95,7 +102,9 @@ describe('đăng nhập', () => {
   it('tài khoản bị khóa thì phiên đang có mất quyền', async () => {
     const cookie = cookieOf(await login());
     await sql`update auth_app.users set is_active = false`;
-    expect((await app.request('/api/items', { headers: { cookie } })).status).toBe(401);
+    const response = await app.request('/api/items', { headers: { cookie } });
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ reason: 'relogin' });
   });
 
   it('trang khác gọi sang thì 403', async () => {
@@ -130,8 +139,8 @@ describe('database lỗi giữa lúc đăng nhập', () => {
 
 describe('chống dò', () => {
   it('sau 5 lần sai, lần thứ 6 bị chặn dù đúng mật khẩu', { timeout: 20000 }, async () => {
-    for (let n = 0; n < 5; n++) expect((await login(WRONG)).status).toBe(401);
-    const response = await login();
+    for (let n = 0; n < 5; n++) expect((await solvedLogin(WRONG)).status).toBe(401);
+    const response = await solvedLogin();
     expect(response.status).toBe(429);
     expect(await response.json()).toEqual({ error: 'Thử quá nhiều lần. Đợi 15 phút rồi thử lại.' });
     expect(await count('sessions')).toBe(0);
@@ -141,7 +150,7 @@ describe('chống dò', () => {
   it('gửi song song không vượt được ngưỡng', { timeout: 20000 }, async () => {
     const apps = [app, appOf(second)];
     const responses = await Promise.all(
-      Array.from({ length: 10 }, (_, n) => login(WRONG, TEST_USER.username, apps[n % 2])),
+      Array.from({ length: 10 }, (_, n) => solvedLogin(WRONG, TEST_USER.username, apps[n % 2])),
     );
     const statuses = responses.map((response) => response.status);
     expect(statuses.filter((status) => status === 401).length).toBeLessThanOrEqual(5);

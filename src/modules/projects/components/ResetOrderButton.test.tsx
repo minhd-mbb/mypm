@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { useFloatMessages } from '../../../shared/lib/floatMessage';
 import { orderTree } from '../domain/order';
 import { createSeed } from '../domain/seed';
 import { buildTree } from '../domain/tree';
@@ -39,6 +40,7 @@ describe('ResetOrderButton', () => {
     await userEvent.click(within(dialog()!).getByRole('button', { name: 'Hủy' }));
     expect(dialog()).toBeNull();
     expect(stored()).toEqual(Object.keys(SAMPLE).sort());
+    expect(useFloatMessages.getState().items).toEqual([]);
   });
 
   it('đồng ý thì chỉ xóa thứ tự trong phạm vi đang xem', async () => {
@@ -48,6 +50,9 @@ describe('ResetOrderButton', () => {
     // Phạm vi Space s1: s1, s1-p1, s1-p1-e1-t1 bị xóa; Space khác và danh sách Space giữ nguyên.
     expect(stored()).toEqual(['', 's2']);
     expect(dialog()).toBeNull();
+    expect(useFloatMessages.getState().items).toMatchObject([
+      { content: 'Đã đặt lại thứ tự', highlight: 'success', timeout: 5 },
+    ]);
   });
 
   it('phạm vi một Task chỉ đụng thứ tự của chính nó và cấp dưới', async () => {

@@ -37,7 +37,7 @@ const count = async () => (await sql`select count(*)::int as n from checkins`)[0
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 /** Người dùng thứ hai (ứng dụng hiện chỉ cho tạo một tài khoản nên thêm thẳng vào bảng). */
 const other = async () => {
-  const [user] = await sql`insert into auth_app.users (username, password_hash) values ('nguoi-khac', 'x') returning id`;
+  const [user] = await sql`insert into auth_app.users (username, password_hash, role) values ('nguoi-khac', 'x', 'superadmin') returning id`;
   const cookie = `${SESSION_COOKIE}=${await createSession(db, user.id as string)}`;
   return { who: { cookie, origin: TEST_ORIGIN }, id: user.id as string };
 };

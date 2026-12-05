@@ -4,13 +4,13 @@ import { fitsBcrypt, normalizeUsername, passwordProblem } from './credentials';
 
 describe('passwordProblem', () => {
   it.each([
-    ['11 ký tự', 'a'.repeat(11), false],
-    ['12 ký tự', 'a'.repeat(12), true],
+    ['7 ký tự', 'a'.repeat(7), false],
+    ['8 ký tự', 'a'.repeat(8), true],
     ['72 byte', 'a'.repeat(72), true],
     ['73 byte', 'a'.repeat(73), false],
     ['37 chữ có dấu (74 byte)', 'ư'.repeat(37), false],
-    ['12 chữ có dấu', 'ư'.repeat(12), true],
-    ['11 biểu tượng (22 đơn vị UTF-16)', '😀'.repeat(11), false],
+    ['8 chữ có dấu', 'ư'.repeat(8), true],
+    ['7 biểu tượng (14 đơn vị UTF-16)', '😀'.repeat(7), false],
     ['có ký tự NUL', `${'a'.repeat(12)}\u0000`, false],
   ])('%s', (_, password, ok) => {
     expect(passwordProblem(password) === null).toBe(ok);

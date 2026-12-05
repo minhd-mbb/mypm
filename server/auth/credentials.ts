@@ -1,5 +1,5 @@
 /** Quy tắc tên đăng nhập và mật khẩu. */
-export const MIN_PASSWORD_CHARS = 12;
+export const MIN_PASSWORD_CHARS = 8;
 /** Giới hạn của bcrypt: phần sau byte thứ 72 bị bỏ qua. */
 export const MAX_PASSWORD_BYTES = 72;
 export const MIN_USERNAME_CHARS = 3;

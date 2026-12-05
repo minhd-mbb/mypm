@@ -17,20 +17,33 @@ export async function createSession(db: Database, userId: string): Promise<strin
   return token;
 }
 
-/** Người dùng của phiên còn hiệu lực. Một câu lệnh, kèm ghi lần hoạt động tối đa 5 phút một lần. */
-export async function findSession(db: Database, token: string): Promise<User | null> {
+/**
+ * Người dùng của phiên còn hiệu lực; `'revoked'` khi phiên chưa hết hạn nhưng đã bị thu hồi hoặc tài khoản bị
+ * khóa. Một câu lệnh, kèm ghi lần hoạt động tối đa 5 phút một lần.
+ */
+export async function findSession(db: Database, token: string): Promise<User | 'revoked' | null> {
   const [row] = await db.execute(sql`
     with found as (
-      select s.token_hash, s.last_seen_at, u.id, u.username, u.role
+      select s.token_hash, s.last_seen_at, u.id, u.username, u.role,
+        s.revoked_reason is not null or not u.is_active as revoked
       from auth_app.sessions s join auth_app.users u on u.id = s.user_id
-      where s.token_hash = ${await hashToken(token)} and u.is_active
+      where s.token_hash = ${await hashToken(token)}
         and s.expires_at > now() and s.last_seen_at > ${idleLimit}
     ), touched as (
       update auth_app.sessions set last_seen_at = now()
-      where token_hash in (select token_hash from found where last_seen_at < now() - interval '5 minutes')
+      where token_hash in (select token_hash from found where not revoked and last_seen_at < now() - interval '5 minutes')
     )
-    select id, username, role from found`);
-  return (row as unknown as User | undefined) ?? null;
+    select id, username, role, revoked from found`);
+  if (!row) return null;
+  if (row.revoked) return 'revoked';
+  const { id, username, role } = row as unknown as User;
+  return { id, username, role };
+}
+
+/** Thu hồi mọi phiên của một tài khoản. Phiên được dọn khi hết hạn như phiên thường. */
+export async function revokeSessions(db: Pick<Database, 'execute'>, userId: string, reason: 'password' | 'disabled'): Promise<void> {
+  await db.execute(sql`
+    update auth_app.sessions set revoked_reason = ${reason} where user_id = ${userId} and revoked_reason is null`);
 }
 
 export async function deleteSession(db: Database, token: string): Promise<void> {

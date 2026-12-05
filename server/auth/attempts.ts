@@ -7,6 +7,7 @@ import type { Database } from '../db/client';
 
 const USER_IP_LIMIT = 5;
 const IP_LIMIT = 20;
+const USER_CAPTCHA_LIMIT = 5;
 const WINDOW = sql`interval '15 minutes'`;
 
 export async function recordAttempt(db: Database, username: string, ip: string): Promise<number> {
@@ -34,6 +35,21 @@ export async function isBlocked(db: Database, id: number, username: string, ip: 
     select ${tooMany(sql`username = ${username} and ip = ${ip}`, USER_IP_LIMIT)}
       or ${tooMany(sql`ip = ${ip}`, IP_LIMIT)} as blocked`);
   return row.blocked === true;
+}
+
+/**
+ * Cần mã xác nhận khi trong 15 phút (không tính lần đang xét): username và IP này đã sai, hoặc IP đã sai từ 3 lần,
+ * hoặc username đã sai từ 5 lần tính mọi IP (dò từ nhiều địa chỉ). Chỉ đòi mã, không khóa tài khoản.
+ */
+export async function captchaRequired(db: Database, id: number, username: string, ip: string): Promise<boolean> {
+  const [row] = await db.execute(sql`
+    select count(*) filter (where ip = ${ip} and username = ${username}) >= 1
+      or count(*) filter (where ip = ${ip}) >= 3
+      or count(*) filter (where username = ${username}) >= ${USER_CAPTCHA_LIMIT} as required
+    from auth_app.login_attempts
+    where (ip = ${ip} or username = ${username})
+      and not success and id <> ${id} and attempted_at > now() - ${WINDOW}`);
+  return row.required === true;
 }
 
 /** Lần bị chặn không được tính, để thời gian chặn không kéo dài mãi. */

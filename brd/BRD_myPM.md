@@ -241,7 +241,7 @@ Thêm Space và thêm nhiều ([thiết kế](../docs/superpowers/specs/2026-11-
 | THEM-05 | Epic, Task, Subtask thêm nhiều bằng chữ: số dấu `-` là độ sâu (tối đa 3 cấp), không nhảy cấp |
 | THEM-06 | Mỗi dòng `tiêu đề, bắt đầu, kết thúc, số ngày`; chỉ tiêu đề bắt buộc, thiếu ngày lấy theo cha; tối đa 50 dòng |
 | THEM-07 | Xem bảng phân tích trước khi tạo; còn lỗi thì không tạo; tạo tất cả hoặc không gì |
-| THEM-09 | Mindmap: **+** trên Project, Epic, Task tạo ngay `Epic mới`, `Task mới`, `Subtask mới` (ngày bằng cha, To Do), coi như đã Save: chỉ hiện sau khi database nhận, lỗi báo ở thanh trạng thái. **+** trên Space vẫn mở bảng thêm vì Project cần key |
+| THEM-09 | Mindmap: **+** trên Project, Epic, Task tạo ngay `Epic mới`, `Task mới`, `Subtask mới` (ngày bằng cha, To Do), coi như đã Save: chỉ hiện sau khi database nhận, lỗi báo bằng float message. **+** trên Space vẫn mở bảng thêm vì Project cần key |
 | THEM-08 | Save ở bảng thêm, sửa: database nhận thì đóng bảng, báo kết quả ở thanh trạng thái; lỗi thì bảng ở lại |
 
 Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-design.md).
@@ -265,11 +265,15 @@ Chi tiết: [DATA_WRITE_POLICY.md](../docs/DATA_WRITE_POLICY.md).
 
 | Mã | Quy tắc |
 |---|---|
-| AUTH-01 | Một tài khoản superadmin, đăng nhập bằng tên và mật khẩu; không tự đăng ký |
+| AUTH-01 | Đăng nhập bằng tên và mật khẩu; tài khoản do Superadmin tạo (mục 4); không tự đăng ký |
 | AUTH-02 | Chưa đăng nhập: chỉ thấy trang đăng nhập; mọi API trả 401 rỗng, kể cả kiểm tra tình trạng |
-| AUTH-03 | Phiên hết sau 24 giờ không dùng, tối đa 7 ngày; đăng xuất hoặc đổi mật khẩu thu hồi phiên |
+| AUTH-03 | Phiên hết sau 24 giờ không dùng, tối đa 7 ngày; đăng xuất, đổi mật khẩu hoặc khóa tài khoản thu hồi phiên |
 | AUTH-04 | Sai 5 lần (cùng tên và địa chỉ) hoặc 20 lần (cùng địa chỉ) trong 15 phút thì chặn 15 phút |
 | AUTH-05 | Hết phiên giữa chừng: không mất thay đổi chưa lưu, đăng nhập lại thì gửi tiếp |
+| AUTH-06 | Sau một lần sai phải nhập đúng mã xác nhận (ảnh chữ tự vẽ) mới được kiểm mật khẩu; username sai 5 lần trong 15 phút từ mọi địa chỉ cũng phải nhập mã |
+| AUTH-07 | Báo rõ: sai username hoặc password; tài khoản chưa active (chỉ khi mật khẩu đúng); sai mã. Cùng câu lặp lại thì kèm số lượt |
+| AUTH-08 | Menu avatar có Đổi mật khẩu (2 bước) và Đăng xuất; mật khẩu tối thiểu 8; đổi xong buộc đăng nhập lại |
+| AUTH-09 | Phiên bị thu hồi: hiện “User cần đăng nhập lại”, chỉ có nút Đăng nhập lại, bỏ thay đổi chưa lưu |
 
 Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Chạy trên Cloudflare: đã phát hành
 ([hướng dẫn](../docs/DEPLOY_CLOUDFLARE.md)).
@@ -286,44 +290,37 @@ Gỡ khi phát hành rộng. Chi tiết: [thiết kế](../docs/superpowers/spec
 
 ---
 
-## 4. Người dùng và phân quyền — Tương lai
+## 4. Người dùng và phân quyền — Đã làm (local)
 
-### 4.1. Vai trò
+### 4.1. Level
 
-| Vai trò | Phạm vi quyền (theo ý tưởng chủ dự án) |
+| Level | Quản lý user | Trong phạm vi được gán |
+|---|---|---|
+| Superadmin | Toàn bộ | Thấy và làm mọi thứ, không cần gán; chỉ Superadmin tạo, xóa Space |
+| Admin | Không | Như User, thêm: thêm, xóa, chuyển Project trong Space được gán |
+| User | Không | Xem, thêm, sửa, xóa từ Epic trở xuống; sửa thông tin Project |
+| Viewer | Không | Chỉ xem; không check-in, không tạo việc lặp lại |
+
+### 4.2. Quy tắc
+
+| Mã | Quy tắc |
 |---|---|
-| Superadmin | Toàn quyền ứng dụng |
-| Admin | Quyền trên một số Space và một số chức năng cụ thể, theo ma trận phân quyền |
-| User | Có một hoặc vài Space riêng để sử dụng |
-| Viewer | Chỉ xem, theo quyền cụ thể được cấp |
+| USR-01 | Không tự đăng ký; chỉ Superadmin tạo, sửa, khóa, xóa user, đặt level và cấp lại mật khẩu |
+| USR-02 | Không tự đổi level, tự khóa hay tự xóa mình; luôn còn ít nhất một Superadmin đang hoạt động |
+| USR-03 | User mới mặc định Viewer, chưa được gán gì, chưa có mật khẩu dùng được |
+| USR-04 | Một user được gán nhiều Space và/hoặc Project. Gán Space gồm cả Project thêm sau này |
+| USR-05 | Gán Project thì chỉ thấy Project đó; Space chứa nó là khung (tên, key), chỉ đọc, không lộ mô tả, Assignee |
+| USR-06 | Mọi quyền được kiểm ở server; giao diện chỉ ẩn hoặc khóa thao tác. Mặc định từ chối |
+| USR-07 | Chuyển mục cần quyền ghi ở cả cha cũ và cha mới |
+| USR-08 | Cấp lại mật khẩu: tạo ngẫu nhiên 8 ký tự và chép vào clipboard, hoặc gõ tay (tối thiểu 8) |
+| USR-09 | Khóa hoặc cấp lại mật khẩu thu hồi phiên; đổi quyền có hiệu lực ở request kế tiếp |
+| USR-10 | Quản lý user là màn hình trong Cài đặt, ba tab, mỗi tab Lưu riêng |
+| USR-11 | Xóa user xóa luôn check-in, việc lặp lại, feedback của user đó; không hoàn tác |
 
-### 4.2. Nguyên tắc — Đề xuất
+Hạn chế đã biết: key Space, Project duy nhất toàn hệ thống, nên báo key đã được dùng cho biết có key trùng ở phần
+không thấy được. Chưa có: nhóm user, quyền theo từng hành động, quyền từ Epic trở xuống, màn hình xem nhật ký.
 
-- Quyền gồm hai chiều: **Space nào** và **chức năng nào / hành động gì** (xem, thêm, sửa, xóa,
-  xuất, quản trị).
-- Mặc định từ chối: không được cấp thì không có quyền.
-- Mục con (Project trở xuống) thừa hưởng quyền của Space chứa nó.
-- Mọi kiểm tra quyền thực hiện ở server; việc ẩn nút trên giao diện không được coi là bảo vệ.
-- Ghi nhật ký thay đổi quyền.
-
-### 4.3. Ma trận phân quyền khung — Đề xuất
-
-| Chức năng | Superadmin | Admin | User | Viewer |
-|---|---|---|---|---|
-| Quản lý người dùng, vai trò | Toàn quyền | Theo ma trận | Không | Không |
-| Tạo, xóa Space | Toàn quyền | Theo ma trận | Chờ quyết định | Không |
-| Nội dung trong Space | Toàn quyền | Space được gán | Space riêng | Chỉ xem, theo quyền cấp |
-| Nhập, xuất dữ liệu | Toàn quyền | Theo ma trận | Space riêng | Chờ quyết định |
-| Cấu hình hệ thống | Toàn quyền | Không | Không | Không |
-
-### 4.4. Câu hỏi cần chốt trước khi làm
-
-1. Superadmin có xem được nội dung trong Space riêng của User không?
-2. User có được tự tạo thêm Space riêng, và chia sẻ Space cho người khác không?
-3. Một người có thể là Admin ở Space này và Viewer ở Space khác không?
-4. Viewer được xem đến cấp nào: cả Space, từng Project, hay từng mục?
-5. Viewer có được xuất dữ liệu không?
-6. Tài khoản do quản trị tạo, hay cho phép tự đăng ký?
+Chi tiết: [thiết kế](../docs/superpowers/specs/2026-12-05-quan-ly-user-phan-quyen-design.md).
 
 ---
 
@@ -331,8 +328,8 @@ Gỡ khi phát hành rộng. Chi tiết: [thiết kế](../docs/superpowers/spec
 
 | Chức năng | Mô tả | Lưu ý |
 |---|---|---|
-| Quản trị người dùng | Tạo, khóa, gán vai trò và Space | Web |
-| Xác thực | Đăng nhập, đăng xuất, đổi mật khẩu | Đã làm cho superadmin trên local (mục 3.10); không dùng Supabase Auth |
+| Quản trị người dùng | Tạo, khóa, đặt level, gán Space và Project | Đã làm trên local (mục 4) |
+| Xác thực | Đăng nhập, đăng xuất, đổi mật khẩu | Đã làm trên local (mục 3.10); không dùng Supabase Auth |
 | SSO | Cấp đăng nhập cho các ứng dụng cá nhân khác | Rủi ro cao; cân nhắc tách dịch vụ riêng, dùng thư viện đã kiểm chứng |
 | Nhập, xuất dữ liệu | Nhập và xuất dữ liệu dự án | Định dạng chưa chốt |
 | Quiz | Chức năng làm quiz | Cần BRD riêng |

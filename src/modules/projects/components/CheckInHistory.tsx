@@ -8,6 +8,7 @@ import type { CheckIn } from '../domain/checkin';
 import type { Computed } from '../domain/types';
 import { deleteCheckIn, fetchHistory } from '../sync/checkinApi';
 import { useCheckins } from '../store/checkins';
+import { useRole } from '../store/rights';
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; rows: CheckIn[]; total: number };
 
@@ -18,6 +19,7 @@ export function CheckInHistory({ node, onClose }: { node: Computed; onClose: () 
   const [deleteError, setDeleteError] = useState(false);
   const mounted = useRef(true);
   const removed = useCheckins((s) => s.removed);
+  const readOnly = useRole() === 'viewer';
 
   const fetchRows = () => {
     setLoad({ status: 'loading' });
@@ -103,15 +105,17 @@ export function CheckInHistory({ node, onClose }: { node: Computed; onClose: () 
                     <td className="px-2 py-2 whitespace-nowrap tabular-nums">{formatDateTime(row.at)}</td>
                     <td className="px-2 py-2 wrap-anywhere">{row.note}</td>
                     <td className="px-1 py-1 text-right">
-                      <Button
-                        variant="icon"
-                        size="sm"
-                        aria-label={`Xóa lần check-in lúc ${formatDateTime(row.at)}`}
-                        disabled={busy !== null}
-                        onClick={() => void erase(row)}
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                      </Button>
+                      {!readOnly && (
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          aria-label={`Xóa lần check-in lúc ${formatDateTime(row.at)}`}
+                          disabled={busy !== null}
+                          onClick={() => void erase(row)}
+                        >
+                          <Trash2 className="size-4" aria-hidden />
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}

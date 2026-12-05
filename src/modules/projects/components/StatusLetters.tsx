@@ -5,7 +5,7 @@ import { useStatusChange } from './useStatusChange';
 
 /** Đổi trạng thái bằng một cú bấm vào chữ chỉ thị. Trạng thái hiện tại có nền xám; chữ đang trỏ vào có nền đậm. */
 export function StatusLetters({ node }: { node: Computed }) {
-  const { allowed, choose, dialog } = useStatusChange(node);
+  const { allowed, edit, choose, dialog } = useStatusChange(node);
 
   return (
     <>
@@ -14,7 +14,7 @@ export function StatusLetters({ node }: { node: Computed }) {
           const current = status === node.status;
           const locked = !allowed.includes(status);
           return (
-            <Tooltip key={status} content={`${STATUS_LABEL[status]}${locked ? ' (tính từ cấp con)' : ''}`}>
+            <Tooltip key={status} content={`${STATUS_LABEL[status]}${locked ? (edit ? ' (tính từ cấp con)' : ' (chỉ xem)') : ''}`}>
               <button
                 type="button"
                 aria-label={STATUS_LABEL[status]}

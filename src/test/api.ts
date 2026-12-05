@@ -30,6 +30,16 @@ export interface FakeApi {
   signedIn: boolean;
   /** Số lần đăng xuất đã nhận. */
   logouts: number;
+  /** Phiên đã bị thu hồi: API trả 401 kèm lý do. */
+  revoked: boolean;
+  /** Tài khoản bị khóa. */
+  inactive: boolean;
+  /** Đăng nhập đang đòi mã xác nhận; mã đúng là `ACDEF`. */
+  needCaptcha: boolean;
+  /** Số mã xác nhận đã cấp. */
+  captchas: number;
+  /** Mật khẩu mới của các lần đổi thành công. */
+  passwordChanges: string[];
   /** Database nhận yêu cầu tạo nhưng phản hồi bị mất. */
   loseResponse: boolean;
   /** Mã mục của mọi lần xin tạo, kể cả lần bị từ chối. */
@@ -60,11 +70,28 @@ export interface FakeApi {
   recurringHold: Promise<void> | null;
   /** Số lần đọc danh sách việc lặp lại. */
   recurringReads: number;
+  /** User mà API quản lý user trả về. */
+  users: { id: string; username: string; role: string; active: boolean }[];
+  /** Quyền đã gán, theo mã user. */
+  grants: Record<string, string[]>;
+  /** Mật khẩu Superadmin đã cấp, theo mã user. */
+  userPasswords: Record<string, string>;
+  /** Các lệnh gọi `/api/users` đã nhận, dạng `METHOD đường dẫn`. */
+  userCalls: string[];
+  /** Lý do API từ chối ghi user. */
+  userError: string | null;
 }
 
 export const FAKE_USER = { id: 'u1', username: 'thu-nghiem', role: 'superadmin' };
 /** Mật khẩu giả mà API giả chấp nhận. */
 export const FAKE_PASSWORD = 'mat-khau-thu-nghiem-1';
+
+const FAKE_CONTAINERS = [
+  { id: 's1', type: 'space', parentId: null, name: 'Space Một', code: 'MOT' },
+  { id: 'p1', type: 'project', parentId: 's1', name: 'Dự án A', code: 'A' },
+  { id: 's2', type: 'space', parentId: null, name: 'Space Hai', code: 'HAI' },
+  { id: 'p2', type: 'project', parentId: 's2', name: 'Dự án B', code: 'B' },
+];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -83,6 +110,11 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     createError: null,
     signedIn: true,
     logouts: 0,
+    revoked: false,
+    inactive: false,
+    needCaptcha: false,
+    captchas: 0,
+    passwordChanges: [],
     loseResponse: false,
     attempts: [],
     feedback: { content: '', updatedAt: null },
@@ -98,16 +130,42 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     recurringCalls: [],
     recurringHold: null,
     recurringReads: 0,
+    users: [],
+    grants: {},
+    userPasswords: {},
+    userCalls: [],
+    userError: null,
   };
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (api.down) throw new TypeError('Failed to fetch');
+    const captcha = () => ({ id: `c${++api.captchas}`, image: `data:image/svg+xml;base64,${btoa(`<svg>${api.captchas}</svg>`)}` });
+    if (url === '/api/auth/captcha') return json({ captcha: captcha() });
     if (url === '/api/auth/login') {
-      const { password } = JSON.parse(init!.body as string) as { password: string };
-      if (password !== FAKE_PASSWORD) return json({ error: 'Tên đăng nhập hoặc mật khẩu không đúng.' }, 401);
+      const body = JSON.parse(init!.body as string) as { password: string; captcha?: string };
+      const refuse = (error: string, code: string) => {
+        api.needCaptcha = true;
+        return json({ error, code, captcha: captcha() }, 401);
+      };
+      if (api.needCaptcha && !body.captcha) return refuse('Nhập mã xác nhận để tiếp tục.', 'captcha-needed');
+      if (api.needCaptcha && body.captcha?.toUpperCase() !== 'ACDEF') return refuse('Mã xác nhận không đúng, hãy thử lại.', 'captcha');
+      if (body.password !== FAKE_PASSWORD) return refuse('Sai username hoặc password, hãy thử lại.', 'credentials');
+      if (api.inactive) return refuse('User cần active trước khi sử dụng, thông báo admin để thực hiện.', 'inactive');
       api.signedIn = true;
+      api.revoked = false;
       return json({ user: FAKE_USER });
     }
     if (!api.signedIn) return new Response(null, { status: 401 });
+    if (api.revoked && url !== '/api/auth/logout') return json({ reason: 'relogin' }, 401);
+    if (url === '/api/auth/password/check' || url === '/api/auth/password') {
+      const body = JSON.parse(init!.body as string) as { current?: string; password: string };
+      const current = body.current ?? body.password;
+      if (current !== FAKE_PASSWORD) return json({ error: 'Mật khẩu hiện tại không đúng.' }, 400);
+      if (url === '/api/auth/password/check') return new Response(null, { status: 204 });
+      if (body.password.length < 8) return json({ error: 'Mật khẩu cần ít nhất 8 ký tự.' }, 400);
+      api.passwordChanges.push(body.password);
+      api.revoked = true;
+      return new Response(null, { status: 204 });
+    }
     if (url === '/api/auth/me') return json({ user: FAKE_USER });
     if (url === '/api/auth/logout') {
       api.signedIn = false;
@@ -115,6 +173,38 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       return new Response(null, { status: 204 });
     }
     if (url === '/api/health') return json({ ok: true, target: 'local' });
+    if (url.startsWith('/api/users')) {
+      const method = init?.method ?? 'GET';
+      api.userCalls.push(`${method} ${url}`);
+      const [, , , id, action] = url.split('/');
+      const body = (init?.body ? JSON.parse(init.body as string) : {}) as {
+        username: string;
+        role: string;
+        active: boolean;
+        itemIds: string[];
+        password: string;
+      };
+      if (method === 'GET') {
+        if (api.failReads) return json({}, 500);
+        if (id === 'containers') return json({ containers: FAKE_CONTAINERS });
+        if (action === 'grants') return json({ itemIds: api.grants[id] ?? [] });
+        return json({ users: api.users });
+      }
+      if (api.userError) return json({ error: api.userError }, 409);
+      if (method === 'POST' && !id) {
+        const user = { id: `u${api.users.length + 1}`, ...body };
+        api.users = [...api.users, user];
+        return json({ user }, 201);
+      }
+      if (method === 'PATCH') {
+        api.users = api.users.map((user) => (user.id === id ? { id, ...body } : user));
+        return json({ user: { id, ...body } });
+      }
+      if (method === 'DELETE') api.users = api.users.filter((user) => user.id !== id);
+      if (action === 'grants') api.grants = { ...api.grants, [id]: body.itemIds };
+      if (action === 'password') api.userPasswords[id] = body.password;
+      return new Response(null, { status: 204 });
+    }
     if (url.startsWith('/api/recurring')) {
       const { pathname, searchParams } = new URL(url, 'http://localhost');
       const method = init?.method ?? 'GET';
@@ -252,7 +342,7 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     return json({}, 404);
   });
   queue.clear();
-  useSession.setState({ status: 'in', user: FAKE_USER });
+  useSession.setState({ status: 'in', user: FAKE_USER, relogin: false, passwordChanging: false });
   useData.setState({ items, undo: null, loadState: 'ready' });
   return api;
 }

@@ -1,0 +1,226 @@
+# Component dùng chung của MyPM
+
+Tra thuộc tính khi gọi component. Quy tắc thiết kế (token, bố cục, khi nào dựng component mới) ở
+[UI-DESIGN.md](../UI-DESIGN.md). **Thêm component dùng chung hoặc đổi thuộc tính thì cập nhật file này trong cùng
+thay đổi.** Component riêng của module Dự án liệt kê ở `UI-DESIGN.md` mục 5.0.
+
+Đường dẫn tính từ `src/`. Dấu `?` là không bắt buộc.
+
+| Component | Dùng để |
+|---|---|
+| [Float message](#float-message) | Báo tin ngắn, tự đóng |
+| [Frosted blur](#frosted-blur) | Nền mờ kiểu kính cho bề mặt nổi |
+| [FooterNotice](#footernotice) | Xác nhận đã lưu, ở thanh trạng thái |
+| [Button](#button), [Dialog](#dialog), [Drawer](#drawer) | Nút, hộp thoại, bảng trượt |
+| [Toast](#toast), [Tooltip](#tooltip) | Thông báo có nút hành động, nhãn nổi |
+| [PasswordInput](#passwordinput), [DateInput](#dateinput), [PercentSlider](#percentslider), [SegmentedControl](#segmentedcontrol), [Toggle](#toggle) | Nhập, chọn |
+| [Tabs](#tabs) | Hàng tab, mỗi tab một địa chỉ |
+| [EmptyState](#emptystate), [VersionFooter](#versionfooter), [ResizeHandle](#resizehandle) | Trạng thái màn hình, bố cục |
+| [ModuleFrame](#moduleframe), [NotFoundPage](#notfoundpage) | Khung trang |
+
+---
+
+## Float message
+
+`shared/lib/floatMessage.ts` (gọi), `shared/ui/FloatMessages.tsx` (hiển thị, đã gắn sẵn một lần ở `app/App.tsx`,
+nơi dùng không phải gắn thêm).
+
+**Quy tắc:** chức năng có hiển thị thông báo phải dùng float message với `timeout: 5`. Riêng xác nhận đã lưu dùng
+[FooterNotice](#footernotice).
+
+```ts
+import { floatMessage } from '../shared/lib/floatMessage';
+
+floatMessage.show({ content: 'Đã check-in “Thiết kế”', highlight: 'success', timeout: 5 });
+
+const id = floatMessage.show({ content: 'Đang chờ mạng', closeButton: false });
+floatMessage.dismiss(id);
+floatMessage.dismissCategory('checkin');
+floatMessage.clear(); // bỏ hết ngay, không hiệu ứng
+```
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `content` | `string` | bắt buộc | Chỉ hiện dạng chữ; rỗng thì không hiện |
+| `startEvent?` | `'action'` \| `'load'` | `'action'` | `action`: hiện ngay khi gọi (gọi sau khi lệnh xong). `load`: chờ trang tải xong |
+| `timeout?` | số giây | `10` | Tự đóng; giá trị không dương về mặc định |
+| `highlight?` | `false` \| `'success'` \| `'warning'` \| `'error'` \| `'info'` | `false` | Viền màu, icon và chữ đọc cho trình đọc màn hình |
+| `location?` | `'top-right'` \| `'bottom-right'` \| `'top-center'` | `'top-right'` | Dưới 640px, `top-center` gộp vào chồng `top-right` |
+| `order?` | 1–10 | `5` | Số lớn đứng trên; bằng nhau thì cái mới đứng trên |
+| `category?` | `string` | `'default'` | Để đóng cả nhóm |
+| `closeButton?` | `boolean` | `true` | Nút đóng trước khi hết giờ |
+| `frosted?` | 0–100 | `30` | Độ đục của lớp nền |
+
+Hành vi:
+
+- `show` trả về mã để đóng sớm.
+- Gọi lại cùng `content`, `category`, `location` khi đang hiện: không chồng thêm, đếm giờ lại.
+- Trỏ, focus vào hoặc rời cửa sổ thì tạm dừng đếm giờ. Alt+T đưa focus tới vùng thông báo.
+- Hết phiên đăng nhập thì mọi thông báo bị bỏ.
+- Nằm trên hộp thoại, bảng trượt; bấm nút đóng không làm đóng chúng. Khi một thông báo xuất hiện sau hộp thoại,
+  phím Esc đầu tiên đóng thông báo (cách xếp lớp của Radix).
+- Trượt vào, ra 290ms; bật giảm chuyển động thì không trượt.
+- Không có nút hành động: cần Hoàn tác thì dùng [Toast](#toast).
+
+## Frosted blur
+
+Thuộc tính `frosted?: boolean | number` của `Dialog`, `Drawer`; float message luôn có (`frosted?: number`). Số 0–100 là
+**độ đục của lớp nền theo theme**, `true` là 30. Phần dưới bị nhòe 16px; trình duyệt không hỗ trợ thì nền đục hẳn.
+`Dialog`, `Drawer` mặc định tắt.
+
+```tsx
+<Dialog frosted … />        // 30
+<Drawer frosted={60} … />
+```
+
+Bề mặt khác: `const frost = frostProps(30)` (`shared/lib/frosted.ts`) rồi gắn `frost.className`, `frost.style`.
+
+Ở mức 30, chữ vẫn đạt tương phản AA trên nền trang, khối `primary` và `danger`; **không đạt** khi phía sau là mảng
+đen lớn (chế độ sáng) hoặc trắng lớn (chế độ tối). Nơi có nền như vậy thì tăng số.
+
+## FooterNotice
+
+`shared/ui/FooterNotice.tsx`, lệnh gọi ở `shared/lib/notice.ts`. **Chỉ dành cho xác nhận đã lưu** sau khi người dùng
+bấm Save. Mỗi lúc một thông báo, nhấp nháy 2 lần, tự ẩn sau 3 giây.
+
+```ts
+useNotice.getState().show('Đã lưu feedback');
+```
+
+Không có thuộc tính; đã gắn sẵn ở thanh trạng thái.
+
+## Button
+
+`shared/ui/Button.tsx`. Nhận mọi thuộc tính của `<button>`, thêm:
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `variant?` | `'primary'` \| `'neutral'` \| `'outline'` \| `'ghost'` \| `'danger'` \| `'icon'` | `'outline'` | Tối đa một `primary` mỗi toolbar, footer; `icon` phải có `aria-label` |
+| `size?` | `'sm'` \| `'md'` \| `'lg'` | `'md'` | Cao 32, 40, 48px |
+| `iconStart?`, `iconEnd?` | `ReactNode` | | |
+| `loading?` | `boolean` | `false` | Hiện vòng quay và khóa nút |
+| `type?` | | `'button'` | |
+
+## Dialog
+
+`shared/ui/Dialog.tsx`.
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `open`, `onClose`, `title` | | bắt buộc | |
+| `description?` | `string` | | |
+| `actions` | 1–3 `DialogAction` | bắt buộc | Xếp từ phụ (trái) đến chính (phải) |
+| `size?` | `'sm'` \| `'md'` \| `'lg'` | `'sm'` | |
+| `dismissible?` | `boolean` | `true` | `false`: Esc, bấm ra ngoài không đóng |
+| `frosted?` | `boolean` \| số | tắt | Xem [Frosted blur](#frosted-blur) |
+| `children?` | `ReactNode` | | |
+
+`DialogAction`: `label`, `onClick?`, `variant?`, `disabled?`, `loading?`, `autoFocus?`, `closeOnClick?` (mặc định `true`).
+
+```tsx
+<Dialog open={asking} onClose={close} title="Xóa?" actions={[{ label: 'Hủy' }, { label: 'Xóa', variant: 'danger', onClick: erase }]} />
+```
+
+## Drawer
+
+`shared/ui/Drawer.tsx`.
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `open`, `onClose`, `children` | | bắt buộc | |
+| `side` | `'left'` \| `'right'` | bắt buộc | |
+| `title` | `string` | bắt buộc | Tên cho trình đọc màn hình; tiêu đề nhìn thấy do nội dung tự vẽ |
+| `footer?` | `ReactNode` | | Phần cố định ở đáy |
+| `frosted?` | `boolean` \| số | tắt | |
+
+## Toast
+
+`shared/ui/Toast.tsx`. Một thông báo **có nút hành động** ở góc dưới (hiện dùng cho Hoàn tác). Thông báo thường dùng
+float message.
+
+| Thuộc tính | Kiểu | Mặc định |
+|---|---|---|
+| `open`, `message`, `onClose` | | bắt buộc |
+| `action?` | `{ label, onClick }` | |
+| `duration?` | mili giây | `10000` |
+
+## Tooltip
+
+`shared/ui/Tooltip.tsx`: `content: string`, `children` (một phần tử nhận focus), `side?`
+`'top'` \| `'bottom'` \| `'left'` \| `'right'` (mặc định `'top'`).
+
+## PasswordInput
+
+`shared/ui/PasswordInput.tsx`: ô mật khẩu có nút con mắt **trong** ô. Nhận mọi thuộc tính của `<input>` (trừ `type`,
+`size`), thêm:
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `size?` | `'md'` \| `'lg'` | `'md'` | Cao 40px hoặc 48px chữ 16px |
+
+Mặc định `maxLength` 200, không viết hoa tự động, không kiểm chính tả; `disabled` khóa cả con mắt. Đặt nhãn bằng
+`id` + `<label htmlFor>` để tên nút con mắt không lẫn vào nhãn.
+
+## DateInput
+
+`shared/ui/DateInput.tsx`. Nhận thuộc tính của `<input>` (trừ `value`, `min`, `onChange`), thêm:
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `value` | `YYYY-MM-DD` | bắt buộc | |
+| `onCommit` | `(value) => void` | bắt buộc | Chỉ nhận giá trị hợp lệ |
+| `min?` | `YYYY-MM-DD` | `'2000-01-01'` | |
+| `allowEmpty?` | `boolean` | `false` | Ô rỗng là hợp lệ (`onCommit('')`) |
+
+## PercentSlider
+
+`shared/ui/PercentSlider.tsx`: `value` (0–100), `label` (tên cho trình đọc màn hình), `onCommit(value)`,
+`disabled?` (chỉ xem: không mở được thanh trượt).
+
+## SegmentedControl
+
+`shared/ui/SegmentedControl.tsx`: `label`, `value`, `options: { value, label }[]`, `onChange(value)`.
+
+## Tabs
+
+`shared/ui/Tabs.tsx`, hàng tab dựng bằng liên kết (mở thẳng, Back và bàn phím hoạt động sẵn). Cần nằm trong router.
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `label` | `string` | bắt buộc | Tên nhóm cho trình đọc màn hình |
+| `items` | `{ to, label }[]` | bắt buộc | Mỗi tab một URL; tab của URL đang mở được nhấn |
+| `onSelect?` | `(to, event) => void` | | Gọi trước khi chuyển; `event.preventDefault()` để ở lại |
+
+## Toggle
+
+`shared/ui/Toggle.tsx`, mở đóng một nhánh: `open`, `onClick`, `hidden?` (ẩn nhưng giữ chỗ).
+
+## EmptyState
+
+`shared/ui/EmptyState.tsx`: `title`, `tone?` `'empty'` \| `'loading'` \| `'error'` (mặc định `'empty'`),
+`description?`, `action?`.
+
+## VersionFooter
+
+`shared/ui/VersionFooter.tsx`, thanh trạng thái ở đáy: `info?`, `action?`, `notice?`, `status?` (đều `ReactNode`).
+
+## ResizeHandle
+
+`shared/ui/ResizeHandle.tsx`: `label`, `value`, `min`, `max`, `step`, `resetValue`, `onChange(width)`, `className?`,
+`style?`. Nhớ độ rộng bằng `createStoredWidth(name, { min, max, initial })` (`shared/lib/storedWidth.ts`).
+
+## ModuleFrame
+
+`shared/layout/ModuleFrame.tsx`, khung chung của mọi module.
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `title` | `string` | bắt buộc | Đầu thanh bên |
+| `heading`, `children` | `ReactNode` | bắt buộc | Header trái, nội dung |
+| `sidebar?` | `(onNavigate) => ReactNode` | | Gọi `onNavigate` sau khi chọn để đóng menu trượt |
+| `sidebarResizable?` | `boolean` | `false` | Kéo được 160–256px |
+| `actions?`, `bottomNav?` | `ReactNode` | | Header phải; thanh dưới trên điện thoại |
+
+## NotFoundPage
+
+`shared/layout/NotFoundPage.tsx`: không có thuộc tính.

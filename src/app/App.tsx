@@ -6,11 +6,14 @@ import { useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
 import { ProjectsDbTarget, ProjectsStatus } from '../modules/projects';
 import { useSession } from '../shared/auth/session';
+import { floatMessage } from '../shared/lib/floatMessage';
+import { FloatMessages } from '../shared/ui/FloatMessages';
 import { FooterNotice } from '../shared/ui/FooterNotice';
 import { VersionFooter } from '../shared/ui/VersionFooter';
+import { Account } from './auth/Account';
 import { AuthGate } from './auth/AuthGate';
 import { LoginPage } from './auth/LoginPage';
-import { LogoutButton } from './auth/LogoutButton';
+import { UserMenu } from './auth/UserMenu';
 import { FeedbackButton } from './feedback/FeedbackButton';
 import { ErrorBoundary } from './ErrorBoundary';
 import { canAccess, MODULES } from './modules';
@@ -20,7 +23,7 @@ const shell = {
   renderModuleMenu: (onNavigate: () => void) => (
     <>
       <ModuleSwitcher layout="list" onNavigate={onNavigate} />
-      <LogoutButton layout="list" />
+      <UserMenu layout="list" />
     </>
   ),
 };
@@ -29,6 +32,12 @@ function Shell() {
   const dark = useTheme((s) => s.dark);
   const moduleId = useLocation().pathname.split('/')[1] ?? '';
   const signedIn = useSession((s) => s.status === 'in');
+  const signedOut = useSession((s) => s.status === 'out');
+
+  // Thông báo có thể chứa tên công việc: hết phiên thì bỏ hết.
+  useEffect(() => {
+    if (signedOut) floatMessage.clear();
+  }, [signedOut]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -48,7 +57,7 @@ function Shell() {
           <AuthGate login={<LoginPage />}>
             <aside className="hidden w-16 shrink-0 flex-col items-center justify-between border-r border-line bg-surface pb-2 lg:flex">
               <ModuleSwitcher layout="rail" />
-              <LogoutButton layout="rail" />
+              <UserMenu layout="rail" />
             </aside>
             <ErrorBoundary key={moduleId}>
               <Suspense fallback={<div className="flex-1"><EmptyState tone="loading" title="Đang tải…" /></div>}>
@@ -69,6 +78,8 @@ function Shell() {
           notice={signedIn ? <FooterNotice /> : undefined}
           status={<ProjectsStatus />}
         />
+        <Account />
+        <FloatMessages />
       </div>
     </ShellContext.Provider>
   );

@@ -1,35 +1,58 @@
-import { ClipboardCheck, Eye, EyeOff } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { useSession } from '../../shared/auth/session';
+import { ClipboardCheck, RefreshCw } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { useSession, type Captcha } from '../../shared/auth/session';
 import { Button } from '../../shared/ui/Button';
-import { Tooltip } from '../../shared/ui/Tooltip';
+import { PasswordInput } from '../../shared/ui/PasswordInput';
 
-const LABEL = 'mb-1 block text-xs font-medium text-secondary';
+const LABEL = 'mb-1 block text-sm font-medium text-secondary';
+const INPUT = 'field h-12 w-full text-base!';
+const NO_CAPTCHA = 'Không lấy được mã xác nhận. Kiểm tra kết nối rồi thử lại.';
+
+interface Problem {
+  message: string;
+  times: number;
+}
 
 export function LoginPage() {
   const login = useSession((s) => s.login);
+  const newCaptcha = useSession((s) => s.newCaptcha);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [shown, setShown] = useState(false);
+  const [captcha, setCaptcha] = useState<Captcha | null>(null);
+  const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const ready = username.trim() !== '' && password !== '';
-  const toggle = shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+  const [error, setError] = useState<Problem | null>(null);
+  const last = useRef<Problem | null>(null);
+  const ready = username.trim() !== '' && password !== '' && (!captcha || answer.trim() !== '');
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!ready || busy) return;
     setBusy(true);
     setError(null);
-    setError(await login(username, password));
+    const failure = await login(username, password, captcha ? { id: captcha.id, answer } : undefined);
     setBusy(false);
+    if (!failure) return;
+    // Cùng một thông báo lặp liên tiếp thì thêm số lượt.
+    const times = last.current?.message === failure.message ? last.current.times + 1 : 1;
+    last.current = { message: failure.message, times };
+    setError(last.current);
+    if (failure.captcha) setCaptcha(failure.captcha);
+    setAnswer('');
+  };
+
+  const change = async () => {
+    const next = await newCaptcha();
+    setAnswer('');
+    if (next) setCaptcha(next);
+    else setError({ message: NO_CAPTCHA, times: 1 });
   };
 
   return (
     <main className="flex min-w-0 flex-1 overflow-y-auto p-4">
       {/* Căn giữa bằng m-auto: màn hình thấp thì vẫn cuộn tới được đầu khung. */}
       <form
-        className="m-auto w-full max-w-sm space-y-4 rounded-xl border border-line bg-surface p-6"
+        className="m-auto w-full max-w-[420px] space-y-4 rounded-xl border border-line bg-surface p-6"
         onSubmit={(event) => void submit(event)}
       >
         <div className="flex items-center gap-3">
@@ -41,7 +64,7 @@ export function LoginPage() {
         <label className="block">
           <span className={LABEL}>Tên đăng nhập</span>
           <input
-            className="field w-full"
+            className={INPUT}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
@@ -55,31 +78,48 @@ export function LoginPage() {
           <label className={LABEL} htmlFor="login-password">
             Mật khẩu
           </label>
-          <div className="flex items-center gap-1">
-            <input
-              id="login-password"
-              className="field min-w-0 flex-1"
-              type={shown ? 'text' : 'password'}
-              autoComplete="current-password"
-              autoCapitalize="none"
-              spellCheck={false}
-              maxLength={200}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <Tooltip content={toggle}>
-              <Button variant="icon" size="sm" aria-label={toggle} onClick={() => setShown(!shown)}>
-                {shown ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </Button>
-            </Tooltip>
-          </div>
+          <PasswordInput
+            id="login-password"
+            size="lg"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </div>
+        {captcha && (
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <img
+                src={captcha.image}
+                alt="Ảnh mã xác nhận"
+                width={200}
+                height={64}
+                className="rounded-md border border-line"
+              />
+              <Button variant="ghost" iconStart={<RefreshCw className="size-4" />} onClick={() => void change()}>
+                Đổi mã
+              </Button>
+            </div>
+            <label className="block">
+              <span className={LABEL}>Mã xác nhận</span>
+              <input
+                className={`${INPUT} uppercase`}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={5}
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+              />
+            </label>
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-sm font-semibold text-danger">
-            {error}
+            {error.times > 1 ? `${error.message} (${error.times})` : error.message}
           </p>
         )}
-        <Button type="submit" variant="primary" className="w-full" disabled={!ready} loading={busy}>
+        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={!ready} loading={busy}>
           Đăng nhập
         </Button>
       </form>

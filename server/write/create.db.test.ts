@@ -12,6 +12,9 @@ import { applyChanges } from './apply';
 import { createItem } from './create';
 import { RuleError } from './policy';
 
+/** Người gọi toàn quyền: các test ở đây kiểm quy tắc ghi, không kiểm phân quyền. */
+const ADMIN = { id: '00000000-0000-0000-0000-000000000000', role: 'superadmin' } as const;
+
 const connection = createDb(requireTestDatabaseUrl(process.env));
 const { db, sql } = connection;
 const seed = createSeed();
@@ -31,7 +34,7 @@ const input = (patch: Partial<NewItem> = {}): NewItem => ({
 const exists = async (id: string) => (await sql`select 1 from items where id = ${id}`).length > 0;
 const count = async () => (await sql`select count(*)::int as n from items`)[0].n as number;
 const retired = async () => (await sql`select code from retired_codes order by code`).map((r) => r.code as string);
-const remove = (id: string) => applyChanges(db, [{ op: 'delete', id }]);
+const remove = (id: string) => applyChanges(db, ADMIN, [{ op: 'delete', id }]);
 
 let session: Record<string, string>;
 
@@ -44,24 +47,24 @@ afterAll(() => connection.close());
 
 describe('tạo mục', () => {
   it('API cấp ID, số, cấp theo cha; mục đọc lại được', async () => {
-    const created = await createItem(db, input({ urgent: true }));
+    const created = await createItem(db, ADMIN, input({ urgent: true }));
     expect(created).toMatchObject({ id: 'n-moi', type: 'subtask', parentId: TASK, no: 5, uid: 319, urgent: true });
-    const items = JSON.parse(await readItemsJson(db)) as { id: string }[];
+    const items = JSON.parse(await readItemsJson(db, ADMIN)) as { id: string }[];
     expect(items.find((i) => i.id === 'n-moi')).toEqual(created);
     expect(items.at(-1)!.id).toBe('n-moi');
   });
 
   it('số và ID của mục đã xóa không cấp lại', async () => {
-    await createItem(db, input());
+    await createItem(db, ADMIN, input());
     await sql`update items set last_child_no = null where id = ${TASK}`;
     await remove('n-moi');
-    const again = await createItem(db, input({ id: 'n-hai' }));
+    const again = await createItem(db, ADMIN, input({ id: 'n-hai' }));
     expect(again.no).toBe(6);
     expect(again.uid).toBe(320);
   });
 
   it('Project cần key chưa dùng; key lưu đúng', async () => {
-    const created = await createItem(db, input({ parentId: 's1', code: 'MOI' }));
+    const created = await createItem(db, ADMIN, input({ parentId: 's1', code: 'MOI' }));
     expect(created).toMatchObject({ type: 'project', code: 'MOI' });
     expect(created.no).toBeUndefined();
   });
@@ -74,7 +77,7 @@ describe('tạo mục', () => {
     ['cha không tồn tại', { parentId: 'khong-co' }],
     ['mã đã có', { id: `${TASK}-u1` }],
   ])('từ chối: %s', async (_, patch) => {
-    await expect(createItem(db, input(patch))).rejects.toBeInstanceOf(RuleError);
+    await expect(createItem(db, ADMIN, input(patch))).rejects.toBeInstanceOf(RuleError);
     expect(await count()).toBe(318);
   });
 });
@@ -90,7 +93,7 @@ describe('xóa mục', () => {
   it('key của Space và Project bị xóa được nhớ, không tạo lại được', async () => {
     await remove('s2');
     expect(await retired()).toEqual(['CANHAN', 'NHATNGU', 'SUANHA']);
-    await expect(createItem(db, input({ parentId: 's1', code: 'SUANHA' }))).rejects.toThrow('Key đã được dùng');
+    await expect(createItem(db, ADMIN, input({ parentId: 's1', code: 'SUANHA' }))).rejects.toThrow('Key đã được dùng');
   });
 
   it('xóa hai lần không lỗi', async () => {
@@ -106,7 +109,7 @@ describe('xóa mục', () => {
 
   it('gói có thay đổi sai thì không xóa gì', async () => {
     await expect(
-      applyChanges(db, [
+      applyChanges(db, ADMIN, [
         { op: 'delete', id: TASK },
         { op: 'patch', id: TASK, fields: { name: 'x' } },
       ]),

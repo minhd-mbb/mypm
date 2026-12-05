@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetStore, type FakeApi } from '../../../test/api';
+import { useFloatMessages } from '../../../shared/lib/floatMessage';
 import { useNotice } from '../../../shared/lib/notice';
 import { NO_FILTER } from '../domain/filter';
 import { buildTree } from '../domain/tree';
@@ -39,7 +40,6 @@ const button = (label: string) => screen.getByRole('button', { name: label, hidd
 const card = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`[data-card="${id}"]`)!;
 const title = (id: string) => button(`Sửa tên ${name(id)}`);
 const input = () => screen.queryByRole<HTMLInputElement>('textbox', { name: 'Tên mục', hidden: true });
-const notice = () => useNotice.getState().notice?.text ?? '';
 
 beforeEach(() => {
   api = resetStore();
@@ -101,12 +101,12 @@ describe('Mindmap: thêm node', () => {
     await waitFor(() => expect(button(`Thêm Subtask vào ${name(TASK)}`)).toBeEnabled());
   });
 
-  it('API từ chối thì báo lý do ở thanh trạng thái, không thêm node', async () => {
+  it('API từ chối thì báo lý do, không thêm node', async () => {
     show();
     api.createError = 'Mã mục đã tồn tại.';
     const before = Object.keys(useData.getState().items).length;
     fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
-    await waitFor(() => expect(notice()).toBe('Mã mục đã tồn tại.'));
+    await waitFor(() => expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ content: 'Mã mục đã tồn tại.', highlight: 'error', timeout: 5 }));
     expect(Object.keys(useData.getState().items)).toHaveLength(before);
   });
 
@@ -115,7 +115,13 @@ describe('Mindmap: thêm node', () => {
     useProjectsUi.setState({ filter: { statuses: ['done'], urgent: false } });
     show();
     fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
-    await waitFor(() => expect(notice()).toBe('Đã thêm Subtask “Subtask mới”, đang bị bộ lọc ẩn'));
+    await waitFor(() =>
+      expect(useFloatMessages.getState().items.at(-1)).toMatchObject({
+        content: 'Đã thêm Subtask “Subtask mới”, đang bị bộ lọc ẩn',
+        highlight: 'warning',
+        timeout: 5,
+      }),
+    );
   });
 
   it('node Space vẫn mở bảng thêm vì Project cần key', () => {

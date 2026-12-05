@@ -38,8 +38,9 @@ const UNIQUE_VIOLATION = '23505';
 const FOREIGN_KEY_VIOLATION = '23503';
 
 beforeAll(async () => {
-  await sql`drop table if exists recurring_marks, recurring_tasks, checkins, items, retired_codes`;
+  // Bảng của auth_app trỏ tới items nên bỏ schema trước.
   await sql`drop schema if exists auth_app cascade`;
+  await sql`drop table if exists recurring_marks, recurring_tasks, checkins, items, retired_codes`;
   await sql`drop schema if exists drizzle cascade`;
   await runMigrations(db);
 });
@@ -49,6 +50,8 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0011_users_grants');
+    expect(await rollbackLast(sql)).toBe('0010_captcha_revoke');
     expect(await rollbackLast(sql)).toBe('0009_revoke_new_tables');
     expect(await rollbackLast(sql)).toBe('0008_recurring');
     expect((await sql`select to_regclass('public.recurring_tasks') is null as gone`)[0].gone).toBe(true);
@@ -244,6 +247,8 @@ describe('ràng buộc', () => {
 
   it('đã có key theo quy tắc mới thì không hoàn lại được, dữ liệu giữ nguyên', async () => {
     await insert({ type: 'project', parentId: 's1', code: 'MOI2', assignee: 'An' });
+    expect(await rollbackLast(sql)).toBe('0011_users_grants');
+    expect(await rollbackLast(sql)).toBe('0010_captcha_revoke');
     expect(await rollbackLast(sql)).toBe('0009_revoke_new_tables');
     expect(await rollbackLast(sql)).toBe('0008_recurring');
     expect(await rollbackLast(sql)).toBe('0007_checkins');

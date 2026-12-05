@@ -38,6 +38,11 @@
   --color-status-pending-bg: #ede9fe;
   --color-status-pending-text: #5b21b6;
   --color-status-pending-border: #7c3aed;
+  /* Kiểu nhấn của float message. */
+  --color-status-warning-bg: #fef3c7;
+  --color-status-warning-text: #92400e;
+  --color-status-error-bg: #fee2e2;
+  --color-status-error-text: #991b1b;
   --color-flag-urgent-bg: #fce7f3;
   --color-flag-urgent-text: #9d174d;
   --color-flag-urgent-border: #db2777;
@@ -76,6 +81,10 @@
   --color-status-pending-bg: #382564;
   --color-status-pending-text: #ddd6fe;
   --color-status-pending-border: #a78bfa;
+  --color-status-warning-bg: #78350f;
+  --color-status-warning-text: #fde68a;
+  --color-status-error-bg: #7f1d1d;
+  --color-status-error-text: #fecaca;
   --color-flag-urgent-bg: #5b1638;
   --color-flag-urgent-text: #fbcfe8;
   --color-flag-urgent-border: #f472b6;

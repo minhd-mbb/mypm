@@ -12,6 +12,7 @@ import { CheckInHistory } from '../components/CheckInHistory';
 import { ReorderHandle } from '../components/ReorderHandle';
 import { ResetOrderButton } from '../components/ResetOrderButton';
 import { StatusLetters } from '../components/StatusLetters';
+import { useRightsOf } from '../store/rights';
 import { duration, formatDate } from '../../../shared/lib/dates';
 import { branchRange, rowNumbers } from '../domain/outline';
 import { progressPercent, type Tree } from '../domain/tree';
@@ -36,6 +37,7 @@ export function ListView({ tree }: { tree: Tree }) {
   const setDuration = useData((s) => s.setDuration);
   const numbers = rowNumbers(rows.map((r) => r.node));
   const reorder = useReorder(tree, rows);
+  const rights = useRightsOf();
   useCheckinToday();
   /** Mục đang xem lịch sử check-in (panel bên phải). */
   const [historyFor, setHistoryFor] = useState<string | null>(null);
@@ -111,6 +113,7 @@ export function ListView({ tree }: { tree: Tree }) {
                     : '';
                 const isParent = node.childIds.length > 0;
                 const percent = progressPercent(node);
+                const { edit } = rights(node.id);
                 const tone = rowTone(node, filtering);
                 // Mục đã đóng gạch giữa tên; không gạch chân khi trỏ để khỏi mất nét gạch giữa.
                 const struck = isClosed(node.status);
@@ -129,6 +132,7 @@ export function ListView({ tree }: { tree: Tree }) {
                         className="field field-quiet date-center hidden w-full px-1! md:block"
                         aria-label={`${field === 'start' ? 'Bắt đầu' : 'Kết thúc'} của ${node.name}`}
                         value={node[field]}
+                        disabled={!edit}
                         min={field === 'end' ? node.start : undefined}
                         onCommit={(value) => {
                           if (field === 'start') setStart(node.id, value);
@@ -230,6 +234,7 @@ export function ListView({ tree }: { tree: Tree }) {
                         <DaysInput
                           label={`Số ngày của ${node.name}`}
                           value={duration(node.start, node.end)}
+                          disabled={!edit}
                           onCommit={(days) => setDuration(node.id, days)}
                         />
                       )}
@@ -244,6 +249,7 @@ export function ListView({ tree }: { tree: Tree }) {
                         <span className="pr-1">{`${percent}%`}</span>
                       ) : (
                         <PercentSlider
+                          disabled={!edit}
                           label={`% hoàn thành của ${node.name}`}
                           value={percent}
                           onCommit={(value) => setProgress(node.id, value)}

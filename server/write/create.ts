@@ -6,16 +6,22 @@ import { childTypeOf } from '../../src/modules/projects/domain/remove';
 import type { Item, ItemType } from '../../src/modules/projects/domain/types';
 import type { Database } from '../db/client';
 import { items } from '../db/schema';
-import { lock, RuleError, usedChildNo, type Transaction } from './policy';
+import type { Actor } from './access';
+import { authorizeCreate, lock, RuleError, usedChildNo, type Transaction } from './policy';
 
 /** Lỗi của PostgreSQL do trùng giá trị duy nhất (hai lượt tạo cùng lúc). */
 const UNIQUE_VIOLATION = '23505';
 
-async function insert(tx: Transaction, input: NewItem): Promise<Item> {
+const NO_CHILD = 'Không thêm được mục dưới mục này.';
+const NO_BATCH = 'Không thêm nhiều mục dưới mục này được.';
+
+async function insert(tx: Transaction, actor: Actor, input: NewItem): Promise<Item> {
   // Không có cha là tạo Space.
   const parent = input.parentId === null ? null : await lock(tx, input.parentId);
   const type = parent === null ? 'space' : parent && childTypeOf(parent.type);
-  if (!type) throw new RuleError('Không thêm được mục dưới mục này.');
+  if (!type) throw new RuleError(NO_CHILD);
+  // Kiểm quyền trước khi kiểm key và mã, để người không có quyền không dò được gì.
+  await authorizeCreate(tx, actor, input.parentId, type, NO_CHILD);
 
   const { code } = input;
   const keyed = type === 'space' || type === 'project';
@@ -71,10 +77,11 @@ async function insert(tx: Transaction, input: NewItem): Promise<Item> {
   };
 }
 
-async function insertBatch(tx: Transaction, { parentId, items: entries }: NewBatch): Promise<Item[]> {
+async function insertBatch(tx: Transaction, actor: Actor, { parentId, items: entries }: NewBatch): Promise<Item[]> {
   const parent = await lock(tx, parentId);
   const top = parent && childTypeOf(parent.type);
-  if (!parent || !top || !canBulk(top)) throw new RuleError('Không thêm nhiều mục dưới mục này được.');
+  if (!parent || !top || !canBulk(top)) throw new RuleError(NO_BATCH);
+  await authorizeCreate(tx, actor, parentId, top, NO_BATCH);
 
   const taken = await tx
     .select({ id: items.id })
@@ -135,9 +142,9 @@ async function inTransaction<T>(db: Database, run: (tx: Transaction) => Promise<
   }
 }
 
-export const createItem = (db: Database, input: NewItem): Promise<Item> =>
-  inTransaction(db, (tx) => insert(tx, input));
+export const createItem = (db: Database, actor: Actor, input: NewItem): Promise<Item> =>
+  inTransaction(db, (tx) => insert(tx, actor, input));
 
 /** Tạo cả gói hoặc không tạo gì. */
-export const createBatch = (db: Database, batch: NewBatch): Promise<Item[]> =>
-  inTransaction(db, (tx) => insertBatch(tx, batch));
+export const createBatch = (db: Database, actor: Actor, batch: NewBatch): Promise<Item[]> =>
+  inTransaction(db, (tx) => insertBatch(tx, actor, batch));

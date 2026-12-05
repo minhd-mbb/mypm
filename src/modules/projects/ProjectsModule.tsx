@@ -13,6 +13,7 @@ import { orderTree } from './domain/order';
 import { buildTree, pathTo } from './domain/tree';
 import { useProjectRoute } from './routing';
 import { useData } from './store/data';
+import { useRole } from './store/rights';
 import { useProjectsUi } from './store/ui';
 import { buildSearch, isViewKey, VIEW_KEYS, type ViewKey } from './url';
 import { GanttView } from './views/GanttView';
@@ -70,6 +71,7 @@ function ViewPage() {
   const { scopeId, itemId, newParentId, setScope } = useProjectRoute();
   const setLastView = useProjectsUi((s) => s.setLastView);
   const setLastScope = useProjectsUi((s) => s.setLastScope);
+  const role = useRole();
   /** Đường dẫn của từng phạm vi đã xem, để biết cấp trên khi phạm vi bị xóa. */
   const trails = useRef<Record<string, string[]>>({});
 
@@ -102,6 +104,8 @@ function ViewPage() {
   }
 
   const crumbs = scopeId ? pathTo(items, scopeId) : [];
+  // Lịch là việc riêng của mỗi người nên không cần được gán.
+  const unassigned = role !== 'superadmin' && view !== 'calendar' && Object.keys(items).length === 0;
   return (
     <ModuleFrame
       title="Dự án"
@@ -131,10 +135,16 @@ function ViewPage() {
       bottomNav={<ViewLinks placement="bottom" />}
     >
       <Suspense fallback={<EmptyState tone="loading" title="Đang tải…" />}>
-        {view === 'list' && <ListView key={scopeId ?? 'all'} tree={tree} />}
-        {view === 'gantt' && <GanttView key={scopeId ?? 'all'} />}
+        {unassigned && (
+          <EmptyState
+            title="Chưa được gán Space hoặc Project"
+            description="Liên hệ quản trị để được cấp quyền."
+          />
+        )}
+        {!unassigned && view === 'list' && <ListView key={scopeId ?? 'all'} tree={tree} />}
+        {!unassigned && view === 'gantt' && <GanttView key={scopeId ?? 'all'} />}
         {view === 'calendar' && <CalendarView key={scopeId ?? 'all'} />}
-        {view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={tree} />}
+        {!unassigned && view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={tree} />}
       </Suspense>
       <DetailPanel tree={tree} />
       <CreatePanel tree={tree} />

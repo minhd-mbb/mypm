@@ -14,6 +14,7 @@ import { isClosed, TYPE_LABEL } from '../domain/types';
 import { useData } from '../store/data';
 import { changedText, hasBlankName, useDrafts } from '../store/drafts';
 import { useProjectRoute } from '../routing';
+import { useRightsOf } from '../store/rights';
 import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
 import { NumberInput } from './NumberInput';
 import { StatusField } from './StatusField';
@@ -26,6 +27,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   const { itemId, openDetail } = useProjectRoute();
   const { setDates, setStart, setDuration, setProgress, setUrgent, remove, removeLater, items, undo } = useData();
   const node = itemId ? tree.byId[itemId] : undefined;
+  const rightsOfItem = useRightsOf();
   const { drafts, edit, discard, save } = useDrafts();
   /** Việc đang chờ người dùng quyết định về chữ chưa lưu. */
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
@@ -43,6 +45,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   });
 
   if (!node) return null;
+  const rights = rightsOfItem(node.id);
   const isParent = node.childIds.length > 0;
   const closed = isClosed(node.status);
   const percent = progressPercent(node);
@@ -114,6 +117,9 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           </div>
         </div>
 
+        {!rights.edit && <p className="text-xs text-muted">Bạn chỉ có quyền xem mục này.</p>}
+        {/* Khóa cả nhóm ô nhập một chỗ; danh sách Mục con nằm ngoài để vẫn bấm xem được. */}
+        <fieldset disabled={!rights.edit} className="min-w-0 space-y-4">
         <div>
           <label className="block">
             <span className="required mb-1 block text-xs font-medium text-slate-500">Tên</span>
@@ -221,7 +227,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           <p className="text-sm text-slate-500">
             {isParent && !noProgress && `${node.doneLeaves}/${node.totalLeaves} mục cuối nhánh đã xong. `}
             {noProgress && 'Không có mục nào để tính tiến độ. '}
-            {isParent && 'Ngày và trạng thái tính từ cấp con; sửa ngày sẽ co giãn cấp con.'}
+            {isParent && rights.edit && 'Ngày và trạng thái tính từ cấp con; sửa ngày sẽ co giãn cấp con.'}
           </p>
         )}
 
@@ -235,6 +241,8 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             onChange={(e) => edit(node.id, 'description', e.target.value)}
           />
         </label>
+
+        </fieldset>
 
         {isParent && (
           <div>
@@ -264,7 +272,10 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         )}
       </div>
       {/* Tên, Assignee, mô tả chỉ lưu khi bấm Save; các trường khác tự lưu. */}
+      {(rights.edit || rights.remove) && (
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-bar px-4 py-2">
+        {rights.edit && (
+        <>
         <Button
           size="sm"
           variant="primary"
@@ -302,6 +313,10 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             </Button>
           </>
         )}
+        </>
+        )}
+        {rights.remove && (
+        <>
         {lastSpace && <span className="ml-auto text-xs text-muted">Không xóa được Space cuối cùng.</span>}
         <Button
           size="sm"
@@ -314,7 +329,10 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         >
           Xóa
         </Button>
+        </>
+        )}
       </div>
+      )}
       {undo && <UndoBar key={undo.id} undo={undo} />}
       {deleting === node.id && (
         <Dialog

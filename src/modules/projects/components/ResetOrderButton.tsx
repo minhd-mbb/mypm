@@ -1,5 +1,6 @@
 import { ListRestart } from 'lucide-react';
 import { useState } from 'react';
+import { floatMessage } from '../../../shared/lib/floatMessage';
 import { Button } from '../../../shared/ui/Button';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { ROOT_KEY } from '../domain/order';
@@ -39,7 +40,14 @@ export function ResetOrderButton({ tree, scopeId }: { tree: Tree; scopeId: strin
           description={`Thứ tự tự xếp của ${counted.length} mục cha trong phạm vi này sẽ bị xóa, các mục về theo ngày bắt đầu. Không hoàn tác được.`}
           actions={[
             { label: 'Hủy', autoFocus: true },
-            { label: 'Đặt lại', variant: 'primary', onClick: () => resetOrder(removed) },
+            {
+              label: 'Đặt lại',
+              variant: 'primary',
+              onClick: () => {
+                resetOrder(removed);
+                floatMessage.show({ content: 'Đã đặt lại thứ tự', highlight: 'success', timeout: 5 });
+              },
+            },
           ]}
         />
       )}

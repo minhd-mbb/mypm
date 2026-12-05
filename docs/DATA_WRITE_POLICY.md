@@ -65,6 +65,12 @@ Các lỗi khác:
 - API ghi cả gói trong **một transaction**: một thay đổi sai thì không gì được ghi. Trái quy tắc trả mã
   409, đầu vào sai trả 400.
 
+**Quyền** ([thiết kế](superpowers/specs/2026-12-05-quan-ly-user-phan-quyen-design.md)): `POST /api/changes`,
+`/api/items`, `/api/items/batch`, `/api/checkins`, `/api/recurring` kiểm quyền trên từng mục trong cùng transaction
+ghi; một thay đổi không được phép thì cả gói không được ghi (409). Không có quyền và không tồn tại trả cùng một lỗi.
+Giao diện chỉ ẩn, khóa thao tác; server là chốt chặn. Một người khác đăng nhập trên cùng trang thì thay đổi chưa gửi
+của người trước bị bỏ và trang tải lại.
+
 ## 4. Xung đột
 
 **Ai lưu sau thì thắng**, theo từng trường được gửi; không so phiên bản, không báo. Ví dụ hai tab cùng

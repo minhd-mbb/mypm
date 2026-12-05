@@ -1,21 +1,15 @@
-import { LogOut } from 'lucide-react';
 import { useState } from 'react';
 import { logoutGuard } from '../../shared/auth/logout';
-import { useSession } from '../../shared/auth/session';
-import { Button } from '../../shared/ui/Button';
 import { Dialog } from '../../shared/ui/Dialog';
-import { Tooltip } from '../../shared/ui/Tooltip';
-import { reloadToLogin } from './reload';
+import { leaveToLogin } from './leave';
 
-const LABEL = 'Đăng xuất';
 const PROBLEM = {
   unsent: 'Chưa lưu được thay đổi',
   offline: 'Chưa đăng xuất được',
 } as const;
 
-/** Gửi hết thay đổi, hỏi nếu còn chữ chưa lưu, rồi đăng xuất. `layout` giống `ModuleSwitcher`. */
-export function LogoutButton({ layout }: { layout: 'rail' | 'list' }) {
-  const logout = useSession((s) => s.logout);
+/** Gửi hết thay đổi, hỏi nếu còn chữ chưa lưu, rồi đăng xuất. Nơi dùng phải hiện `dialogs`. */
+export function useLogout() {
   const [asking, setAsking] = useState<'drafts' | keyof typeof PROBLEM | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -25,38 +19,17 @@ export function LogoutButton({ layout }: { layout: 'rail' | 'list' }) {
   };
   const leave = async () => {
     setBusy(true);
-    if (!(await logout())) return stop('offline');
-    logoutGuard.discard();
-    reloadToLogin();
+    if (!(await leaveToLogin())) stop('offline');
   };
-  const start = async () => {
+  const run = async () => {
     setBusy(true);
     if (!(await logoutGuard.flush())) return stop('unsent');
     if (logoutGuard.hasUnsaved()) return stop('drafts');
     await leave();
   };
 
-  return (
+  const dialogs = (
     <>
-      {layout === 'rail' ? (
-        <Tooltip content={LABEL} side="right">
-          <Button variant="icon" aria-label={LABEL} loading={busy} onClick={() => void start()}>
-            {!busy && <LogOut className="size-5" />}
-          </Button>
-        </Tooltip>
-      ) : (
-        <div className="p-2">
-          <Button
-            variant="ghost"
-            className="w-full justify-start!"
-            iconStart={<LogOut className="size-5" />}
-            loading={busy}
-            onClick={() => void start()}
-          >
-            {LABEL}
-          </Button>
-        </div>
-      )}
       {/* Chặn thao tác trong lúc đăng xuất: thay đổi làm sau khi đã gửi hết sẽ không còn phiên để lưu. */}
       {busy && (
         <Dialog
@@ -76,7 +49,7 @@ export function LogoutButton({ layout }: { layout: 'rail' | 'list' }) {
           description="Nội dung đang nhập chưa lưu sẽ bị bỏ."
           actions={[
             { label: 'Ở lại', autoFocus: true },
-            { label: LABEL, variant: 'danger', onClick: () => void leave() },
+            { label: 'Đăng xuất', variant: 'danger', onClick: () => void leave() },
           ]}
         />
       )}
@@ -91,4 +64,6 @@ export function LogoutButton({ layout }: { layout: 'rail' | 'list' }) {
       )}
     </>
   );
+
+  return { busy, start: () => void run(), dialogs };
 }

@@ -4,7 +4,7 @@
  */
 import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { authRoutes, requireUser, type AuthDeps } from './auth/routes';
+import { authRoutes, requireUser, type AuthDeps, type AuthEnv } from './auth/routes';
 import type { DbTarget } from './config';
 import { checkinRoutes } from './checkin/routes';
 import { feedbackRoutes } from './feedback/routes';
@@ -12,9 +12,11 @@ import { limitBody, sameOrigin, sameOriginJson } from './http';
 import { logError } from './log';
 import { recurringRoutes } from './recurring/routes';
 import { readItemsJson } from './read/items';
+import { actorOf } from './write/access';
 import { applyChanges } from './write/apply';
 import { createBatch, createItem } from './write/create';
 import { RuleError } from './write/policy';
+import { userRoutes } from './users/routes';
 import { parseChangeSet, parseNewBatch, parseNewItem } from './write/schema';
 
 /** Đủ cho một gói thay đổi bình thường; gói lớn hơn bị từ chối trước khi phân tích. */
@@ -27,7 +29,7 @@ export interface AppDeps extends AuthDeps {
 }
 
 export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
-  const app = new Hono().basePath('/api');
+  const app = new Hono<AuthEnv>().basePath('/api');
 
   app.use('*', async (c, next) => {
     await next();
@@ -40,6 +42,7 @@ export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
   app.route('/feedback', feedbackRoutes({ withDb }));
   app.route('/checkins', checkinRoutes({ withDb }));
   app.route('/recurring', recurringRoutes({ withDb }));
+  app.route('/users', userRoutes({ withDb }));
 
   app.get('/health', async (c) => {
     try {
@@ -52,7 +55,8 @@ export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
   });
 
   app.get('/items', async (c) => {
-    const items = await withDb(readItemsJson);
+    const actor = actorOf(c.get('user'));
+    const items = await withDb((db) => readItemsJson(db, actor));
     return c.body(`{"items":${items}}`, 200, { 'content-type': 'application/json; charset=utf-8' });
   });
 
@@ -61,19 +65,22 @@ export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
   app.post('/items', sameOriginJson, limit, async (c) => {
     const input = parseNewItem(await c.req.json().catch(() => null));
     if (!input) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
-    return c.json({ item: await withDb((db) => createItem(db, input)) }, 201);
+    const actor = actorOf(c.get('user'));
+    return c.json({ item: await withDb((db) => createItem(db, actor, input)) }, 201);
   });
 
   app.post('/items/batch', sameOriginJson, limit, async (c) => {
     const batch = parseNewBatch(await c.req.json().catch(() => null));
     if (!batch) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
-    return c.json({ items: await withDb((db) => createBatch(db, batch)) }, 201);
+    const actor = actorOf(c.get('user'));
+    return c.json({ items: await withDb((db) => createBatch(db, actor, batch)) }, 201);
   });
 
   app.post('/changes', sameOriginJson, limit, async (c) => {
     const changes = parseChangeSet(await c.req.json().catch(() => null));
     if (!changes) return c.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, 400);
-    return c.json(await withDb((db) => applyChanges(db, changes)));
+    const actor = actorOf(c.get('user'));
+    return c.json(await withDb((db) => applyChanges(db, actor, changes)));
   });
 
   app.notFound((c) => c.json({ error: 'Không tìm thấy.' }, 404));

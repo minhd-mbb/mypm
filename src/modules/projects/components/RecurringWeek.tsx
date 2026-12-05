@@ -14,7 +14,8 @@ const WEEKDAY_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 interface Props {
   /** Mở panel của việc; `date` rỗng khi bấm vào tên việc. */
   onOpen: (taskId: string, date: string | null) => void;
-  onAdd: () => void;
+  /** Vắng: người này không được thêm. */
+  onAdd?: () => void;
 }
 
 /** Lịch dạng Tuần: ngày chạy ngang, mỗi việc lặp lại một hàng, badge nằm ở ngày xuất hiện. */
@@ -54,9 +55,11 @@ export function RecurringWeek({ onOpen, onAdd }: Props) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
-        <Button size="sm" onClick={onAdd}>
-          Thêm Công việc
-        </Button>
+        {onAdd && (
+          <Button size="sm" onClick={onAdd}>
+            Thêm Công việc
+          </Button>
+        )}
         <Button size="sm" onClick={scrollToToday}>
           Hôm nay
         </Button>
@@ -66,7 +69,7 @@ export function RecurringWeek({ onOpen, onAdd }: Props) {
           // Chưa tải xong hoặc tải lỗi thì chưa thể nói là chưa có việc.
           range === null || loadError ? null : <EmptyState
             title="Chưa có công việc lặp lại"
-            description="Bấm nút Thêm Công việc ở trên để tạo việc lặp lại đầu tiên."
+            description={onAdd ? 'Bấm nút Thêm Công việc ở trên để tạo việc lặp lại đầu tiên.' : undefined}
           />
         ) : (
           <table className="w-max min-w-full table-fixed border-collapse text-sm">

@@ -28,6 +28,8 @@ export interface Item {
   no?: number;
   /** Số lớn nhất đã cấp cho con; giữ lại cả khi hết con. */
   lastChildNo?: number;
+  /** Space chỉ hiện làm khung cho Project được gán: chỉ đọc. API đặt, không lưu trong database. */
+  frame?: boolean;
 }
 
 export type Items = Record<string, Item>;

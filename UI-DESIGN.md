@@ -70,8 +70,8 @@ màu viền đậm. Icon trạng thái tô màu viền.
 Tên token: `--color-<tên>-bg`, `--color-<tên>-text`, `--color-<tên>-border`. Trong mã, đặt lớp
 `.status-<trạng thái>` hoặc `.flag-urgent` rồi dùng `--st-bg`, `--st-text`, `--st-border`.
 
-Chưa dùng trong mã, giữ cho sau này: Cảnh báo (`status-warning`) `#FEF3C7` / `#92400E`, tối
-`#78350F` / `#FDE68A`; Lỗi (`status-error`) `#FEE2E2` / `#991B1B`, tối `#7F1D1D` / `#FECACA`.
+Float message dùng thêm: Cảnh báo (`status-warning`) `#FEF3C7` / `#92400E`, tối `#78350F` / `#FDE68A`; Lỗi
+(`status-error`) `#FEE2E2` / `#991B1B`, tối `#7F1D1D` / `#FECACA`. Viền và icon dùng màu chữ.
 
 ### 1.5. Cấp phân cấp
 
@@ -119,7 +119,14 @@ phải có giấy phép mở, đủ dấu tiếng Việt và được đồng ý
 | Avatar, tag | tròn |
 
 - Card dùng viền 1px, **không đổ bóng**. Bóng chỉ cho popover, dropdown, drawer, modal.
-- Chuyển động 150–200ms; tôn trọng `prefers-reduced-motion`.
+- Chuyển động 150–200ms; tôn trọng `prefers-reduced-motion`. Ngoại lệ: float message trượt vào, ra 290ms (0,7 lần
+  tốc độ chuẩn).
+
+### 3.1. Frosted blur
+
+Bề mặt nổi cần hiệu ứng kính mờ thì truyền thuộc tính `frosted` (số 0–100 là độ đục của lớp nền theo theme, mặc
+định 30), không tự viết `backdrop-filter`. Phần dưới nhòe 16px. Mặc định tắt trừ float message. Ở mức 30, chữ không
+đạt AA khi phía sau là mảng đen hoặc trắng lớn trái với theme: nơi đó tăng số.
 
 ## 4. Icon
 
@@ -167,7 +174,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 **Thư viện nền:** hộp thoại, drawer, menu, tooltip và thành phần cần xử lý focus dựng trên
 **Radix UI** (không kèm giao diện). Chỉ tự viết khi thư viện chuẩn chưa hỗ trợ.
 
-**Đã có** (`src/shared/ui/`):
+**Đã có** (`src/shared/ui/`; thuộc tính đầy đủ và cách gọi: [docs/COMPONENTS.md](docs/COMPONENTS.md)):
 
 | Component | Tùy chọn |
 |---|---|
@@ -175,12 +182,15 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `Dialog` | `actions` 1–3 nút, `size`, `dismissible`, nội dung tùy ý |
 | `Drawer` | `side` trái/phải, `footer` |
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
+| `PasswordInput` | `size` md/lg; nút con mắt nằm trong ô; dùng cho mọi ô mật khẩu |
 | `DateInput` | `allowEmpty` (ô rỗng hợp lệ, dùng cho ngày không bắt buộc); chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
 | `Toggle` | Mở, đóng nhánh |
 | `ResizeHandle` | `label`, `value`, `min`, `max`, `step`, `resetValue`, `onChange`; mép phân tách dọc kéo chuột hoặc phím (mũi tên, Home, End), bấm đúp về `resetValue`; nhớ độ rộng bằng `createStoredWidth` (`shared/lib/`) |
 | `PercentSlider` | `value`, `label`, `onCommit`; giá trị % trong ô có viền (để nhận ra là bấm được) mở thanh trượt (Radix Popover) có chốt bước 10; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ |
+| `Tabs` | `label`, `items`, `onSelect`; hàng tab bằng liên kết, mỗi tab một URL |
 | `SegmentedControl` | `label`, `value`, `options`, `onChange`; chọn một trong vài chế độ (radio) |
-| `FooterNotice` | Thông báo kết quả ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
+| `FooterNotice` | **Chỉ cho xác nhận đã lưu**, ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
+| `FloatMessages` | Float message (`floatMessage.show`): mọi thông báo ngắn khác, `timeout: 5`; 3 vị trí, 4 kiểu nhấn, nền frosted |
 | `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
 | `VersionFooter` | Thanh trạng thái: `info`, số phiên bản và `action` (không bị cắt khi hẹp) bên trái; `notice` rồi `status` bên phải, `status` không bị cắt trước |
 | `Tooltip` | `content`, `side`; hiện ngay khi trỏ hoặc focus; Radix Tooltip |
@@ -188,7 +198,8 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 Khung bố cục (`src/shared/layout/`): `ModuleFrame` (`sidebarResizable`: thanh bên kéo được từ 160 đến 256px, nhớ độ
 rộng; module Dự án bật), `NotFoundPage`.
 
-Cấp ứng dụng (`src/app/auth/`, không dùng lại ở module): `AuthGate`, `LoginPage`, `LogoutButton`.
+Cấp ứng dụng (`src/app/auth/`, không dùng lại ở module): `AuthGate`, `LoginPage`, `UserMenu` (`layout` rail/list: avatar chữ cái đầu,
+Đổi mật khẩu, Đăng xuất), `ChangePasswordDialog`, `ReloginDialog`.
 
 Riêng module Dự án: `TypeBadge`, `StatusIcon`, `StatusPill`, `UrgentFlag`, `StatusField`,
 `StatusLetters`, `StatusLegend`, `UndoToast`, `UndoBar` (đổi trạng thái cả nhánh,
@@ -205,6 +216,9 @@ mờ dù đã Cancelled.
 
 Thông báo có thể phát sinh khi bảng trượt hoặc hộp thoại đang mở: Toast nằm ngoài không dùng được bằng
 bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo trong bảng, như `UndoBar`.
+
+**Theo quyền:** thao tác không có quyền thì ẩn (nút thêm, xóa, tay kéo) hoặc khóa (ô trong bảng chi tiết, kèm câu
+“Bạn chỉ có quyền xem mục này.”). Chưa được gán Space hay Project thì màn hình rỗng kèm hướng dẫn liên hệ quản trị.
 
 **Đã được đồng ý, chưa dựng:** `Field`, `Badge`/`Tag`,
 `Toolbar`, `ProgressBar`. **Để sau:** `DataTable`, menu thả xuống.
@@ -289,7 +303,7 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 
 - URL: `/<module>/<chức năng>`; tải lại trang hoặc chia sẻ liên kết mở đúng màn hình.
 - Mọi màn hình dùng `ModuleFrame`, trừ trang đăng nhập (`LoginPage`, không có thanh module).
-- Cột module chỉ có icon, mỗi mục có `aria-label` và `Tooltip` bên phải; nút đăng xuất (`LogoutButton`) ở đáy
+- Cột module chỉ có icon, mỗi mục có `aria-label` và `Tooltip` bên phải; avatar tài khoản (`UserMenu`) ở đáy
   cột. Menu trượt hiện icon kèm chữ.
 - Logo ứng dụng: icon `ClipboardCheck` trên nền `primary`; favicon `public/favicon.svg` dùng cùng hình.
 - Ô bắt buộc: nhãn có lớp `required` (dấu `*`) và ô nhập có `aria-required`.

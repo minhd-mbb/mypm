@@ -5,6 +5,7 @@ import { MAX_NOTE_LENGTH } from '../../src/modules/projects/domain/checkin';
 import { isItemId } from '../../src/modules/projects/domain/validate';
 import type { AuthDeps, AuthEnv } from '../auth/routes';
 import { limitBody, notCrossSite, sameOriginJson } from '../http';
+import { actorOf, requireWrite } from '../write/access';
 import { add, history, remove, todayCounts } from './store';
 
 const MAX_BODY_BYTES = 4096;
@@ -42,19 +43,22 @@ export function checkinRoutes({ withDb }: Pick<AuthDeps, 'withDb'>) {
   routes.get('/', async (c) => {
     const item = itemId.safeParse(c.req.query('item'));
     if (!item.success) return c.json(invalid, 400);
-    return c.json(await withDb((db) => history(db, c.get('user').id, item.data)));
+    const actor = actorOf(c.get('user'));
+    return c.json(await withDb((db) => history(db, actor, item.data)));
   });
 
   routes.post('/', sameOriginJson, limitBody(MAX_BODY_BYTES), async (c) => {
     const body = newCheckin.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json(invalid, 400);
-    const checkin = await withDb((db) => add(db, c.get('user').id, body.data.itemId, body.data.note));
+    const actor = actorOf(c.get('user'));
+    const checkin = await withDb((db) => add(db, actor, body.data.itemId, body.data.note));
     return c.json({ checkin }, 201);
   });
 
   routes.delete('/:id', notCrossSite, async (c) => {
     const id = rowId.safeParse(c.req.param('id'));
     if (!id.success) return c.json(invalid, 400);
+    requireWrite(actorOf(c.get('user')));
     await withDb((db) => remove(db, c.get('user').id, id.data));
     return c.body(null, 204);
   });

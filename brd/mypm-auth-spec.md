@@ -5,12 +5,16 @@
 
 Chữ **(AI đề xuất)** đánh dấu điểm AI bổ sung, chủ dự án đổi được.
 
+**Cập nhật 2026-12-05** ([thiết kế](../docs/superpowers/specs/2026-12-05-dang-nhap-doi-mat-khau-design.md)): có CAPTCHA tự làm,
+mật khẩu tối thiểu 8, người dùng tự đổi mật khẩu, phiên bị thu hồi được báo lý do.
+
 ## 1. Mục tiêu và phạm vi
-Hiện chỉ có **một tài khoản superadmin** (chủ dự án) đăng nhập bằng username/password. Không mở đăng ký. Địa chỉ web vẫn nằm trên Internet nên các yêu cầu bảo mật dưới đây là bắt buộc.
+Đăng nhập bằng username/password. Không mở đăng ký: Superadmin đầu tiên tạo bằng script, các tài khoản khác do Superadmin tạo
+trong ứng dụng ([quản lý user và phân quyền](../docs/superpowers/specs/2026-12-05-quan-ly-user-phan-quyen-design.md)). Địa chỉ web vẫn nằm trên Internet nên các yêu cầu bảo mật dưới đây là bắt buộc.
 
 **Nguyên tắc:** xác thực nằm hoàn toàn trong MyPM. Cloudflare chạy web, API và Hyperdrive; Supabase chỉ chứa DB. Không dùng Supabase Auth, supabase-js, RLS, Turnstile, Cloudflare Access hay Rate Limiting. Cấu hình bí mật qua biến môi trường hoặc cấu hình của nơi deploy.
 
-**Không làm:** đăng nhập một lần (SSO), quên mật khẩu, ticket reset, CAPTCHA, MFA, màn hình quản lý user, các cấp user khác và phân quyền (làm cùng module quản trị user), audit log, dashboard phiên.
+**Không làm:** đăng nhập một lần (SSO), quên mật khẩu, ticket reset, MFA, bảng nhật ký (audit log), dashboard phiên.
 
 ## 2. Phương án
 | Phương án | Được / mất | Chọn |
@@ -31,9 +35,10 @@ Chọn "tự làm trong MyPM" theo quyết định của chủ dự án. Chọn 
 - Bảng đăng nhập nằm trong schema riêng `auth_app`. Tắt Data API của Supabase.
 - Máy local vẫn dùng PostgreSQL local, theo [docs/DATABASE_LOCAL.md](../docs/DATABASE_LOCAL.md).
 
-## 4. Dữ liệu (3 bảng, tạo bằng migration, có file hoàn lại)
-- **users:** `id` uuid, `username` (duy nhất, lưu chữ thường, 3–64 ký tự (AI đề xuất)), `password_hash`, `role` (hiện chỉ có `superadmin`; không đặt ràng buộc khóa cứng danh sách giá trị), `is_active`, `created_at`, `updated_at`
-- **sessions:** `token_hash` (khóa chính), `user_id`, `created_at`, `last_seen_at`, `expires_at`
+## 4. Dữ liệu (4 bảng, tạo bằng migration, có file hoàn lại)
+- **users:** `id` uuid, `username` (duy nhất, lưu chữ thường, 3–64 ký tự (AI đề xuất)), `password_hash`, `role` (`superadmin`, `admin`, `user`, `viewer`; có ràng buộc ở database), `is_active`, `created_at`, `updated_at`
+- **sessions:** `token_hash` (khóa chính), `user_id`, `created_at`, `last_seen_at`, `expires_at`, `revoked_reason`
+- **captchas:** `id`, `answer_hash`, `ip`, `created_at`, `expires_at`
 - **login_attempts:** `id`, `username` (cắt tối đa 64 ký tự), `ip`, `success`, `attempted_at`
 - Index (AI đề xuất): `sessions (user_id)`, `login_attempts (username, ip, attempted_at)`, `login_attempts (ip, attempted_at)`.
 
@@ -44,8 +49,9 @@ Chọn "tự làm trong MyPM" theo quyết định của chủ dự án. Chọn 
 - Kiểm tra: `password_hash = extensions.crypt($password, password_hash)`
 - Luôn truyền mật khẩu bằng tham số của câu lệnh, không ghép chuỗi SQL. Không bật log giá trị tham số.
 - Log của ứng dụng và Workers không ghi thân request, câu lệnh hay tham số kèm theo lỗi database.
-- Dài tối thiểu 12 ký tự, tối đa **72 byte UTF-8** (giới hạn của bcrypt). Kiểm tra theo byte và từ chối nếu vượt, không tự cắt. Không ép ký tự đặc biệt.
-- Sai username hay sai mật khẩu đều báo: "Tên đăng nhập hoặc mật khẩu không đúng." Username không tồn tại vẫn chạy `crypt` với một hash giả cùng cost.
+- Dài tối thiểu 8 ký tự, tối đa **72 byte UTF-8** (giới hạn của bcrypt). Kiểm tra theo byte và từ chối nếu vượt, không tự cắt. Không ép ký tự đặc biệt.
+- Sai username hay sai mật khẩu đều báo: "Sai username hoặc password, hãy thử lại." Tài khoản bị khóa chỉ được báo
+  "User cần active trước khi sử dụng, thông báo admin để thực hiện." khi mật khẩu đúng. Username không tồn tại vẫn chạy `crypt` với một hash giả cùng cost.
 - Đo thời gian đăng nhập trên Supabase. Quá chậm thì báo chủ dự án, không tự hạ cost.
 
 ## 6. Phiên đăng nhập
@@ -53,12 +59,14 @@ Chọn "tự làm trong MyPM" theo quyết định của chủ dự án. Chọn 
 - Cookie `__Host-mypm_session`: HttpOnly, Secure, SameSite=Lax, Path=/. Phải thử thật trên `http://localhost`.
 - Mỗi lần đăng nhập cấp phiên mới.
 - Hết hạn sau 24 giờ không hoạt động, tối đa 7 ngày. Cập nhật `last_seen_at` tối đa 5 phút một lần.
-- Đăng xuất: xóa phiên và cookie. Reset mật khẩu: xóa mọi phiên của user đó. Xóa phiên hết hạn ngay trong lúc xử lý đăng nhập (AI đề xuất).
+- Đăng xuất: xóa phiên và cookie. Đổi, reset mật khẩu hoặc khóa: đánh dấu thu hồi mọi phiên của user đó. Xóa phiên hết hạn ngay trong lúc xử lý đăng nhập (AI đề xuất).
 
 ## 7. Bảo vệ API và giao diện
 - Một middleware Hono dùng chung (`requireUser`) kiểm tra phiên và `is_active`. Sau này thêm kiểm tra quyền tại đây.
-- Áp cho **mọi** `/api/*`; ngoại lệ duy nhất là `POST /api/auth/login`. Route mới mặc định được bảo vệ.
+- Áp cho **mọi** `/api/*`; ngoại lệ là `POST /api/auth/login` và `GET /api/auth/captcha`. Route mới mặc định được bảo vệ.
 - Chưa đăng nhập: API trả **401, thân rỗng**, giao diện chuyển về `/login`.
+- Phiên bị thu hồi mà chưa hết hạn: 401 `{"reason":"relogin"}`, chỉ còn gọi được đăng xuất; giao diện buộc đăng nhập
+  lại và bỏ thay đổi chưa lưu.
 - `/api/health`: chưa đăng nhập thì **không trả lại gì** (401 thân rỗng, không báo trạng thái hay tên database). Không có cookie phiên thì không truy vấn database. Đã đăng nhập thì trả như hiện nay; tên database ở đáy ứng dụng chỉ hiện sau đăng nhập.
 - Phần web tĩnh không được chứa dữ liệu nội bộ.
 - Không cache dùng chung (CDN, Cache API) cho phản hồi cần đăng nhập; đặt `Cache-Control: private, no-store`.
@@ -80,12 +88,19 @@ Chọn "tự làm trong MyPM" theo quyết định của chủ dự án. Chọn 
 - Đăng nhập đúng: đánh dấu thành công và xóa các lần sai của username và IP đó (AI đề xuất).
 - Trên Cloudflare lấy IP từ header `CF-Connecting-IP`; IPv6 đếm theo dải `/64`. Chạy local không tin header này, dùng một giá trị cố định (AI đề xuất).
 - Xóa bản ghi cũ hơn 30 ngày ngay trong lúc xử lý đăng nhập.
-- Chấp nhận rủi ro: dò từ nhiều IP vào một tài khoản không bị chặn riêng; dựa vào mật khẩu dài. Việc này cũng có thể làm database chậm vì bcrypt.
+- Dò từ nhiều IP vào một tài khoản không bị chặn, chỉ bị đòi mã xác nhận (mục 8.1). Chấp nhận rủi ro: mỗi IP mới vẫn có thể làm database chậm vì bcrypt.
+
+### 8.1. CAPTCHA
+- Bắt buộc ở server khi cùng username và IP đã sai ít nhất 1 lần trong 15 phút, hoặc IP đã sai ít nhất 3 lần, hoặc username đã sai ít nhất 5 lần trong 15 phút tính mọi IP.
+- 5 ký tự, vẽ bằng nét SVG; dùng một lần, hết hạn sau 5 phút, DB chỉ lưu bản băm; mỗi IP tối đa 20 mã còn hạn.
+- Thiếu mã thì từ chối trước khi kiểm mật khẩu (không tính lần sai); mã sai thì tính.
 
 ## 9. Giao diện và công cụ quản trị
 - `/login`: username, password, nút hiện/ẩn mật khẩu, trạng thái đang xử lý, thông báo lỗi. Theo design system đang dùng; cần component mới thì thảo luận trước.
 - Nút đăng xuất.
-- API: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` (chỉ trả `id`, `username`, `role`).
+- Menu avatar: đổi mật khẩu (kiểm mật khẩu hiện tại, nhập mới hai lần, phải khác cũ) và đăng xuất.
+- API: `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` (chỉ trả `id`, `username`, `role`),
+  `GET /api/auth/captcha`, `POST /api/auth/password/check`, `POST /api/auth/password`.
 - Script chạy trên máy quản trị `scripts/user.ts`: `create` (tạo superadmin) và `reset-password`. Mật khẩu nhập qua prompt ẩn, không in ra, không ghi log. Ghi lên Supabase chỉ mở ở bước Supabase (hiện mã đang chặn).
 
 ## 10. Header bảo mật khi deploy

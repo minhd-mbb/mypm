@@ -17,6 +17,7 @@ import { useProjectRoute } from '../routing';
 import { useData } from '../store/data';
 import { useCreateDrafts, type CreateDraft } from '../store/drafts';
 import { newId } from '../store/newId';
+import { useRightsOf, useRole } from '../store/rights';
 import { useProjectsUi } from '../store/ui';
 import { ROOT_PARENT } from '../url';
 import { BulkReview } from './BulkReview';
@@ -45,7 +46,11 @@ type Mode = 'one' | 'many';
 export function CreatePanel({ tree }: { tree: Tree }) {
   const { newParentId } = useProjectRoute();
   const parent = newParentId && newParentId !== ROOT_PARENT ? tree.byId[newParentId] : null;
+  const rights = useRightsOf();
+  const role = useRole();
   if (!newParentId || parent === undefined) return null;
+  // Địa chỉ gõ tay cũng không mở được bảng thêm mục không có quyền.
+  if (parent ? !rights(parent.id).add : role !== 'superadmin') return null;
   // key: sang cha khác thì bỏ lỗi và hộp xác nhận đang mở.
   return <Form key={newParentId} parent={parent} />;
 }

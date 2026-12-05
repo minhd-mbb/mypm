@@ -71,6 +71,20 @@
       "when": 1796184765201,
       "tag": "0009_revoke_new_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796446760388,
+      "tag": "0010_captcha_revoke",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796448128531,
+      "tag": "0011_users_grants",
+      "breakpoints": true
     }
   ]
 }

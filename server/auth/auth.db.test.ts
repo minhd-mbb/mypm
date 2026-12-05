@@ -62,7 +62,7 @@ describe('tài khoản', () => {
   });
 
   it.each([
-    ['mật khẩu ngắn', NAME, 'a'.repeat(11)],
+    ['mật khẩu ngắn', NAME, 'a'.repeat(7)],
     ['username ngắn', 'ab', PASSWORD],
   ])('từ chối %s', async (_, name, password) => {
     await expect(createUser(db, name, password)).rejects.toThrow(RuleError);
@@ -79,14 +79,16 @@ describe('tài khoản', () => {
   it('tài khoản bị khóa: không đăng nhập được, phiên cũ mất hiệu lực', async () => {
     const token = await login();
     await sql`update auth_app.users set is_active = false`;
-    expect(await verifyCredentials(db, NAME, PASSWORD)).toBeNull();
-    expect(await findSession(db, token)).toBeNull();
+    expect(await verifyCredentials(db, NAME, PASSWORD)).toBe('inactive');
+    // Sai mật khẩu thì không cho biết tài khoản bị khóa.
+    expect(await verifyCredentials(db, NAME, OTHER)).toBeNull();
+    expect(await findSession(db, token)).toBe('revoked');
   });
 
   it('đổi mật khẩu: mật khẩu cũ và phiên cũ hết dùng được', async () => {
     const token = await login();
     await resetPassword(db, NAME, OTHER);
-    expect(await findSession(db, token)).toBeNull();
+    expect(await findSession(db, token)).toBe('revoked');
     expect(await verifyCredentials(db, NAME, PASSWORD)).toBeNull();
     expect(await verifyCredentials(db, NAME, OTHER)).not.toBeNull();
   });

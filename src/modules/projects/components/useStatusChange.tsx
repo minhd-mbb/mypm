@@ -3,6 +3,7 @@ import { Dialog } from '../../../shared/ui/Dialog';
 import { setSubtreeStatus } from '../domain/status';
 import { PARENT_STATUSES, STATUS_LABEL, STATUSES, type Computed, type ParentStatus, type Status } from '../domain/types';
 import { useData } from '../store/data';
+import { useRights } from '../store/rights';
 
 interface Pending {
   status: ParentStatus;
@@ -16,6 +17,8 @@ interface Pending {
  */
 export function useStatusChange(node: Computed): {
   allowed: readonly Status[];
+  /** `false`: người này chỉ xem được mục. */
+  edit: boolean;
   choose: (status: Status) => void;
   dialog: ReactNode;
 } {
@@ -23,7 +26,8 @@ export function useStatusChange(node: Computed): {
   const apply = useData((s) => s.setSubtreeStatus);
   const [pending, setPending] = useState<Pending | null>(null);
   const isParent = node.childIds.length > 0;
-  const allowed: readonly Status[] = isParent ? PARENT_STATUSES : STATUSES;
+  const { edit } = useRights(node.id);
+  const allowed: readonly Status[] = !edit ? [] : isParent ? PARENT_STATUSES : STATUSES;
 
   const choose = (status: Status) => {
     if (status === node.status || !allowed.includes(status)) return;
@@ -48,5 +52,5 @@ export function useStatusChange(node: Computed): {
     />
   );
 
-  return { allowed, choose, dialog };
+  return { allowed, edit, choose, dialog };
 }

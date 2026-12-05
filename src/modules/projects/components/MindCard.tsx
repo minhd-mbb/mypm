@@ -5,6 +5,7 @@ import { MAX_NAME_LENGTH } from '../domain/changes';
 import type { Computed } from '../domain/types';
 import { isFilledName } from '../domain/validate';
 import { useData } from '../store/data';
+import { useRights } from '../store/rights';
 import { AddButton } from './AddButton';
 import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
 
@@ -38,6 +39,7 @@ function NodeTitle({ item, className, onSelect }: { item: Computed; className: s
   const [draft, setDraft] = useState<string | null>(null);
   /** Đã áp dụng hoặc bỏ: sự kiện rời ô đến sau không làm gì nữa. */
   const closed = useRef(true);
+  const { edit } = useRights(item.id);
 
   const close = (save: boolean) => {
     if (closed.current) return;
@@ -47,6 +49,13 @@ function NodeTitle({ item, className, onSelect }: { item: Computed; className: s
     setDraft(null);
   };
 
+  if (!edit) {
+    return (
+      <span title={item.name} className={`min-w-0 flex-1 truncate text-sm font-medium ${className}`}>
+        {item.name}
+      </span>
+    );
+  }
   if (draft === null) {
     return (
       <span className="flex min-w-0 flex-1">

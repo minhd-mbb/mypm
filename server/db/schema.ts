@@ -16,6 +16,7 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { ROLES } from '../../src/modules/projects/domain/access';
 import {
   MAX_ASSIGNEE_LENGTH,
   MAX_DESCRIPTION_LENGTH,
@@ -92,8 +93,8 @@ export const users = authApp.table(
     /** Lưu chữ thường. */
     username: text('username').notNull().unique(),
     passwordHash: text('password_hash').notNull(),
-    /** Không ràng buộc danh sách giá trị: sau này có thêm cấp user. */
-    role: text('role').notNull().default('superadmin'),
+    /** Mặc định cấp thấp nhất: quyền cao hơn phải được ghi rõ. */
+    role: text('role').notNull().default('viewer'),
     isActive: boolean('is_active').notNull().default(true),
     createdAt: moment('created_at').defaultNow(),
     updatedAt: moment('updated_at').defaultNow(),
@@ -103,6 +104,7 @@ export const users = authApp.table(
       'users_username_check',
       sql`char_length(${table.username}) between 3 and 64 and ${table.username} = lower(${table.username})`,
     ),
+    check('users_role_check', oneOf(table.role, ROLES)),
   ],
 );
 
@@ -117,8 +119,37 @@ export const sessions = authApp.table(
     createdAt: moment('created_at').defaultNow(),
     lastSeenAt: moment('last_seen_at').defaultNow(),
     expiresAt: moment('expires_at'),
+    /** Khác null: phiên bị thu hồi (đổi mật khẩu, khóa tài khoản). Giữ dòng để báo được lý do. */
+    revokedReason: text('revoked_reason'),
   },
   (table) => [index('sessions_user_index').on(table.userId)],
+);
+
+/** Space, Project được gán cho user (Superadmin không cần). Xóa user hoặc mục thì xóa theo. */
+export const grants = authApp.table(
+  'grants',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.itemId] }), index('grants_item_index').on(table.itemId)],
+);
+
+/** Mã xác nhận khi đăng nhập; chỉ lưu bản băm của đáp án, xóa ngay khi dùng. */
+export const captchas = authApp.table(
+  'captchas',
+  {
+    id: text('id').primaryKey(),
+    answerHash: text('answer_hash').notNull(),
+    ip: text('ip').notNull(),
+    createdAt: moment('created_at').defaultNow(),
+    expiresAt: moment('expires_at'),
+  },
+  (table) => [index('captchas_ip_index').on(table.ip, table.createdAt)],
 );
 
 export const loginAttempts = authApp.table(

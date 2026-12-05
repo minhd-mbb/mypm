@@ -3,6 +3,7 @@ import { Tooltip } from '../../../shared/ui/Tooltip';
 import { childTypeOf } from '../domain/remove';
 import { TYPE_LABEL, type Item } from '../domain/types';
 import { useProjectRoute } from '../routing';
+import { useRights, useRole } from '../store/rights';
 import { ROOT_PARENT } from '../url';
 
 interface PlusProps {
@@ -52,7 +53,8 @@ export function AddButton({
 }) {
   const { openCreate } = useProjectRoute();
   const child = childTypeOf(node.type);
-  if (!child) return null;
+  const { add } = useRights(node.id);
+  if (!child || !add) return null;
   return (
     <PlusButton
       tip={`Thêm ${TYPE_LABEL[child]}`}
@@ -68,6 +70,8 @@ export function AddButton({
 export function AddSpaceButton({ onOpen }: { onOpen: () => void }) {
   const { openCreate } = useProjectRoute();
   const label = `Thêm ${TYPE_LABEL.space}`;
+  // Chỉ Superadmin tạo Space.
+  if (useRole() !== 'superadmin') return null;
   return (
     <PlusButton
       tip={label}

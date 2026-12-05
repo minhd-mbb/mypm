@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { registerLogoutGuard } from '../../../shared/auth/logout';
+import { logoutGuard, registerLogoutGuard } from '../../../shared/auth/logout';
 import { Unauthorized, useSession } from '../../../shared/auth/session';
 import { duration } from '../../../shared/lib/dates';
 import type { Change, NewBatch, NewItem, SaveResult } from '../domain/changes';
@@ -297,8 +297,17 @@ export const useData = create<DataState>()((set, get) => {
   };
 });
 
+/** Người đăng nhập gần nhất trên trang này. */
+let owner = useSession.getState().user?.id;
 useSession.subscribe((session, previous) => {
-  if (session.status === 'in' && previous.status !== 'in') queue.resume();
+  if (session.status !== 'in') return;
+  const id = session.user?.id;
+  const other = id !== undefined && owner !== undefined && owner !== id;
+  owner = id ?? owner;
+  if (previous.status === 'in') return;
+  // Người khác đăng nhập: thay đổi chưa gửi là của người trước, không được gửi bằng phiên mới.
+  if (other) logoutGuard.discard();
+  else queue.resume();
 });
 
 registerLogoutGuard({
@@ -308,7 +317,12 @@ registerLogoutGuard({
     return queue.flush();
   },
   hasUnsaved,
-  discard: discardUnsaved,
+  // Chỉ gọi khi rời phiên: bỏ cả thay đổi chưa gửi được và mục đang chờ xóa.
+  discard: () => {
+    useData.setState({ undo: null });
+    queue.clear();
+    discardUnsaved();
+  },
 });
 
 guardPage(

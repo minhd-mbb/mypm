@@ -1,5 +1,6 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
+import { frostProps } from '../lib/frosted';
 import { useReturnFocus } from './useReturnFocus';
 
 export interface DrawerProps {
@@ -10,6 +11,8 @@ export interface DrawerProps {
   title: string;
   /** Phần cố định ở đáy, thường chứa nút. */
   footer?: ReactNode;
+  /** Nền mờ kiểu kính: `true` đục 30%, hoặc 0–100. Mặc định tắt. */
+  frosted?: boolean | number;
   children: ReactNode;
 }
 
@@ -19,8 +22,9 @@ const SIDE = {
 } as const;
 
 /** Bảng trượt từ cạnh màn hình: giữ focus, đóng bằng Esc hoặc bấm nền mờ. */
-export function Drawer({ open, onClose, side, title, footer, children }: DrawerProps) {
+export function Drawer({ open, onClose, side, title, footer, frosted, children }: DrawerProps) {
   const focus = useReturnFocus();
+  const frost = frostProps(frosted);
   return (
     <RadixDialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <RadixDialog.Portal>
@@ -28,7 +32,8 @@ export function Drawer({ open, onClose, side, title, footer, children }: DrawerP
         <RadixDialog.Content
           {...focus}
           aria-describedby={undefined}
-          className={`fixed inset-y-0 z-50 flex flex-col border-line bg-surface text-ink shadow-2xl focus:outline-none ${SIDE[side]}`}
+          style={frost.style}
+          className={`${frost.className} fixed inset-y-0 z-50 flex flex-col border-line bg-surface text-ink shadow-2xl focus:outline-none ${SIDE[side]}`}
         >
           <RadixDialog.Title className="sr-only">{title}</RadixDialog.Title>
           {children}

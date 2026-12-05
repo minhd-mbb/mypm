@@ -14,6 +14,7 @@ import { STATUSES } from '../../src/modules/projects/domain/types';
 import { isDate, isFilledName, isItemId } from '../../src/modules/projects/domain/validate';
 import type { AuthDeps, AuthEnv } from '../auth/routes';
 import { limitBody, notCrossSite, sameOriginJson } from '../http';
+import { actorOf, requireWrite } from '../write/access';
 import { create, latestMarkDate, list, mark, remove, unmark, update } from './store';
 
 /** Đủ cho mô tả dài nhất kể cả khi mỗi ký tự bị escape thành 6 byte. */
@@ -72,6 +73,12 @@ const range = z
 
 export function recurringRoutes({ withDb }: Pick<AuthDeps, 'withDb'>) {
   const routes = new Hono<AuthEnv>();
+
+  // Viewer chỉ đọc.
+  routes.use('*', async (c, next) => {
+    if (c.req.method !== 'GET') requireWrite(actorOf(c.get('user')));
+    await next();
+  });
 
   routes.get('/', async (c) => {
     const parsed = range.safeParse({ from: c.req.query('from'), to: c.req.query('to') });

@@ -3,6 +3,29 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2026-12-05
+
+- Thêm thiết kế (chờ duyệt) `docs/superpowers/specs/2026-12-05-float-message-frosted-design.md`: component float message, thuộc tính frosted blur, tài liệu component (đợt A).
+- Chủ dự án duyệt thiết kế đợt A, giữ `FooterNotice` riêng cho xác nhận đã lưu; thêm kế hoạch `docs/superpowers/plans/2026-12-05-float-message-frosted.md`.
+- Float message dùng chung: `shared/lib/floatMessage.ts`, `shared/ui/FloatMessages.tsx` (trên Radix Toast); token `status-warning`, `status-error` (REQ-20261205-02).
+- Frosted blur: thuộc tính `frosted` cho `Dialog`, `Drawer`, float message; `shared/lib/frosted.ts` (REQ-20261205-01).
+- Thông báo check-in, đổi thứ tự, xóa việc lặp lại, thêm nhanh ở Mindmap chuyển từ thanh trạng thái sang float message 5 giây (REQ-20261205-02).
+- Thêm `docs/COMPONENTS.md`; `AGENTS.md` thêm quy tắc dùng float message; sửa `UI-DESIGN.md`, BRD THEM-09 (REQ-20261205-02).
+- Nút Đặt lại thứ tự (dùng chung cho Danh sách, Gantt, Mindmap) báo float message “Đã đặt lại thứ tự” sau khi đồng ý (REQ-20261205-02).
+- Thêm thiết kế (chờ duyệt) đợt B `docs/superpowers/specs/2026-12-05-dang-nhap-doi-mat-khau-design.md` và đợt C `docs/superpowers/specs/2026-12-05-quan-ly-user-phan-quyen-design.md`.
+- Máy phát triển: `npm install` để cài `@radix-ui/react-popover` đã khai báo từ trước nhưng chưa có trên máy; `package.json`, `package-lock.json` không đổi.
+- Chủ dự án duyệt thiết kế đợt B, C; thêm kế hoạch `docs/superpowers/plans/2026-12-05-dang-nhap-doi-mat-khau.md`.
+- Đăng nhập: ô lớn, con mắt trong ô, CAPTCHA tự vẽ bắt buộc ở server sau lần sai, thông báo lỗi mới kèm số lượt (REQ-20261205-03).
+- Menu avatar thay nút đăng xuất; đổi mật khẩu 2 bước; phiên bị thu hồi thì buộc đăng nhập lại (REQ-20261205-05).
+- Mật khẩu tối thiểu 8 (trước là 12). Migration `0010_captcha_revoke`: **chạy `db:migrate` trên Supabase trước khi push**; database dev cũng phải migrate thì mới đăng nhập được.
+- Chủ dự án duyệt thiết kế đợt C; thêm kế hoạch `docs/superpowers/plans/2026-12-05-quan-ly-user-phan-quyen.md` (REQ-20261205-04).
+- Phân quyền theo level và Space/Project được gán, kiểm ở server cho mọi đường đọc, ghi; migration `0011_users_grants`: **chạy `db:migrate` trên Supabase trước khi push** (REQ-20261205-04).
+- API `/api/users` và màn hình Cài đặt → Người dùng (thông tin, phân quyền, cấp lại mật khẩu); component `Tabs` (REQ-20261205-04).
+- Bốn view ẩn, khóa thao tác theo quyền; `PercentSlider` thêm `disabled`; người khác đăng nhập trên cùng trang thì bỏ thay đổi chưa gửi và tải lại (REQ-20261205-04).
+- Cập nhật BRD mục 4, đặc tả đăng nhập, chính sách ghi, `docs/COMPONENTS.md`, `UI-DESIGN.md`, traceability.
+- Review độc lập phần xác thực, phân quyền; `docs/DEPLOY_CLOUDFLARE.md` thêm cảnh báo khi quay về bản có trước phân quyền (REQ-20261205-04).
+- Đăng nhập: username sai 5 lần trong 15 phút (mọi IP) thì địa chỉ mới cũng phải nhập CAPTCHA, chống dò từ nhiều địa chỉ; `server/auth/attempts.ts` (REQ-20261205-03).
+
 ## 2026-12-02
 
 - Thêm thiết kế ngắn `docs/superpowers/specs/2026-12-02-keo-tha-thu-tu-design.md`: thứ tự mặc định theo ngày bắt đầu, kéo thả đổi thứ tự dùng chung cho ba view, nút Đặt lại thứ tự (đợt B).

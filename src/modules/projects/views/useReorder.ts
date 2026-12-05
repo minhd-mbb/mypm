@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { useNotice } from '../../../shared/lib/notice';
+import { floatMessage } from '../../../shared/lib/floatMessage';
 import type { ReorderDragProps } from '../components/ReorderHandle';
 import { dropSlot, placeAmong, ROOT_KEY, sameList, stepAmong } from '../domain/order';
 import { rowGroup } from '../domain/outline';
@@ -44,7 +44,6 @@ function centerOf(id: string): number | null {
  */
 export function useReorder(tree: Tree, rows: readonly { node: Computed; depth: number }[]) {
   const setOrder = useProjectsUi((s) => s.setOrder);
-  const showNotice = useNotice((s) => s.show);
   const [drag, setDrag] = useState<DragState | null>(null);
   /** Mục đang được kéo bằng con trỏ; `null` sau Esc hoặc khi thả. */
   const active = useRef<string | null>(null);
@@ -66,7 +65,7 @@ export function useReorder(tree: Tree, rows: readonly { node: Computed; depth: n
 
   const move = (id: string, delta: -1 | 1) => {
     if (!save(id, stepAmong(fullOf(id), siblingsOf(id), id, delta))) return;
-    showNotice(`Đã dời “${tree.byId[id].name}” ${delta < 0 ? 'lên trên' : 'xuống dưới'}`);
+    floatMessage.show({ content: `Đã dời “${tree.byId[id].name}” ${delta < 0 ? 'lên trên' : 'xuống dưới'}`, highlight: 'success', timeout: 5 });
   };
 
   const dropAt = (id: string, beforeId: string | null) =>

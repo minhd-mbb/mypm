@@ -1,7 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { CircleCheck, ScrollText, X } from 'lucide-react';
 import { useRef, useState, type FormEvent, type ReactElement } from 'react';
-import { useNotice } from '../../../shared/lib/notice';
+import { floatMessage } from '../../../shared/lib/floatMessage';
 import { Button } from '../../../shared/ui/Button';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { MAX_NOTE_LENGTH } from '../domain/checkin';
@@ -29,7 +29,6 @@ export function CheckInPopup({ node, onHistory, tooltip, children }: Props) {
   const [sending, setSending] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const checkIn = useCheckins((s) => s.checkIn);
-  const showNotice = useNotice((s) => s.show);
   /** Popup còn mở khi lệnh gửi trả lời; đã đóng thì lỗi phải báo ở chỗ khác. */
   const stillOpen = useRef(false);
 
@@ -51,10 +50,10 @@ export function CheckInPopup({ node, onHistory, tooltip, children }: Props) {
     setSending(false);
     if (!result.ok) {
       if (stillOpen.current) setError(result.error);
-      else showNotice(`Chưa check-in được “${node.name}”: ${result.error}`);
+      else floatMessage.show({ content: `Chưa check-in được “${node.name}”: ${result.error}`, highlight: 'error', timeout: 5 });
       return;
     }
-    showNotice(`Đã check-in “${node.name}”`);
+    floatMessage.show({ content: `Đã check-in “${node.name}”`, highlight: 'success', timeout: 5 });
     change(false);
   };
 

@@ -151,6 +151,16 @@ npm run dev
 
 ## Quay lại bản trước
 
+**Cảnh báo: quay về bản có trước phân quyền (trước build 261205) thì mọi tài khoản đang active có toàn quyền.** Mã
+cũ không biết level và quyền được gán, cũng không biết phiên đã bị thu hồi. Trước khi quay về bản như vậy:
+
+1. Trong Cài đặt → Người dùng, chuyển mọi user không phải Superadmin sang inactive.
+2. Trong SQL Editor của Supabase, xóa các phiên đã thu hồi để chúng không sống lại:
+
+```sql
+delete from auth_app.sessions where revoked_reason is not null;
+```
+
 ```powershell
 npx wrangler rollback --env-file wrangler.empty.env
 ```

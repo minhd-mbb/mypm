@@ -13,6 +13,7 @@ MyPM là super app phục vụ nhu cầu cá nhân của chủ dự án. Chức 
 | [CODING_STANDARD_AI.md](CODING_STANDARD_AI.md) | Quy tắc lập trình và an toàn thông tin | Trước khi viết code |
 | [CLOUD_FLARE.md](CLOUD_FLARE.md) | Giữ trong giới hạn Cloudflare gói Free | Trước khi viết API hoặc cấu hình triển khai |
 | [UI-DESIGN.md](UI-DESIGN.md) | Quy tắc giao diện, nguồn tham chiếu duy nhất về thiết kế | Trước khi sửa giao diện |
+| [docs/COMPONENTS.md](docs/COMPONENTS.md) | Thuộc tính, cách gọi các component dùng chung | Trước khi dùng, thêm hoặc đổi component |
 | [brd/BRD_myPM.md](brd/BRD_myPM.md) | Yêu cầu nghiệp vụ | Trước khi làm hoặc đổi chức năng |
 | [TRACEABILITY.md](TRACEABILITY.md) | Yêu cầu nào đã làm, nằm ở đâu | Bước 3 của quy trình |
 | [CHANGE_LOGS.md](CHANGE_LOGS.md) | Thay đổi theo ngày | Để nắm tình hình gần nhất |
@@ -65,6 +66,12 @@ hàm tiện ích, token, mẫu dữ liệu) thay vì viết riêng cho từng m�
   tình huống sau này.
 - "Thích hợp" nghĩa là đã dùng từ hai nơi, hoặc đã thấy rõ sẽ dùng lại trong BRD. Chưa thấy rõ thì
   giữ đơn giản; không dựng tùy chọn chỉ để phòng xa.
+
+**Thông báo:** chức năng có hiển thị thông báo phải dùng **float message** (`floatMessage.show`) với
+`timeout: 5` giây. Riêng xác nhận đã lưu (sau khi bấm Save) dùng `FooterNotice` ở thanh trạng thái. Thanh Hoàn tác
+(có nút hành động), lỗi cạnh ô nhập và trạng thái đang lưu giữ cách hiện riêng.
+
+Thêm component dùng chung hoặc đổi thuộc tính thì cập nhật [docs/COMPONENTS.md](docs/COMPONENTS.md) trong cùng thay đổi.
 
 ## 3. Giai đoạn hiện tại
 

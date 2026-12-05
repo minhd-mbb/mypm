@@ -12,7 +12,7 @@ const serve = (handler: (url: string, init?: RequestInit) => Promise<Response>) 
   return fetch;
 };
 
-beforeEach(() => useSession.setState({ status: 'unknown', user: null }));
+beforeEach(() => useSession.setState({ status: 'unknown', user: null, relogin: false, passwordChanging: false }));
 
 describe('check', () => {
   it('còn phiên thì vào', async () => {
@@ -50,18 +50,33 @@ describe('login', () => {
   });
 
   it.each([
-    [401, 'Tên đăng nhập hoặc mật khẩu không đúng.'],
+    [401, 'Sai username hoặc password, hãy thử lại.'],
     [429, 'Thử quá nhiều lần. Đợi 15 phút rồi thử lại.'],
   ])('mã %i trả lời nhắn của API', async (status, error) => {
     useSession.setState({ status: 'out' });
     serve(reply(status, { error }));
-    await expect(state().login('thu', 'sai')).resolves.toBe(error);
+    await expect(state().login('thu', 'sai')).resolves.toEqual({ message: error });
     expect(state().status).toBe('out');
+  });
+
+  it('gửi kèm mã xác nhận và trả mã mới của API', async () => {
+    const captcha = { id: 'c2', image: 'data:image/svg+xml;base64,AA==' };
+    const fetch = serve(reply(401, { error: 'Mã xác nhận không đúng, hãy thử lại.', code: 'captcha', captcha }));
+    await expect(state().login('thu', 'sai', { id: 'c1', answer: 'ACDEF' })).resolves.toEqual({
+      message: 'Mã xác nhận không đúng, hãy thử lại.',
+      captcha,
+    });
+    expect(fetch.mock.calls[0][1]!.body).toBe('{"username":"thu","password":"sai","captchaId":"c1","captcha":"ACDEF"}');
+  });
+
+  it('bỏ ảnh mã không phải dạng data của ảnh SVG', async () => {
+    serve(reply(401, { error: 'x', captcha: { id: 'c', image: 'https://example.test/a.png' } }));
+    await expect(state().login('thu', 'sai')).resolves.toEqual({ message: 'x' });
   });
 
   it('mở sai địa chỉ (403) thì chỉ ra địa chỉ, không đổ cho kết nối', async () => {
     serve(reply(403, { error: 'Không được phép.' }));
-    const message = await state().login('thu', 'mat-khau-thu');
+    const message = (await state().login('thu', 'mat-khau-thu'))!.message;
     expect(message).toContain('địa chỉ');
     expect(message).toContain('APP_ORIGIN');
     expect(message).not.toContain('kết nối');
@@ -72,7 +87,9 @@ describe('login', () => {
     ['lỗi máy chủ', reply(500, { error: 'Lỗi máy chủ.' })],
   ])('%s thì nhắn chung', async (_, handler) => {
     serve(handler);
-    await expect(state().login('thu', 'sai')).resolves.toBe('Không đăng nhập được. Kiểm tra kết nối rồi thử lại.');
+    await expect(state().login('thu', 'sai')).resolves.toEqual({
+      message: 'Không đăng nhập được. Kiểm tra kết nối rồi thử lại.',
+    });
   });
 });
 
@@ -104,5 +121,68 @@ describe('apiFetch', () => {
     serve(reply(500, {}));
     expect((await apiFetch('/api/items')).status).toBe(500);
     expect(state().status).toBe('in');
+  });
+});
+
+describe('phiên bị thu hồi', () => {
+  beforeEach(() => useSession.setState({ status: 'in', user: USER }));
+  const revoked = reply(401, { reason: 'relogin' });
+
+  it('apiFetch bật cờ đăng nhập lại, giữ nguyên trang', async () => {
+    serve(revoked);
+    await expect(apiFetch('/api/items')).rejects.toBeInstanceOf(Unauthorized);
+    expect(state()).toMatchObject({ status: 'in', relogin: true });
+  });
+
+  it('mở trang bằng phiên đã thu hồi: về trang đăng nhập kèm cờ', async () => {
+    useSession.setState({ status: 'unknown', user: null });
+    serve(revoked);
+    await state().check();
+    expect(state()).toMatchObject({ status: 'out', relogin: true });
+  });
+
+  it.each([
+    ['bị thu hồi', revoked, { status: 'in', relogin: true }],
+    ['hết phiên thường', reply(401), { status: 'out', relogin: false }],
+    ['mất mạng', offline, { status: 'in', relogin: false }],
+    ['còn phiên', reply(200, { user: USER }), { status: 'in', relogin: false }],
+  ])('verify khi %s', async (_, handler, expected) => {
+    serve(handler);
+    await state().verify();
+    expect(state()).toMatchObject(expected);
+  });
+
+  it('đang tự đổi mật khẩu thì không báo đăng nhập lại', async () => {
+    useSession.setState({ passwordChanging: true });
+    serve(revoked);
+    await expect(apiFetch('/api/items')).rejects.toBeInstanceOf(Unauthorized);
+    expect(state()).toMatchObject({ status: 'in', relogin: false });
+  });
+});
+
+describe('đổi mật khẩu', () => {
+  beforeEach(() => useSession.setState({ status: 'in', user: USER }));
+
+  it('kiểm mật khẩu hiện tại: đúng thì null, sai thì câu của API', async () => {
+    serve(reply(204));
+    await expect(state().checkPassword('cu')).resolves.toBeNull();
+    serve(reply(400, { error: 'Mật khẩu hiện tại không đúng.' }));
+    await expect(state().checkPassword('sai')).resolves.toBe('Mật khẩu hiện tại không đúng.');
+    expect(state().status).toBe('in');
+  });
+
+  it('đổi được thì giữ cờ để không báo đăng nhập lại', async () => {
+    serve(reply(204));
+    await expect(state().changePassword('cu', 'moi')).resolves.toBeNull();
+    expect(state().passwordChanging).toBe(true);
+  });
+
+  it.each([
+    ['API từ chối', reply(400, { error: 'Mật khẩu cần ít nhất 8 ký tự.' }), 'Mật khẩu cần ít nhất 8 ký tự.'],
+    ['mất mạng', offline, 'Không đổi được mật khẩu. Kiểm tra kết nối rồi thử lại.'],
+  ])('%s thì bỏ cờ và báo lỗi', async (_, handler, message) => {
+    serve(handler);
+    await expect(state().changePassword('cu', 'moi')).resolves.toBe(message);
+    expect(state().passwordChanging).toBe(false);
   });
 });

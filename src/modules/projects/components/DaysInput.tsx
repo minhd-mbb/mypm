@@ -20,11 +20,13 @@ export function DaysInput({
   value,
   label,
   onCommit,
+  disabled,
 }: {
   value: number;
   /** Tên cho trình đọc màn hình. */
   label: string;
   onCommit: (days: number) => void;
+  disabled?: boolean;
 }) {
   const [text, setText] = useState(String(value));
   useEffect(() => setText(String(value)), [value]);
@@ -70,6 +72,7 @@ export function DaysInput({
         <input
           ref={input}
           type="number"
+          disabled={disabled}
           inputMode="numeric"
           min={1}
           max={MAX_DURATION}

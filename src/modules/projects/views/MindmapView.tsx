@@ -22,13 +22,14 @@ import { ResetOrderButton } from '../components/ResetOrderButton';
 import { Button } from '../../../shared/ui/Button';
 import { FooterNotice } from '../../../shared/ui/FooterNotice';
 import { Tooltip } from '../../../shared/ui/Tooltip';
-import { useNotice } from '../../../shared/lib/notice';
+import { floatMessage } from '../../../shared/lib/floatMessage';
 import { isFiltering, matchesFilter } from '../domain/filter';
 import { columnDrop, placeAmong, sameList } from '../domain/order';
 import { quickChild } from '../domain/quick';
 import { buildTree, canMove, pathTo, subtreeIds, type Tree } from '../domain/tree';
 import { TYPE_LABEL, parentTypeOf, type Computed } from '../domain/types';
 import { useData } from '../store/data';
+import { useRightsOf, useRole } from '../store/rights';
 import { newId } from '../store/newId';
 import { useTheme } from '../../../shared/theme';
 import { useProjectRoute } from '../routing';
@@ -70,7 +71,8 @@ function Mindmap({ tree }: { tree: Tree }) {
   const filter = useProjectsUi((s) => s.filter);
   const { getIntersectingNodes, fitView, setCenter } = useReactFlow<CardNode>();
   const create = useData((s) => s.create);
-  const showNotice = useNotice((s) => s.show);
+  const rights = useRightsOf();
+  const role = useRole();
   /** Node vừa bấm, vừa tạo hoặc vừa tìm. */
   const [selected, setSelected] = useState<string | null>(null);
   /** Các mục đang chờ tạo cấp dưới. */
@@ -89,7 +91,7 @@ function Mindmap({ tree }: { tree: Tree }) {
     waiting.current.delete(parentId);
     setBusy([...waiting.current]);
     if (!result.ok) {
-      showNotice(result.error);
+      floatMessage.show({ content: result.error, highlight: 'error', timeout: 5 });
       return;
     }
     delete retryIds.current[parentId];
@@ -98,7 +100,7 @@ function Mindmap({ tree }: { tree: Tree }) {
     const current = useProjectsUi.getState().filter;
     const node = buildTree(useData.getState().items).byId[input.id];
     if (isFiltering(current) && !matchesFilter(node, current)) {
-      showNotice(`Đã thêm ${TYPE_LABEL[node.type]} “${node.name}”, đang bị bộ lọc ẩn`);
+      floatMessage.show({ content: `Đã thêm ${TYPE_LABEL[node.type]} “${node.name}”, đang bị bộ lọc ẩn`, highlight: 'warning', timeout: 5 });
     }
   };
   // Node chỉ dựng lại khi nội dung đổi, nên gọi qua ref để luôn dùng dữ liệu mới nhất.
@@ -221,7 +223,7 @@ function Mindmap({ tree }: { tree: Tree }) {
     const distance = (other: CardNode) =>
       Math.hypot(other.position.x - node.position.x, other.position.y - node.position.y);
     return getIntersectingNodes(node)
-      .filter((other) => canMove(items, node.id, other.id))
+      .filter((other) => canMove(items, node.id, other.id) && rights(node.id).remove && rights(other.id).add)
       .sort((a, b) => distance(a) - distance(b))[0];
   };
 
@@ -330,7 +332,9 @@ function Mindmap({ tree }: { tree: Tree }) {
         </div>
         <StatusLegend />
       </div>
-      <p className="hidden shrink-0 px-3 pb-2 text-xs text-slate-500 md:block">{hint}</p>
+      <p className="hidden shrink-0 px-3 pb-2 text-xs text-slate-500 md:block">
+        {role === 'viewer' ? 'Kéo một nút vào khoảng giữa các nút cùng cha để đổi thứ tự hiển thị.' : hint}
+      </p>
       <FilterArea empty={empty} className="border-t border-slate-200 dark:border-slate-800">
         <ReactFlow<CardNode>
           nodes={nodes}

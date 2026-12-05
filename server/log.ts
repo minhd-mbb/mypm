@@ -27,3 +27,8 @@ export function errorText(error: unknown): string {
 export function logError(where: string, error: unknown): void {
   console.error(where, errorText(error));
 }
+
+/** Sự kiện bảo mật (ai làm gì). Không đưa mật khẩu, mã xác nhận hay token vào `message`. */
+export function logEvent(where: string, message: string): void {
+  console.log(where, message);
+}

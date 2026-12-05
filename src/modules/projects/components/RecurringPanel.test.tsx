@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, formatDate, todayIso, weekday } from '../../../shared/lib/dates';
+import { useFloatMessages } from '../../../shared/lib/floatMessage';
 import { useNotice } from '../../../shared/lib/notice';
 import { resetStore, type FakeApi } from '../../../test/api';
 import { task } from '../../../test/recurring';
@@ -242,6 +243,7 @@ describe('RecurringPanel: việc có sẵn', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(api.recurring).toEqual({});
     expect(api.recurringMarks).toEqual([]);
+    expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ content: 'Đã xóa “Báo cáo tuần”', highlight: 'success', timeout: 5 });
   });
 
   it('xóa lỗi thì ở lại và báo', async () => {

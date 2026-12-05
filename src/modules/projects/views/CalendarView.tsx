@@ -10,6 +10,7 @@ import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
 import { OccurrenceBadge, OccurrenceLegend } from '../components/OccurrenceBadge';
 import { RecurringPanel } from '../components/RecurringPanel';
 import { RecurringWeek } from '../components/RecurringWeek';
+import { useRole } from '../store/rights';
 import { occurrencesBetween } from '../domain/recurrence';
 import { markKey, useRecurring } from '../store/recurring';
 
@@ -22,7 +23,8 @@ const MAX_PER_DAY = 4;
 
 interface MonthProps {
   onOpen: (taskId: string, date: string | null) => void;
-  onAdd: () => void;
+  /** Vắng: người này không được thêm. */
+  onAdd?: () => void;
 }
 
 /** Lưới tháng (FullCalendar) hiện từng lần xuất hiện của việc lặp lại bằng badge. */
@@ -65,8 +67,8 @@ function RecurringMonth({ onOpen, onAdd }: MonthProps) {
         initialView="dayGridMonth"
         locale={viLocale}
         height="100%"
-        headerToolbar={{ left: 'title', right: 'add today prev,next' }}
-        buttons={{ add: { text: 'Thêm Công việc', click: onAdd } }}
+        headerToolbar={{ left: 'title', right: onAdd ? 'add today prev,next' : 'today prev,next' }}
+        buttons={onAdd ? { add: { text: 'Thêm Công việc', click: onAdd } } : {}}
         events={events}
         dayMaxEvents={MAX_PER_DAY}
         eventColor="transparent"
@@ -98,6 +100,7 @@ export default function CalendarView() {
   const open = (taskId: string | null, date: string | null) => setPanel({ taskId, date });
   const loadError = useRecurring((s) => s.loadError);
   const retry = useRecurring((s) => s.retry);
+  const onAdd = useRole() === 'viewer' ? undefined : () => open(null, null);
 
   return (
     <div className="flex h-full flex-col">
@@ -122,9 +125,9 @@ export default function CalendarView() {
         </div>
       )}
       {mode === 'month' ? (
-        <RecurringMonth onOpen={open} onAdd={() => open(null, null)} />
+        <RecurringMonth onOpen={open} onAdd={onAdd} />
       ) : (
-        <RecurringWeek onOpen={open} onAdd={() => open(null, null)} />
+        <RecurringWeek onOpen={open} onAdd={onAdd} />
       )}
       {panel && (
         <RecurringPanel

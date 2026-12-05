@@ -8,18 +8,72 @@
  * đổi, thêm điều kiện so phiên bản vào `writePatches` và `writeMove`, và trả 409 khi bản gửi đã cũ.
  */
 import { sql } from 'drizzle-orm';
+import { canCreate, canPatch } from '../../src/modules/projects/domain/access';
 import type { Moved, PatchFields } from '../../src/modules/projects/domain/changes';
 import { parentTypeOf, type ItemType } from '../../src/modules/projects/domain/types';
 import type { Database } from '../db/client';
+import { NO_RIGHT, scopesOf, type Actor } from './access';
+import { RuleError } from './errors';
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
-/** Thay đổi trái quy tắc (mục không tồn tại, sai cấp cha…): cả gói bị từ chối. */
-export class RuleError extends Error {}
+export { RuleError };
 
 export interface Patch {
   id: string;
   fields: PatchFields;
+}
+
+const NOT_FOUND = 'Có mục không tồn tại.';
+const NO_MOVE = 'Không chuyển được mục sang cha này.';
+
+/** Mọi mục trong gói phải thấy được và được sửa; mục không thấy trả như không tồn tại. */
+export async function authorizePatches(tx: Transaction, actor: Actor, patches: Patch[]): Promise<void> {
+  if (actor.role === 'superadmin') return;
+  const scopes = await scopesOf(tx, actor, patches.map((patch) => patch.id));
+  for (const { id, fields } of patches) {
+    const scope = scopes.get(id);
+    if (!scope?.visible) throw new RuleError(NOT_FOUND);
+    if (!scope.inside || !canPatch(actor.role, scope.type, Object.keys(fields))) throw new RuleError(NO_RIGHT);
+  }
+}
+
+/** `false`: mục không tồn tại với người này nên không làm gì. */
+export async function authorizeDelete(tx: Transaction, actor: Actor, id: string): Promise<boolean> {
+  if (actor.role === 'superadmin') return true;
+  const scope = (await scopesOf(tx, actor, [id])).get(id);
+  if (!scope?.visible) return false;
+  const reach = scope.type === 'project' ? scope.spaceGranted : scope.inside;
+  if (!reach || !canCreate(actor.role, scope.type)) throw new RuleError(NO_RIGHT);
+  return true;
+}
+
+/** Chuyển mục cần quyền ở cả mục, cha cũ (qua mục) và cha mới. */
+export async function authorizeMove(tx: Transaction, actor: Actor, id: string, parentId: string): Promise<void> {
+  if (actor.role === 'superadmin') return;
+  const scopes = await scopesOf(tx, actor, [id, parentId]);
+  const item = scopes.get(id);
+  const parent = scopes.get(parentId);
+  if (!item?.visible || !parent?.visible) throw new RuleError(NO_MOVE);
+  if (!canCreate(actor.role, item.type)) throw new RuleError(NO_RIGHT);
+  const project = item.type === 'project';
+  if (!(project ? item.spaceGranted && parent.spaceGranted : item.inside && parent.inside)) throw new RuleError(NO_MOVE);
+}
+
+/** Thêm mục cấp `type` dưới `parentId` (`null`: Space). `missing`: câu trả lời khi không thấy mục cha. */
+export async function authorizeCreate(
+  tx: Transaction,
+  actor: Actor,
+  parentId: string | null,
+  type: ItemType,
+  missing: string,
+): Promise<void> {
+  if (actor.role === 'superadmin') return;
+  if (parentId === null) throw new RuleError(NO_RIGHT);
+  const parent = (await scopesOf(tx, actor, [parentId])).get(parentId);
+  if (!parent?.visible) throw new RuleError(missing);
+  const reach = type === 'project' ? parent.spaceGranted : parent.inside;
+  if (!reach || !canCreate(actor.role, type)) throw new RuleError(NO_RIGHT);
 }
 
 /** Ghi nhiều mục bằng một câu lệnh; chỉ trường được gửi lên bị ghi đè. Mỗi `id` xuất hiện một lần. */

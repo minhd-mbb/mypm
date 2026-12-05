@@ -56,7 +56,7 @@ const delMark = (date: string, id = 'n-viec1', who = me) => req('DELETE', `/api/
 const marksInDb = async () => (await sql`select count(*)::int as n from recurring_marks`)[0].n as number;
 /** Người dùng thứ hai (ứng dụng hiện chỉ cho tạo một tài khoản nên thêm thẳng vào bảng). */
 const other = async () => {
-  const [user] = await sql`insert into auth_app.users (username, password_hash) values ('nguoi-khac', 'x') returning id`;
+  const [user] = await sql`insert into auth_app.users (username, password_hash, role) values ('nguoi-khac', 'x', 'superadmin') returning id`;
   return { cookie: `${SESSION_COOKIE}=${await createSession(db, user.id as string)}`, origin: TEST_ORIGIN };
 };
 const utcDay = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);

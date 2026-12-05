@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useNotice } from '../../../shared/lib/notice';
+import { useFloatMessages } from '../../../shared/lib/floatMessage';
 import { resetStore, type FakeApi } from '../../../test/api';
 import { buildTree } from '../domain/tree';
 import { useCheckins } from '../store/checkins';
@@ -28,7 +28,6 @@ const checkIn = () => button('Check-in');
 beforeEach(() => {
   api = resetStore();
   useCheckins.setState({ counts: {} });
-  useNotice.setState({ notice: null });
   history.mockReset();
 });
 
@@ -43,7 +42,7 @@ describe('CheckInPopup', () => {
     expect(box()).toHaveAttribute('maxlength', '500');
   });
 
-  it('check-in gửi ghi chú đã bỏ khoảng trắng, đóng popup, tăng số lần và báo ở thanh trạng thái', async () => {
+  it('check-in gửi ghi chú đã bỏ khoảng trắng, đóng popup, tăng số lần và báo', async () => {
     show();
     await openPopup();
     await userEvent.type(box(), '  Xong phần A  ');
@@ -51,7 +50,7 @@ describe('CheckInPopup', () => {
     await waitFor(() => expect(dialog()).toBeNull());
     expect(api.checkinPosts).toEqual([{ itemId: LEAF, note: 'Xong phần A' }]);
     expect(useCheckins.getState().counts).toEqual({ [LEAF]: 1 });
-    expect(useNotice.getState().notice?.text).toBe(`Đã check-in “${node().name}”`);
+    expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ content: `Đã check-in “${node().name}”`, highlight: 'success', timeout: 5 });
   });
 
   it('không ghi chú vẫn check-in được', async () => {
@@ -131,7 +130,7 @@ describe('CheckInPopup', () => {
     expect(api.checkins.map((row) => row.note)).toEqual(['Ghi chú quan trọng']);
   });
 
-  it('đóng popup khi đang gửi mà gửi lỗi: báo ở thanh trạng thái, không im lặng', async () => {
+  it('đóng popup khi đang gửi mà gửi lỗi: báo bằng float message, không im lặng', async () => {
     let release = () => {};
     api.checkinHold = new Promise((resolve) => (release = resolve));
     vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -143,7 +142,13 @@ describe('CheckInPopup', () => {
     expect(dialog()).toBeNull();
     api.failWrites = true;
     release();
-    await waitFor(() => expect(useNotice.getState().notice?.text).toBe(`Chưa check-in được “${node().name}”: Chưa lưu được. Thử lại.`));
+    await waitFor(() =>
+      expect(useFloatMessages.getState().items.at(-1)).toMatchObject({
+        content: `Chưa check-in được “${node().name}”: Chưa lưu được. Thử lại.`,
+        highlight: 'error',
+        timeout: 5,
+      }),
+    );
     expect(dialog()).toBeNull();
     expect(useCheckins.getState().counts).toEqual({});
   });

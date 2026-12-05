@@ -13,6 +13,9 @@ import { signedIn, TEST_ORIGIN } from '../test/session';
 import { createBatch, createItem } from './create';
 import { RuleError } from './policy';
 
+/** Người gọi toàn quyền: các test ở đây kiểm quy tắc ghi, không kiểm phân quyền. */
+const ADMIN = { id: '00000000-0000-0000-0000-000000000000', role: 'superadmin' } as const;
+
 const connection = createDb(requireTestDatabaseUrl(process.env));
 const { db, sql } = connection;
 const seed = createSeed();
@@ -30,7 +33,7 @@ afterAll(() => connection.close());
 
 const count = async () => (await sql`select count(*)::int as n from items`)[0].n as number;
 const read = async () =>
-  Object.fromEntries((JSON.parse(await readItemsJson(db)) as Item[]).map((item) => [item.id, item]));
+  Object.fromEntries((JSON.parse(await readItemsJson(db, ADMIN)) as Item[]).map((item) => [item.id, item]));
 
 const space = (patch: Partial<NewItem> = {}): NewItem => ({
   id: 'n-space',
@@ -58,10 +61,10 @@ const batch = (parentId = PROJECT, items = [entry('n-a', null), entry('n-b', 0),
 
 describe('tạo Space', () => {
   it('nằm cuối danh sách, có key, không có số', async () => {
-    const created = await createItem(db, space());
+    const created = await createItem(db, ADMIN, space());
     expect(created).toMatchObject({ type: 'space', parentId: null, code: 'MOI', uid: 319 });
     expect(created).not.toHaveProperty('no');
-    const items = JSON.parse(await readItemsJson(db)) as Item[];
+    const items = JSON.parse(await readItemsJson(db, ADMIN)) as Item[];
     expect(items.at(-1)).toEqual(created);
     expect(isItems(await read())).toBe(true);
   });
@@ -71,22 +74,22 @@ describe('tạo Space', () => {
     ['key đang dùng', space({ code: 'CONGKH' })],
     ['mã mục đã có', space({ id: 's1' })],
   ])('từ chối %s', async (_, input) => {
-    await expect(createItem(db, input)).rejects.toThrow(RuleError);
+    await expect(createItem(db, ADMIN, input)).rejects.toThrow(RuleError);
     expect(await count()).toBe(318);
   });
 
   it('key của Space đã xóa không dùng lại', async () => {
-    await createItem(db, space());
+    await createItem(db, ADMIN, space());
     await sql`delete from items where id = 'n-space'`;
     await sql`insert into retired_codes (code) values ('MOI')`;
-    await expect(createItem(db, space({ id: 'n-khac' }))).rejects.toThrow('Key đã được dùng.');
+    await expect(createItem(db, ADMIN, space({ id: 'n-khac' }))).rejects.toThrow('Key đã được dùng.');
   });
 });
 
 describe('tạo nhiều mục', () => {
   it('đúng cấp, số và thứ tự; ghi số lớn nhất vào cha', async () => {
     const lastNo = seed[PROJECT].lastChildNo ?? 3;
-    const created = await createBatch(db, batch());
+    const created = await createBatch(db, ADMIN, batch());
     expect(created.map((i) => [i.id, i.type, i.parentId, i.no])).toEqual([
       ['n-a', 'epic', PROJECT, lastNo + 1],
       ['n-b', 'task', 'n-a', 1],
@@ -104,10 +107,10 @@ describe('tạo nhiều mục', () => {
   });
 
   it('số của mục đã xóa không cấp lại', async () => {
-    await createBatch(db, batch(TASK, [entry('n-a', null)]));
+    await createBatch(db, ADMIN, batch(TASK, [entry('n-a', null)]));
     const [{ no }] = await sql`select no from items where id = 'n-a'`;
     await sql`delete from items where id = 'n-a'`;
-    const [again] = await createBatch(db, batch(TASK, [entry('n-b', null)]));
+    const [again] = await createBatch(db, ADMIN, batch(TASK, [entry('n-b', null)]));
     expect(again.no).toBe((no as number) + 1);
   });
 
@@ -117,7 +120,7 @@ describe('tạo nhiều mục', () => {
     ['sâu quá Subtask', batch(TASK, [entry('n-a', null), entry('n-b', 0)])],
     ['một mã đã tồn tại', batch(PROJECT, [entry('n-a', null), entry(TASK, 0)])],
   ])('từ chối %s, không tạo gì', async (_, input) => {
-    await expect(createBatch(db, input)).rejects.toThrow(RuleError);
+    await expect(createBatch(db, ADMIN, input)).rejects.toThrow(RuleError);
     expect(await count()).toBe(318);
   });
 });
