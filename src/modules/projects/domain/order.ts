@@ -1,47 +1,19 @@
-import type { Tree } from './tree';
-import type { Computed } from './types';
+import { ranksOf } from './tree';
+import type { Items } from './types';
 
-/** Khóa của danh sách Space (mục không có cha). */
-export const ROOT_KEY = '';
-
-/** Thứ tự tự xếp: mã cha → mã các mục con theo thứ tự. Cha không có khóa thì xếp theo ngày. */
-export type ChildOrder = Record<string, string[]>;
-
-/** Theo ngày bắt đầu tăng dần; hòa thì giữ thứ tự đang có. */
-function byStart(tree: Tree, ids: readonly string[]): string[] {
-  return ids
-    .map((id, index) => ({ id, index, start: tree.byId[id].start }))
-    .sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : a.index - b.index))
-    .map((entry) => entry.id);
-}
-
-/** Mã trong danh sách đã lưu mà còn là con (bỏ mã lạ, trùng), rồi các mục còn lại theo ngày. */
-function arrange(tree: Tree, ids: readonly string[], saved: readonly string[] | undefined): string[] {
-  const byDate = byStart(tree, ids);
-  if (!saved) return byDate;
-  const present = new Set(ids);
-  const listed = [...new Set(saved)].filter((id) => present.has(id));
-  const listedSet = new Set(listed);
-  return [...listed, ...byDate.filter((id) => !listedSet.has(id))];
-}
-
-const savedOf = (order: ChildOrder, key: string) =>
-  Object.hasOwn(order, key) && Array.isArray(order[key]) ? order[key] : undefined;
-
-/** Bản sao của cây với mọi danh sách con đã sắp: theo thứ tự đã lưu, nếu không thì theo ngày bắt đầu. */
-export function orderTree(tree: Tree, order: ChildOrder): Tree {
-  const byId: Record<string, Computed> = {};
-  for (const node of Object.values(tree.byId)) {
-    byId[node.id] = { ...node, childIds: arrange(tree, node.childIds, savedOf(order, node.id)) };
-  }
-  return { byId, rootIds: arrange(tree, tree.rootIds, savedOf(order, ROOT_KEY)) };
-}
-
-/** Thứ tự đầy đủ đang có của mọi cha; dùng để giữ nguyên thứ tự trong lúc kéo thanh Gantt. */
-export function snapshotOrder(tree: Tree): ChildOrder {
-  const order: ChildOrder = { [ROOT_KEY]: [...tree.rootIds] };
-  for (const node of Object.values(tree.byId)) order[node.id] = [...node.childIds];
-  return order;
+/**
+ * Đặt các mục cùng cha theo thứ tự `ids`: chia lại chính các giá trị rank đang có của chúng, nên không đụng mục khác
+ * (kể cả mục người này không thấy). Rank trùng nhau thì nới lên cho đủ phân biệt.
+ */
+export function rankItems(items: Items, ids: readonly string[]): Items {
+  const ranks = ranksOf(items);
+  const values = ids.map((id) => ranks.get(id)!).sort((a, b) => a - b);
+  for (let i = 1; i < values.length; i++) if (values[i] <= values[i - 1]) values[i] = values[i - 1] + 1;
+  const next = { ...items };
+  ids.forEach((id, i) => {
+    if (next[id].rank !== values[i]) next[id] = { ...next[id], rank: values[i] };
+  });
+  return next;
 }
 
 /**

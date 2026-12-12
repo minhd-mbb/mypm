@@ -1,6 +1,6 @@
 import { Flame, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { addDays, duration, todayIso } from '../../../shared/lib/dates';
+import { addDays, dayCount, todayIso } from '../../../shared/lib/dates';
 import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
@@ -23,20 +23,17 @@ import { ROOT_PARENT } from '../url';
 import { BulkReview } from './BulkReview';
 import { NumberInput } from './NumberInput';
 
-/** Ngày điền sẵn bằng ngày của cha nên thêm mục không làm cha đổi ngày; Space thì hôm nay. */
-const defaults = (parent: Computed | null): CreateDraft => {
-  const today = todayIso();
-  return {
-    code: '',
-    name: '',
-    description: '',
-    start: parent?.start ?? today,
-    end: parent?.end ?? today,
-    status: 'todo',
-    urgent: false,
-    bulk: '',
-  };
-};
+/** Mục mới để trống hai ngày. */
+const defaults = (): CreateDraft => ({
+  code: '',
+  name: '',
+  description: '',
+  start: '',
+  end: '',
+  status: 'todo',
+  urgent: false,
+  bulk: '',
+});
 
 const LABEL = 'mb-1 block text-xs font-medium text-slate-500';
 const EXAMPLE = 'Phân tích, 05/10, 3\n-Khảo sát\n--Phỏng vấn, 05/10, 06/10\n-Viết tài liệu, , 15/10';
@@ -82,7 +79,7 @@ function Form({ parent }: { parent: Computed | null }) {
 
   const key = parent?.id ?? ROOT_PARENT;
   const type = parent ? childTypeOf(parent.type)! : 'space';
-  const initial = defaults(parent);
+  const initial = defaults();
   const values = drafts[key] ?? initial;
   const change = (patch: Partial<CreateDraft>) => edit(key, { ...values, ...patch });
   const dirty = (Object.keys(initial) as (keyof CreateDraft)[]).some((field) => values[field] !== initial[field]);
@@ -104,7 +101,7 @@ function Form({ parent }: { parent: Computed | null }) {
 
   const analysis =
     reviewing && parent
-      ? parseBulk(values.bulk, { type, parent: { start: parent.start, end: parent.end }, today: todayIso() })
+      ? parseBulk(values.bulk, { type, today: todayIso() })
       : null;
 
   /** Mở các nhánh để thấy mục vừa tạo. */
@@ -121,8 +118,8 @@ function Form({ parent }: { parent: Computed | null }) {
       parentId: parent?.id ?? null,
       name: values.name.trim(),
       description: values.description,
-      start: values.start,
-      end: values.end,
+      ...(values.start && { start: values.start }),
+      ...(values.end && { end: values.end }),
       status: values.status,
       urgent: values.urgent && !closed,
       ...(needsKey ? { code: values.code } : {}),
@@ -152,8 +149,8 @@ function Form({ parent }: { parent: Computed | null }) {
       id: ids[index],
       parent: row.parent,
       name: row.name,
-      start: row.start,
-      end: row.end,
+      ...(row.start && { start: row.start }),
+      ...(row.end && { end: row.end }),
     }));
     setSaving(true);
     setError(null);
@@ -302,12 +299,19 @@ function Form({ parent }: { parent: Computed | null }) {
                   <DateInput
                     className="field w-full"
                     value={values.start}
-                    onCommit={(start) => change({ start, end: start > values.end ? start : values.end })}
+                    allowEmpty
+                    onCommit={(start) => change({ start, end: values.end && start > values.end ? start : values.end })}
                   />
                 </label>
                 <label className="block">
                   <span className={LABEL}>Kết thúc</span>
-                  <DateInput className="field w-full" value={values.end} min={values.start} onCommit={(end) => change({ end })} />
+                  <DateInput
+                    className="field w-full"
+                    value={values.end}
+                    min={values.start || undefined}
+                    allowEmpty
+                    onCommit={(end) => change({ end })}
+                  />
                 </label>
                 <label className="block">
                   <span className={LABEL}>Số ngày</span>
@@ -315,7 +319,8 @@ function Form({ parent }: { parent: Computed | null }) {
                     className="field w-full"
                     min={1}
                     max={MAX_DURATION}
-                    value={duration(values.start, values.end)}
+                    value={dayCount(values.start, values.end)}
+                    disabled={!values.start}
                     onCommit={(days) => change({ end: addDays(values.start, days - 1) })}
                   />
                 </label>

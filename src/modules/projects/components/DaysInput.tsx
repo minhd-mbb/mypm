@@ -22,14 +22,16 @@ export function DaysInput({
   onCommit,
   disabled,
 }: {
-  value: number;
+  /** `null`: chưa đủ ngày để tính, ô để trống. */
+  value: number | null;
   /** Tên cho trình đọc màn hình. */
   label: string;
   onCommit: (days: number) => void;
   disabled?: boolean;
 }) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => setText(String(value)), [value]);
+  const shown = value === null ? '' : String(value);
+  const [text, setText] = useState(shown);
+  useEffect(() => setText(shown), [shown]);
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -44,7 +46,7 @@ export function DaysInput({
     if (days !== null && days !== value) {
       setText(String(days));
       onCommit(days);
-    } else setText(String(value));
+    } else setText(shown);
   };
   /** Kéo về 0 thành 1: mỗi mục có ít nhất 1 ngày. */
   const saveSlider = () => {

@@ -1,78 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { columnDrop, dropSlot, orderTree, placeAmong, ROOT_KEY, sameList, snapshotOrder, stepAmong } from './order';
+import { columnDrop, dropSlot, placeAmong, rankItems, sameList, stepAmong } from './order';
 import { createSeed } from './seed';
 import { buildTree } from './tree';
 import type { Items } from './types';
 
 const T1 = 's1-p1-e1-t1';
-// Bốn Subtask của T1 bắt đầu 04/10, 03/10, 10/10, 03/10 theo thứ tự tạo.
+// Bốn Subtask của T1 theo thứ tự tạo.
 const [U1, U2, U3, U4] = [1, 2, 3, 4].map((n) => `${T1}-u${n}`);
 const tree = () => buildTree(createSeed());
 
-describe('orderTree: mặc định theo ngày bắt đầu', () => {
-  it('mọi cấp xếp theo ngày bắt đầu tăng dần, kể cả cấp Space', () => {
-    const ordered = orderTree(tree(), {});
-    const sorted = (ids: string[]) => ids.every((id, i) => i === 0 || ordered.byId[ids[i - 1]].start <= ordered.byId[id].start);
-    expect(sorted(ordered.rootIds)).toBe(true);
-    expect(Object.values(ordered.byId).every((node) => sorted(node.childIds))).toBe(true);
-    expect(ordered.byId[T1].childIds).toEqual([U2, U4, U1, U3]);
+describe('Rank: thứ tự theo lúc tạo', () => {
+  it('không có rank thì theo thứ tự tạo, không theo ngày', () => {
+    expect(tree().byId[T1].childIds).toEqual([U1, U2, U3, U4]);
   });
 
-  it('hòa ngày thì giữ thứ tự gốc, ổn định giữa các lần dựng', () => {
-    const first = orderTree(tree(), {}).byId[T1].childIds;
-    expect(first.indexOf(U2)).toBeLessThan(first.indexOf(U4));
-    expect(orderTree(tree(), {}).byId[T1].childIds).toEqual(first);
-  });
-
-  it('mục cha theo ngày bắt đầu đã tính từ cấp con; giữ nguyên số liệu đã cộng dồn', () => {
-    const base = tree();
-    const ordered = orderTree(base, {});
-    expect(ordered.byId[T1]).toMatchObject({ start: base.byId[T1].start, end: base.byId[T1].end, doneWork: base.byId[T1].doneWork });
-  });
-
-  it('không đổi cây gốc', () => {
-    const base = tree();
-    const before = [...base.byId[T1].childIds];
-    orderTree(base, { [T1]: [U3] });
-    expect(base.byId[T1].childIds).toEqual(before);
-  });
-});
-
-describe('orderTree: thứ tự đã lưu', () => {
-  it('cha có danh sách thì theo danh sách, mục chưa có xếp theo ngày vào cuối', () => {
-    expect(orderTree(tree(), { [T1]: [U3, U1] }).byId[T1].childIds).toEqual([U3, U1, U2, U4]);
-  });
-
-  it('bỏ mã lạ, mã trùng và mã của cha khác', () => {
-    const order = { [T1]: [U3, 'khong-co', U3, 's1-p1-e1-t2-u1', U1] };
-    expect(orderTree(tree(), order).byId[T1].childIds).toEqual([U3, U1, U2, U4]);
-  });
-
-  it('cha khác không bị ảnh hưởng', () => {
-    const base = orderTree(tree(), {});
-    const changed = orderTree(tree(), { [T1]: [U3] });
-    expect(changed.byId['s1-p1-e1-t2'].childIds).toEqual(base.byId['s1-p1-e1-t2'].childIds);
-  });
-
-  it('khóa rỗng là thứ tự của Space', () => {
-    expect(orderTree(tree(), { [ROOT_KEY]: ['s2', 's1'] }).rootIds).toEqual(['s2', 's1']);
-  });
-
-  it('mã trùng tên thuộc tính của Object không lẫn vào', () => {
-    expect(() => orderTree(tree(), {})).not.toThrow();
+  it('rankItems đổi thứ tự của các mục cùng cha, không đụng mục khác', () => {
     const seed = createSeed();
-    const items = { ...seed, ['constructor']: { ...seed.s1, id: 'constructor', uid: 9999, code: 'CTOR' } };
-    expect(orderTree(buildTree(items as unknown as Items), {}).rootIds).toContain('constructor');
+    const next = rankItems(seed, [U3, U1, U2, U4]);
+    expect(buildTree(next).byId[T1].childIds).toEqual([U3, U1, U2, U4]);
+    expect(buildTree(next).byId['s1-p1-e1-t2'].childIds).toEqual(tree().byId['s1-p1-e1-t2'].childIds);
+    expect(next.s1).toBe(seed.s1);
   });
-});
 
-describe('snapshotOrder', () => {
-  it('ghi lại thứ tự đầy đủ của mọi cha, kể cả Space; dựng lại đúng cây', () => {
-    const ordered = orderTree(tree(), { [T1]: [U3] });
-    const snapshot = snapshotOrder(ordered);
-    expect(snapshot[ROOT_KEY]).toEqual(ordered.rootIds);
-    expect(snapshot[T1]).toEqual(ordered.byId[T1].childIds);
-    expect(orderTree(tree(), snapshot)).toEqual(ordered);
+  it('rankItems dùng lại đúng các giá trị rank đang có; trùng nhau thì vẫn ra đúng thứ tự', () => {
+    const seed = createSeed();
+    const ranked = { ...seed };
+    [10, 20, 30, 40].forEach((rank, i) => (ranked[`${T1}-u${i + 1}`] = { ...seed[`${T1}-u${i + 1}`], rank }));
+    const next = rankItems(ranked, [U4, U1, U2, U3]);
+    expect([U4, U1, U2, U3].map((id) => next[id].rank)).toEqual([10, 20, 30, 40]);
+    const same = { ...ranked, [U2]: { ...ranked[U2], rank: 10 } };
+    expect(buildTree(rankItems(same, [U2, U1, U3, U4])).byId[T1].childIds).toEqual([U2, U1, U3, U4]);
+  });
+
+  it('mục mới (rank lớn nhất) đứng cuối; Space cũng theo rank', () => {
+    const seed = createSeed();
+    expect(buildTree(rankItems(seed, ['s2', 's1'])).rootIds).toEqual(['s2', 's1']);
+    const items = { ...seed, ['constructor']: { ...seed.s1, id: 'constructor', uid: 9999, code: 'CTOR', rank: 100000 } };
+    expect(buildTree(items as unknown as Items).rootIds.at(-1)).toBe('constructor');
   });
 });
 

@@ -1,4 +1,4 @@
-import { duration, formatDate } from '../../../shared/lib/dates';
+import { dayCount, formatDate } from '../../../shared/lib/dates';
 import { Dialog } from '../../../shared/ui/Dialog';
 import type { BulkRow } from '../domain/bulk';
 import { TYPE_LABEL } from '../domain/types';
@@ -72,7 +72,7 @@ export function BulkReview({ rows, problem, failure, creating, onBack, onCreate 
                   </td>
                   <td className="px-2 py-1 whitespace-nowrap tabular-nums">{row.error ? '—' : formatDate(start)}</td>
                   <td className="px-2 py-1 whitespace-nowrap tabular-nums">{row.error ? '—' : formatDate(end)}</td>
-                  <td className="px-2 py-1 text-right tabular-nums">{row.error ? '—' : duration(start, end)}</td>
+                  <td className="px-2 py-1 text-right tabular-nums">{row.error ? '—' : (dayCount(start, end) ?? '—')}</td>
                 </tr>
               );
             })}

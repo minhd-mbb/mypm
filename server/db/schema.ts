@@ -48,8 +48,8 @@ export const items = pgTable(
     name: text('name').notNull(),
     description: text('description').notNull().default(''),
     assignee: text('assignee').notNull().default(''),
-    startDate: date('start_date', { mode: 'string' }).notNull(),
-    endDate: date('end_date', { mode: 'string' }).notNull(),
+    startDate: date('start_date', { mode: 'string' }),
+    endDate: date('end_date', { mode: 'string' }),
     status: text('status').notNull(),
     urgent: boolean('urgent').notNull().default(false),
     /** % hoàn thành của mục không có con. */

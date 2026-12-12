@@ -35,7 +35,7 @@ const cell = (id: string, head: string) =>
   within(row(id)).getAllByRole('cell')[heads().findIndex((th) => th.textContent === head)];
 const days = (id: string) =>
   screen.getByRole<HTMLInputElement>('spinbutton', { name: `Số ngày của ${node(id).name}` });
-const length = (id: string) => duration(node(id).start, node(id).end);
+const length = (id: string) => duration(node(id).start!, node(id).end!);
 
 beforeEach(() => {
   resetStore();

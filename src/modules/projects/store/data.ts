@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import { logoutGuard, registerLogoutGuard } from '../../../shared/auth/logout';
 import { Unauthorized, useSession } from '../../../shared/auth/session';
-import { duration } from '../../../shared/lib/dates';
+import { dayCount } from '../../../shared/lib/dates';
 import type { Change, NewBatch, NewItem, SaveResult } from '../domain/changes';
 import { setLeafProgress, storeProgress, withStatus } from '../domain/progress';
+import { rankItems } from '../domain/order';
 import { addItem, isLastSpace, removeSubtree } from '../domain/remove';
 import { restoreStatuses, setSubtreeStatus, setUrgent, type StatusSnapshot } from '../domain/status';
 import {
@@ -78,13 +79,15 @@ interface DataState {
   /** Đặt % hoàn thành của mục không có con; trạng thái đổi theo. */
   setProgress: (id: string, progress: number) => void;
   /** Đặt khoảng ngày; mục cha thì co giãn cấp dưới. */
-  setDates: (id: string, start: string, end: string) => void;
+  setDates: (id: string, start: string | undefined, end: string | undefined) => void;
   /** Đổi ngày bắt đầu, giữ ngày kết thúc. */
   setStart: (id: string, start: string) => void;
   /** Đổi số ngày, giữ ngày bắt đầu. */
   setDuration: (id: string, days: number) => void;
   shift: (id: string, days: number) => void;
   move: (id: string, newParentId: string) => void;
+  /** Đổi Rank: đặt các mục cùng cha theo thứ tự `ids`. */
+  reorder: (ids: readonly string[]) => void;
   setSubtreeStatus: (id: string, status: ParentStatus) => void;
   setUrgent: (id: string, urgent: boolean) => void;
   /** Xóa trên màn hình, chờ hết cơ hội hoàn tác mới xóa trong database. */
@@ -163,7 +166,7 @@ export const useData = create<DataState>()((set, get) => {
     const isParent = Object.values(before).some((c) => c.parentId === id);
     const span = (items: Items) => {
       const { start, end } = buildTree(items).byId[id];
-      return duration(start, end);
+      return dayCount(start, end);
     };
     const resized = isParent && span(before) !== span(after);
     const previous = Object.fromEntries(
@@ -235,6 +238,7 @@ export const useData = create<DataState>()((set, get) => {
     setDuration: (id, days) => changeDates(id, (items) => changeDuration(items, id, days)),
     shift: (id, days) => void commit((items) => shiftSubtree(items, id, days)),
     move: (id, newParentId) => void commit((items) => moveItem(items, id, newParentId)),
+    reorder: (ids) => void commit((items) => rankItems(items, ids)),
     setSubtreeStatus: (id, status) => {
       const { items, previous, changed } = setSubtreeStatus(get().items, id, status);
       if (changed === 0) return;

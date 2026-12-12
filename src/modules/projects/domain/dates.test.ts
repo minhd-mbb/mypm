@@ -23,7 +23,7 @@ const item = (
 const build = (list: Item[]): Items => Object.fromEntries(list.map((i) => [i.id, i]));
 const range = (items: Items, id: string) => {
   const node = buildTree(items).byId[id];
-  return `${node.start.slice(5)}..${node.end.slice(5)}`;
+  return `${node.start!.slice(5)}..${node.end!.slice(5)}`;
 };
 
 /** Ví dụ trong thiết kế: cha 20/6–29/6, hai con bắt đầu 20/6 và 24/6. */
@@ -83,10 +83,10 @@ describe('co giãn cấp dưới', () => {
         const node = tree.byId[id];
         if (node.status === 'cancelled') continue;
         const parent = tree.byId[node.parentId!];
-        expect(duration(node.start, node.end)).toBeGreaterThanOrEqual(1);
+        expect(duration(node.start!, node.end!)).toBeGreaterThanOrEqual(1);
         if (id !== epic) {
-          expect(node.start >= parent.start).toBe(true);
-          expect(node.end <= parent.end).toBe(true);
+          expect(node.start! >= parent.start!).toBe(true);
+          expect(node.end! <= parent.end!).toBe(true);
         }
       }
     }

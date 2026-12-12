@@ -1,6 +1,6 @@
 import { Flame, RefreshCw, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { duration, formatDate } from '../../../shared/lib/dates';
+import { dayCount, formatDate } from '../../../shared/lib/dates';
 import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
@@ -12,6 +12,7 @@ import { isLastSpace } from '../domain/remove';
 import { MAX_DURATION, pathTo, progressPercent, subtreeIds, type Tree } from '../domain/tree';
 import { isClosed, TYPE_LABEL } from '../domain/types';
 import { useData } from '../store/data';
+import { useLock } from '../store/useLock';
 import { changedText, hasBlankName, useDrafts } from '../store/drafts';
 import { useProjectRoute } from '../routing';
 import { useRightsOf } from '../store/rights';
@@ -24,7 +25,8 @@ import { UndoBar } from './UndoBar';
 const BAR_BUTTON = 'w-24';
 
 export function DetailPanel({ tree }: { tree: Tree }) {
-  const { itemId, openDetail } = useProjectRoute();
+  const { view, itemId, openDetail } = useProjectRoute();
+  const lockId = useLock();
   const { setDates, setStart, setDuration, setProgress, setUrgent, remove, removeLater, items, undo } = useData();
   const node = itemId ? tree.byId[itemId] : undefined;
   const rightsOfItem = useRightsOf();
@@ -45,6 +47,9 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   });
 
   if (!node) return null;
+  // Đang khóa thì đường dẫn bắt đầu từ node khóa (Lịch không áp dụng khóa).
+  const ancestors = pathTo(items, node.id).slice(0, -1);
+  const from = view === 'calendar' ? 0 : Math.max(0, ancestors.findIndex((p) => p.id === lockId));
   const rights = rightsOfItem(node.id);
   const isParent = node.childIds.length > 0;
   const closed = isClosed(node.status);
@@ -90,16 +95,14 @@ export function DetailPanel({ tree }: { tree: Tree }) {
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bar px-4 py-3">
         <TypeBadge type={node.type} />
         <nav className="min-w-0 flex-1 truncate text-xs text-secondary">
-          {pathTo(items, node.id)
-            .slice(0, -1)
-            .map((p) => (
-              <span key={p.id}>
-                <button type="button" className="cursor-pointer hover:underline" onClick={() => go(p.id)}>
-                  {p.name}
-                </button>
-                {' / '}
-              </span>
-            ))}
+          {ancestors.slice(from).map((p) => (
+            <span key={p.id}>
+              <button type="button" className="cursor-pointer hover:underline" onClick={() => go(p.id)}>
+                {p.name}
+              </button>
+              {' / '}
+            </span>
+          ))}
         </nav>
         <Button variant="icon" size="sm" className="hover:bg-surface!" aria-label="Đóng" onClick={() => go(null)}>
           <X className="size-5" />
@@ -181,7 +184,10 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             <DateInput
               key={node.id}
               className="field w-full"
-              value={node.start}
+              value={node.start ?? ''}
+              // Ngày của mục cha tính từ cấp con: không xóa, và thiếu ngày thì không có gì để co giãn.
+              allowEmpty={!isParent}
+              disabled={isParent && !node.start}
               onCommit={(value) => setStart(node.id, value)}
             />
           </label>
@@ -190,9 +196,11 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             <DateInput
               key={node.id}
               className="field w-full"
-              value={node.end}
+              value={node.end ?? ''}
               min={node.start}
-              onCommit={(value) => setDates(node.id, node.start, value)}
+              allowEmpty={!isParent}
+              disabled={isParent && !(node.start && node.end)}
+              onCommit={(value) => setDates(node.id, node.start, value || undefined)}
             />
           </label>
           <label className="block">
@@ -202,7 +210,8 @@ export function DetailPanel({ tree }: { tree: Tree }) {
               className="field w-full"
               min={1}
               max={MAX_DURATION}
-              value={duration(node.start, node.end)}
+              value={dayCount(node.start, node.end)}
+              disabled={!node.start || (isParent && !node.end)}
               onCommit={(days) => setDuration(node.id, days)}
             />
           </label>

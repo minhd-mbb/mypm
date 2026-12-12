@@ -88,6 +88,7 @@ export async function writePatches(tx: Transaction, patches: Patch[]): Promise<v
       progress = case when c.fields ? 'progress' then (c.fields ->> 'progress')::int else items.progress end,
       start_date = case when c.fields ? 'start' then (c.fields ->> 'start')::date else items.start_date end,
       end_date = case when c.fields ? 'end' then (c.fields ->> 'end')::date else items.end_date end,
+      sort_order = case when c.fields ? 'rank' then (c.fields ->> 'rank')::int else items.sort_order end,
       updated_at = now()
     from jsonb_to_recordset(${JSON.stringify(patches)}::text::jsonb) as c(id text, fields jsonb)
     where items.id = c.id

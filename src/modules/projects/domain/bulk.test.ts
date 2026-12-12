@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { canBulk, MAX_BULK_LINES, parseBulk, type BulkRow } from './bulk';
 
-const parent = { start: '2026-10-01', end: '2026-10-31' };
 const today = '2026-11-29';
-const parse = (text: string, type: 'epic' | 'task' | 'subtask' = 'epic') => parseBulk(text, { type, parent, today });
+const parse = (text: string, type: 'epic' | 'task' | 'subtask' = 'epic') => parseBulk(text, { type, today });
 const one = (text: string): BulkRow => parse(text).rows[0];
 const dates = (text: string) => {
   const row = one(text);
@@ -71,34 +70,29 @@ describe('cấp theo số dấu', () => {
 
 describe('tách trường', () => {
   it.each([
-    ['Chỉ tiêu đề', 'Chỉ tiêu đề', '2026-10-01', '2026-10-31'],
-    ['A, 5/10', 'A', '2026-10-05', '2026-10-31'],
-    // Bắt đầu sau ngày kết thúc của cha thì kết thúc bằng bắt đầu.
-    ['A, 05/11', 'A', '2026-11-05', '2026-11-05'],
+    // Không ghi ngày thì để trống, không lấy theo mục cha.
+    ['Chỉ tiêu đề', 'Chỉ tiêu đề', undefined, undefined],
+    ['A, 5/10', 'A', '2026-10-05', undefined],
     ['A, 05/10, 15/10', 'A', '2026-10-05', '2026-10-15'],
     ['A, 05/10, 3', 'A', '2026-10-05', '2026-10-07'],
     ['A, 05/10, 07/10, 3', 'A', '2026-10-05', '2026-10-07'],
-    ['A, 3', 'A', '2026-10-01', '2026-10-03'],
     // Phần để trống giữ chỗ.
-    ['A, , 15/10', 'A', '2026-10-01', '2026-10-15'],
-    ['A, , 15/09', 'A', '2026-09-15', '2026-09-15'],
+    ['A, , 15/10', 'A', undefined, '2026-10-15'],
     ['A, , 15/10, 3', 'A', '2026-10-13', '2026-10-15'],
-    ['A, , , 3', 'A', '2026-10-01', '2026-10-03'],
-    ['A, 5/10/27', 'A', '2027-10-05', '2027-10-05'],
+    ['A, 5/10/27', 'A', '2027-10-05', undefined],
     ['A, 05-10-2026, 06.10.2026', 'A', '2026-10-05', '2026-10-06'],
-    ['A,', 'A', '2026-10-01', '2026-10-31'],
-    ['Họp nhóm, thiết kế, 05/10', 'Họp nhóm, thiết kế', '2026-10-05', '2026-10-31'],
-    ['Báo cáo quý 3, 05/10', 'Báo cáo quý 3', '2026-10-05', '2026-10-31'],
-    ['2026', '2026', '2026-10-01', '2026-10-31'],
-    ['2026, 05/10', '2026', '2026-10-05', '2026-10-31'],
-    ['Tỷ lệ 3/4 người dùng', 'Tỷ lệ 3/4 người dùng', '2026-10-01', '2026-10-31'],
+    ['A,', 'A', undefined, undefined],
+    ['Họp nhóm, thiết kế, 05/10', 'Họp nhóm, thiết kế', '2026-10-05', undefined],
+    ['Báo cáo quý 3, 05/10', 'Báo cáo quý 3', '2026-10-05', undefined],
+    ['2026', '2026', undefined, undefined],
+    ['2026, 05/10', '2026', '2026-10-05', undefined],
+    ['Tỷ lệ 3/4 người dùng', 'Tỷ lệ 3/4 người dùng', undefined, undefined],
   ])('%j', (text, name, start, end) => {
     expect(dates(text)).toEqual([name, start, end, null]);
   });
 
-  it('không ghi năm là năm nay, kể cả khi mục cha ở năm khác', () => {
-    const row = parseBulk('A, 05/01', { type: 'epic', parent: { start: '2025-01-01', end: '2025-02-01' }, today }).rows[0];
-    expect(row.start).toBe('2026-01-05');
+  it('không ghi năm là năm nay', () => {
+    expect(one('A, 05/01').start).toBe('2026-01-05');
   });
 
   it.each([
@@ -110,6 +104,8 @@ describe('tách trường', () => {
     ['A, 05/10, 07/10, 5', 'không khớp'],
     ['A, 0', '1 đến 3650'],
     ['A, 3651', '1 đến 3650'],
+    ['A, 3', 'cần ghi ngày'],
+    ['A, , , 3', 'cần ghi ngày'],
     ['A, 3, 05/10', 'đứng cuối'],
     ['A, 1/10, 2/10, 3/10', 'hai ngày'],
     [', 05/10', 'tiêu đề'],
@@ -118,14 +114,11 @@ describe('tách trường', () => {
     expect(one(text).error).toContain(message);
   });
 
-  it('dòng cấp dưới lấy ngày của dòng cha', () => {
-    const { rows } = parse('A, 05/10, 10/10\n-B\n-C, 3\n--D, 07/10');
-    expect(rows.map((r) => [r.start, r.end])).toEqual([
-      ['2026-10-05', '2026-10-10'],
-      ['2026-10-05', '2026-10-10'],
-      ['2026-10-05', '2026-10-07'],
-      ['2026-10-07', '2026-10-07'],
-    ]);
+  it('dòng cấp dưới không lấy ngày của dòng cha', () => {
+    const { rows } = parse('A, 05/10, 10/10\n-B');
+    expect([rows[1].start, rows[1].end]).toEqual([undefined, undefined]);
+    // Mục cha tính ngày từ cấp dưới; cấp dưới chưa có ngày thì cha cũng trống.
+    expect(rows[0].rolled).toEqual({});
   });
 });
 

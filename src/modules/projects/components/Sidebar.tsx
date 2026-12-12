@@ -1,21 +1,47 @@
-import { Layers } from 'lucide-react';
+import { Layers, Lock, LockOpen } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { floatMessage } from '../../../shared/lib/floatMessage';
+import { Tooltip } from '../../../shared/ui/Tooltip';
 import type { Tree } from '../domain/tree';
 import { Toggle } from '../../../shared/ui/Toggle';
 import { useProjectRoute } from '../routing';
 import { useProjectsUi } from '../store/ui';
+import { useLock } from '../store/useLock';
 import { AddSpaceButton } from './AddButton';
 
 const ICON: Record<string, string> = { space: 'bg-violet-500', project: 'bg-sky-500', epic: 'bg-fuchsia-500' };
 
-export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => void }) {
-  const { scopeId, setScope } = useProjectRoute();
+interface ScopeTreeProps {
+  tree: Tree;
+  /** Node đang chọn; `null` là tất cả. */
+  scopeId: string | null;
+  onPick: (id: string | null) => void;
+  /** Nút phụ cạnh hàng gốc. */
+  action?: ReactNode;
+  /** Hiện cây đầy đủ dù đang khóa (màn Lịch). */
+  full?: boolean;
+}
+
+/** Cây chọn phạm vi (MyPM → Space → Project → Epic). Nơi gọi giữ node đang chọn. */
+export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false }: ScopeTreeProps) {
   const open = useProjectsUi((s) => s.sidebarOpen);
   const setOpen = useProjectsUi((s) => s.setSidebarOpen);
+  const lockId = useLock();
+  const setLock = useProjectsUi((s) => s.setLock);
+  /** Cây chỉ còn nhánh bị khóa. */
+  const narrowed = !full && lockId !== null && !!tree.byId[lockId];
 
-  const pick = (id: string | null) => {
-    setScope(id);
-    onNavigate();
+  // Khóa node thì xem luôn node đó; mở khóa giữ node đang chọn.
+  const toggleLock = (id: string) => {
+    if (lockId === id) {
+      setLock(null);
+      return;
+    }
+    setLock(id);
+    pick(id);
+    floatMessage.show({ content: `Đã lock tại node ${tree.byId[id].name}`, highlight: 'info', timeout: 5 });
   };
+
   const itemClass = (active: boolean) =>
     `flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm ${
       active
@@ -27,16 +53,32 @@ export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => vo
   const renderNode = (id: string, depth: number) => {
     const node = tree.byId[id];
     const expandable = node.type !== 'epic' && node.childIds.length > 0;
-    // Mặc định mở đến Project: Project đóng.
-    const isOpen = expandable && (open[id] ?? node.type !== 'project');
+    // Mặc định mở đến Project: Project đóng. Node đang khóa thì mở.
+    const isOpen = expandable && (open[id] ?? (node.type !== 'project' || id === lockId));
+    const locked = lockId === id;
+    const lockLabel = `${locked ? 'Mở lock' : 'Lock'} tại node ${node.name}`;
+    const LockIcon = locked ? LockOpen : Lock;
     return (
       <li key={id}>
-        <div className="flex items-center" style={{ paddingLeft: depth * 14 }}>
+        <div className="group/node flex items-center" style={{ paddingLeft: depth * 14 }}>
           <Toggle open={isOpen} hidden={!expandable} onClick={() => setOpen(id, !isOpen)} />
           <button type="button" className={itemClass(scopeId === id)} onClick={() => pick(id)}>
             <span className={`size-2 shrink-0 rounded-sm ${ICON[node.type]}`} />
             <span className="truncate">{node.name}</span>
           </button>
+          <Tooltip content={lockLabel}>
+            <button
+              type="button"
+              aria-label={lockLabel}
+              // Cảm ứng không có hover: chỉ node đang chọn hiện nút và bấm được.
+              className={`ml-0.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-secondary opacity-0 group-hover/node:opacity-100 hover:bg-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
+                scopeId === id ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
+              }`}
+              onClick={() => toggleLock(id)}
+            >
+              <LockIcon className="size-4" aria-hidden />
+            </button>
+          </Tooltip>
         </div>
         {isOpen && <ul>{node.childIds.map((c) => renderNode(c, depth + 1))}</ul>}
       </li>
@@ -45,13 +87,32 @@ export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => vo
 
   return (
     <nav aria-label="Phạm vi dự án" className="p-2">
-      <div className="group flex items-center gap-1">
-        <button type="button" className={itemClass(scopeId === null)} onClick={() => pick(null)}>
-          <Layers className="size-4" /> MyPM
-        </button>
-        <AddSpaceButton onOpen={onNavigate} />
-      </div>
-      <ul className="mt-1">{tree.rootIds.map((id) => renderNode(id, 0))}</ul>
+      {!narrowed && (
+        <div className="group flex items-center gap-1">
+          <button type="button" className={itemClass(scopeId === null)} onClick={() => pick(null)}>
+            <Layers className="size-4" /> MyPM
+          </button>
+          {action}
+        </div>
+      )}
+      <ul className="mt-1">{(narrowed ? [lockId] : tree.rootIds).map((id) => renderNode(id, 0))}</ul>
     </nav>
+  );
+}
+
+/** Thanh bên của module Dự án: phạm vi nằm trên URL của module. */
+export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => void }) {
+  const { view, scopeId, setScope } = useProjectRoute();
+  return (
+    <ScopeTree
+      tree={tree}
+      scopeId={scopeId}
+      onPick={(id) => {
+        setScope(id);
+        onNavigate();
+      }}
+      action={<AddSpaceButton onOpen={onNavigate} />}
+      full={view === 'calendar'}
+    />
   );
 }

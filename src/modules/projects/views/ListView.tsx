@@ -1,5 +1,5 @@
-import { SquareDashed } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { ArrowDown, ArrowUp, SquareDashed } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { PercentSlider } from '../../../shared/ui/PercentSlider';
 import { Tooltip } from '../../../shared/ui/Tooltip';
@@ -10,11 +10,11 @@ import { FilterArea } from '../components/FilterArea';
 import { CheckInCell } from '../components/CheckInCell';
 import { CheckInHistory } from '../components/CheckInHistory';
 import { ReorderHandle } from '../components/ReorderHandle';
-import { ResetOrderButton } from '../components/ResetOrderButton';
 import { StatusLetters } from '../components/StatusLetters';
 import { useRightsOf } from '../store/rights';
-import { duration, formatDate } from '../../../shared/lib/dates';
+import { dayCount, formatDate } from '../../../shared/lib/dates';
 import { branchRange, rowNumbers } from '../domain/outline';
+import { nextSort, sortTree, type SortKey } from '../domain/sort';
 import { progressPercent, type Tree } from '../domain/tree';
 import { isClosed, STATUS_LABEL, type Status } from '../domain/types';
 import { useCheckinToday } from '../store/useCheckinToday';
@@ -28,7 +28,10 @@ import { REORDER_AREA, REORDER_ROW, useReorder } from './useReorder';
 /** Trạng thái cần chú ý: chữ ở cột Trạng thái của mục cuối nhánh in đậm. */
 const ACTIVE: readonly Status[] = ['in_progress', 'pending'];
 
-export function ListView({ tree }: { tree: Tree }) {
+export function ListView({ tree: ranked }: { tree: Tree }) {
+  const sort = useProjectsUi((s) => s.listSort);
+  const setSort = useProjectsUi((s) => s.setListSort);
+  const tree = useMemo(() => sortTree(ranked, sort), [ranked, sort]);
   const { rows, toggle, openTo, levels, empty, filtering } = useOutline('list', tree, 'epic');
   const { openDetail, scopeId } = useProjectRoute();
   const setDates = useData((s) => s.setDates);
@@ -56,6 +59,24 @@ export function ListView({ tree }: { tree: Tree }) {
     focusId,
   );
 
+  /** Tiêu đề cột bấm để sort: tăng → giảm → bỏ. */
+  const sortHead = (key: SortKey, label: string, className: string) => {
+    const dir = sort?.key === key ? sort.dir : undefined;
+    const Arrow = dir === 'desc' ? ArrowDown : ArrowUp;
+    return (
+      <th className={className} aria-sort={dir && (dir === 'asc' ? 'ascending' : 'descending')}>
+        <button
+          type="button"
+          className={`inline-flex max-w-full cursor-pointer items-center justify-center gap-0.5 font-medium uppercase hover:text-ink focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${dir ? 'text-ink' : ''}`}
+          onClick={() => setSort(nextSort(sort, key))}
+        >
+          {label}
+          {dir && <Arrow className="size-3 shrink-0" aria-hidden />}
+        </button>
+      </th>
+    );
+  };
+
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
@@ -67,7 +88,6 @@ export function ListView({ tree }: { tree: Tree }) {
               openTo(level);
             }}
           />
-          <ResetOrderButton tree={tree} scopeId={scopeId} />
         </div>
         <StatusLegend />
       </div>
@@ -81,14 +101,14 @@ export function ListView({ tree }: { tree: Tree }) {
             <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <tr className="text-center whitespace-nowrap uppercase [&>th]:px-2 [&>th]:py-2 [&>th]:font-medium">
                 <th className="w-14 px-1.5! md:w-11">TT</th>
-                <th>Công việc</th>
-                <th className="hidden w-25 md:table-cell">Trạng thái</th>
+                {sortHead('name', 'Công việc', '')}
+                {sortHead('status', 'Trạng thái', 'hidden w-25 md:table-cell')}
                 <th className="hidden w-32 md:table-cell pointer-coarse:w-59">Chuyển</th>
                 <th className="hidden w-17 px-1! md:table-cell">Check-In</th>
-                <th className="w-19 px-1.5! md:w-27">Bắt đầu</th>
-                <th className="w-19 px-1.5! md:w-27">Kết thúc</th>
-                <th className="hidden w-16 px-1! md:table-cell">Số ngày</th>
-                <th className="hidden w-15 md:table-cell">%</th>
+                {sortHead('start', 'Bắt đầu', 'w-19 px-1.5! md:w-27')}
+                {sortHead('end', 'Kết thúc', 'w-19 px-1.5! md:w-27')}
+                {sortHead('days', 'Số ngày', 'hidden w-16 px-1! md:table-cell')}
+                {sortHead('percent', '%', 'hidden w-15 md:table-cell')}
                 <th className="hidden w-16 px-1! md:table-cell">Tiến độ</th>
               </tr>
             </thead>
@@ -131,12 +151,14 @@ export function ListView({ tree }: { tree: Tree }) {
                       <DateInput
                         className="field field-quiet date-center hidden w-full px-1! md:block"
                         aria-label={`${field === 'start' ? 'Bắt đầu' : 'Kết thúc'} của ${node.name}`}
-                        value={node[field]}
-                        disabled={!edit}
+                        value={node[field] ?? ''}
+                        // Ngày của mục cha tính từ cấp con: không xóa, thiếu ngày thì không có gì để co giãn.
+                        allowEmpty={!isParent}
+                        disabled={!edit || (isParent && !(node.start && (field === 'start' || node.end)))}
                         min={field === 'end' ? node.start : undefined}
                         onCommit={(value) => {
                           if (field === 'start') setStart(node.id, value);
-                          else setDates(node.id, node.start, value);
+                          else setDates(node.id, node.start, value || undefined);
                         }}
                       />
                     )}
@@ -155,7 +177,7 @@ export function ListView({ tree }: { tree: Tree }) {
                   >
                     <td className={`relative px-1.5 py-1 text-xs text-muted tabular-nums md:px-2 ${tone.row} ${frame('border-l border-l-primary')}`}>
                       {/* Tay nắm nổi ở mép trái ô, hiện khi trỏ vào dòng hoặc khi được chọn bằng bàn phím. */}
-                      {reorder.siblingsOf(node.id).length > 1 && (
+                      {!sort && reorder.canMove(node.id) && (
                         <ReorderHandle
                           label={`Đổi thứ tự ${node.name}`}
                           onMove={(delta) => reorder.move(node.id, delta)}
@@ -233,8 +255,8 @@ export function ListView({ tree }: { tree: Tree }) {
                       {detailed && (
                         <DaysInput
                           label={`Số ngày của ${node.name}`}
-                          value={duration(node.start, node.end)}
-                          disabled={!edit}
+                          value={dayCount(node.start, node.end)}
+                          disabled={!edit || !node.start || (isParent && !node.end)}
                           onCommit={(days) => setDuration(node.id, days)}
                         />
                       )}

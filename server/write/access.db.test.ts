@@ -1,6 +1,6 @@
 /** Phân quyền: người không phải Superadmin chỉ thấy và sửa được phần được gán, kiểm trên database thật. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createSeed } from '../../src/modules/projects/domain/seed';
+import { rankedSeed } from '../test/seed';
 import type { Item } from '../../src/modules/projects/domain/types';
 import { createApp } from '../app';
 import { SESSION_COOKIE } from '../auth/routes';
@@ -14,7 +14,7 @@ import { TEST_ORIGIN } from '../test/session';
 const connection = createDb(requireTestDatabaseUrl(process.env));
 const { db, sql } = connection;
 const app = createApp({ target: 'local', withDb: (run) => run(db), origin: TEST_ORIGIN, clientIp: () => '192.0.2.1' });
-const seed = createSeed();
+const seed = rankedSeed();
 
 const NO_RIGHT = 'Không có quyền thực hiện thao tác này.';
 const childOf = (parentId: string) => Object.values(seed).find((item) => item.parentId === parentId)!.id;

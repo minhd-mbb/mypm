@@ -98,19 +98,55 @@ describe('buildReport', () => {
   });
 });
 
-describe('đóng mở cây', () => {
-  const task = [item('s1', 'space', null, 'S'), item('t', 'task', 's1', 'T'), item('u', 'subtask', 't', 'U')];
-  const small = buildReport(
-    [row('u', '2026-12-01', '08:00')],
-    buildTree(Object.fromEntries(task.map((value) => [value.id, value]))),
-    DAYS,
-  );
-  const ids = (open: Record<string, boolean>) => visibleRows(small.rows, open).map((r) => r.itemId);
+describe('chọn node trên cây', () => {
+  const list = [
+    item('s1', 'space', null, 'S'),
+    item('p1', 'project', 's1', 'P'),
+    item('e1', 'epic', 'p1', 'E'),
+    item('t', 'task', 'e1', 'T'),
+    item('u', 'subtask', 't', 'U'),
+    item('p2', 'project', 's1', 'P2'),
+  ];
+  const small = buildTree(Object.fromEntries(list.map((value) => [value.id, value])));
+  const checks = [row('u', '2026-12-01', '08:00'), row('t', '2026-12-02', '08:00'), row('p2', '2026-12-02', '09:00')];
+  const build = (scopeId?: string) => buildReport(checks, small, DAYS, scopeId);
+  const shape = (scopeId?: string) => build(scopeId).rows.map((r) => [r.itemId, r.depth, r.hasChildren]);
 
-  it('mặc định mở tới Task: Subtask ẩn', () => expect(ids({})).toEqual(['s1', 't']));
-  it('mở Task thì thấy Subtask; đóng cấp trên thì ẩn cả nhánh', () => {
-    expect(ids({ t: true })).toEqual(['s1', 't', 'u']);
-    expect(ids({ s1: false, t: true })).toEqual(['s1']);
+  it('tất cả, Space, Project chỉ tới Task; số của Subtask vẫn cộng vào Task', () => {
+    expect(shape()).toEqual([['s1', 0, true], ['p1', 1, true], ['e1', 2, true], ['t', 3, false], ['p2', 1, false]]);
+    expect(shape('p1')).toEqual([['p1', 0, true], ['e1', 1, true], ['t', 2, false]]);
+    expect(build('p1').rows[2]).toMatchObject({ counts: [0, 1, 1], total: 2, lines: [false, false] });
+  });
+
+  it('Epic trở xuống thì tới Subtask, đường dẫn vẫn đầy đủ', () => {
+    expect(shape('e1')).toEqual([['e1', 0, true], ['t', 1, true], ['u', 2, false]]);
+    expect(shape('t')).toEqual([['t', 0, true], ['u', 1, false]]);
+    expect(build('e1').rows[2]).toMatchObject({ path: 'S / P / E / T / U', ancestors: ['e1', 't'] });
+  });
+
+  it('ba con số và nhật ký chỉ tính node được chọn cùng cấp dưới', () => {
+    const scoped = build('p1');
+    expect([scoped.total, scoped.activeDays, scoped.itemCount, scoped.dayTotals]).toEqual([2, 2, 2, [0, 1, 1]]);
+    expect(scoped.journal.map((entry) => entry.itemId)).toEqual(['t', 'u']);
+  });
+
+  it('node không có check-in thì rỗng', () => {
+    expect(buildReport([row('p2', '2026-12-02', '09:00')], small, DAYS, 'p1')).toMatchObject({ total: 0, rows: [] });
+  });
+
+  it('direct đánh dấu ngày mục có check-in của chính nó', () => {
+    expect(build('e1').rows.map((r) => r.direct)).toEqual([
+      [false, false, false],
+      [false, false, true],
+      [false, true, false],
+    ]);
+  });
+
+  it('mặc định mở hết; đóng cấp trên thì ẩn cả nhánh', () => {
+    const ids = (open: Record<string, boolean>) => visibleRows(build('e1').rows, open).map((r) => r.itemId);
+    expect(ids({})).toEqual(['e1', 't', 'u']);
+    expect(ids({ t: false })).toEqual(['e1', 't']);
+    expect(ids({ e1: false })).toEqual(['e1']);
   });
 });
 

@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { ResizeHandle } from '../../../shared/ui/ResizeHandle';
@@ -13,15 +14,14 @@ import { Toggle } from '../../../shared/ui/Toggle';
 import { AddButton } from '../components/AddButton';
 import { useRightsOf } from '../store/rights';
 import { ReorderHandle } from '../components/ReorderHandle';
-import { ResetOrderButton } from '../components/ResetOrderButton';
 import { rowTone, StatusIcon, StatusLegend, statusSummary } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
-import { addDays, diffDays, duration, formatDate, formatShort, todayIso, weekday } from '../../../shared/lib/dates';
-import { orderTree, snapshotOrder } from '../domain/order';
-import { buildTree, progressPercent, setRange, shiftSubtree, timeSpan } from '../domain/tree';
+import { addDays, dayCount, diffDays, duration, formatDate, formatShort, todayIso, weekday } from '../../../shared/lib/dates';
+import { buildTree, progressPercent, setRange, shiftSubtree, timeSpan, type Dates } from '../domain/tree';
 import type { Computed, Items } from '../domain/types';
 import { useData } from '../store/data';
-import { useProjectsUi } from '../store/ui';
+import { useLock } from '../store/useLock';
+import { lockTree } from '../domain/lock';
 import { useProjectRoute } from '../routing';
 import { markClass } from './appearance';
 import { NAME_DEFAULT, NAME_MAX, NAME_MIN, NAME_STEP, useGanttNameWidth } from './ganttWidth';
@@ -34,7 +34,8 @@ type Zoom = keyof typeof ZOOM;
 const ZOOM_LABEL: Record<Zoom, string> = { day: 'Ngày', week: 'Tuần', month: 'Tháng' };
 const ROW_H = 36;
 
-type DragMode = 'move' | 'start' | 'end';
+/** `badge`: kéo huy hiệu của mục mới có một ngày. */
+type DragMode = 'move' | 'start' | 'end' | 'badge';
 interface Drag {
   id: string;
   mode: DragMode;
@@ -46,7 +47,16 @@ interface Drag {
 function applyDrag(items: Items, drag: Drag): Items {
   if (drag.mode === 'move') return shiftSubtree(items, drag.id, drag.days);
   // Ngày của mục cha được tính từ cấp con, không lấy giá trị đang lưu.
-  const { start, end } = buildTree(items).byId[drag.id];
+  const node = buildTree(items).byId[drag.id];
+  if (drag.mode === 'badge') {
+    // Mục cha chỉ dời; mục lá kéo về phía còn thiếu thì tạo ngày đó, kéo phía kia thì dời ngày đang có.
+    if (node.childIds.length) return shiftSubtree(items, drag.id, drag.days);
+    const dates = badgeDates(node, drag.days);
+    return setRange(items, drag.id, dates.start, dates.end);
+  }
+  // Thanh chỉ có khi đủ hai ngày.
+  const start = node.start!;
+  const end = node.end!;
   if (drag.mode === 'start') {
     const next = addDays(start, drag.days);
     return setRange(items, drag.id, next > end ? end : next, end);
@@ -55,23 +65,30 @@ function applyDrag(items: Items, drag: Drag): Items {
   return setRange(items, drag.id, start, next < start ? start : next);
 }
 
+/** Ngày của mục lá sau khi kéo huy hiệu đi `days` ngày. */
+function badgeDates({ start, end }: Dates, days: number): Dates {
+  if (end) return days < 0 ? { start: addDays(end, days), end } : { end: addDays(end, days) };
+  return days > 0 ? { start, end: addDays(start!, days) } : { start: addDays(start!, days) };
+}
+
 export function GanttView() {
   const items = useData((s) => s.items);
   const shift = useData((s) => s.shift);
   const setDates = useData((s) => s.setDates);
-  const { openDetail, scopeId } = useProjectRoute();
+  const { openDetail } = useProjectRoute();
   const [zoom, setZoom] = useState<Zoom>('week');
   const [drag, setDrag] = useState<Drag | null>(null);
   const dayW = ZOOM[zoom];
   const nameWidth = useGanttNameWidth((s) => s.width);
   const setNameWidth = useGanttNameWidth((s) => s.setWidth);
 
-  const order = useProjectsUi((s) => s.order);
-  const committed = useMemo(() => orderTree(buildTree(items), order), [items, order]);
-  // Trong lúc kéo, xem trước kết quả để các cấp trên cập nhật ngay; thứ tự dòng đứng yên tới khi thả.
+  const lockId = useLock();
+  const committed = useMemo(() => lockTree(buildTree(items), lockId), [items, lockId]);
+  // Trong lúc kéo, xem trước kết quả để các cấp trên cập nhật ngay.
   const tree = useMemo(
-    () => (drag ? orderTree(buildTree(applyDrag(items, drag)), snapshotOrder(committed)) : committed),
-    [items, drag, committed],
+    // Kéo huy hiệu thì không dựng lại cây: huy hiệu đang giữ con trỏ phải còn nguyên tại chỗ.
+    () => (drag && drag.mode !== 'badge' ? lockTree(buildTree(applyDrag(items, drag)), lockId) : committed),
+    [items, drag, committed, lockId],
   );
   const { roots, rows, toggle, openTo, levels, empty, filtering } = useOutline('gantt', tree, 'task');
   const reorder = useReorder(tree, rows);
@@ -130,6 +147,13 @@ export function GanttView() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [drag]);
+
+  /** Bấm vào dòng của mục chưa có ngày: đặt ngày kết thúc tại chỗ bấm. Chỉ bằng chuột, như kéo thanh. */
+  const createEnd = (id: string, e: ReactMouseEvent<HTMLElement>) => {
+    if ((e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') return;
+    const day = Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left) / dayW);
+    setDates(id, undefined, addDays(range.start, day));
+  };
 
   const dragProps = (node: Computed, mode: DragMode) => {
     const active = drag?.id === node.id && drag.mode === mode;
@@ -190,7 +214,6 @@ export function GanttView() {
             </button>
           </div>
           <OpenToButtons levels={levels} onPick={openTo} />
-          <ResetOrderButton tree={committed} scopeId={scopeId} />
         </div>
         <StatusLegend />
       </div>
@@ -270,8 +293,13 @@ export function GanttView() {
 
                 {rows.map(({ node, depth, open, expandable, context }, index) => {
                   const isParent = node.childIds.length > 0;
-                  const left = diffDays(range.start, node.start) * dayW;
-                  const barWidth = duration(node.start, node.end) * dayW;
+                  const x = (date: string) => diffDays(range.start, date) * dayW;
+                  const dated = !!node.start && !!node.end;
+                  /** Ngày duy nhất đang có; `undefined` khi đủ hai ngày hoặc không ngày nào. */
+                  const single = dated ? undefined : (node.start ?? node.end);
+                  const creatable = !node.start && !node.end && !isParent && rights(node.id).edit;
+                  const left = dated ? x(node.start!) : 0;
+                  const barWidth = dated ? duration(node.start!, node.end!) * dayW : 0;
                   const percent = progressPercent(node);
                   const dragging = drag?.id === node.id;
                   const done = percent === null ? '' : `, ${percent}% hoàn thành`;
@@ -294,7 +322,7 @@ export function GanttView() {
                         />
                       )}
                       <div className={`group ${nameColumn} relative flex items-center gap-1 pr-2`} style={{ paddingLeft: depth * 12 + 18 }}>
-                        {reorder.siblingsOf(node.id).length > 1 && (
+                        {reorder.canMove(node.id) && (
                           <ReorderHandle
                             label={`Đổi thứ tự ${node.name}`}
                             onMove={(delta) => reorder.move(node.id, delta)}
@@ -313,13 +341,62 @@ export function GanttView() {
                         </button>
                         <AddButton node={node} className="ml-auto" />
                       </div>
-                      <div className="relative" style={{ width }}>
+                      <div
+                        className={`relative ${creatable ? 'cursor-copy' : ''}`}
+                        style={{ width }}
+                        {...(creatable && {
+                          'data-track': node.id,
+                          title: 'Bấm để đặt ngày kết thúc',
+                          onClick: (e: ReactMouseEvent<HTMLElement>) => createEnd(node.id, e),
+                        })}
+                      >
+                        {single && (
+                          <div
+                            data-badge={node.id}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`${node.name}: ${node.start ? 'bắt đầu' : 'kết thúc'} ${formatDate(single)}, chưa có ngày ${node.start ? 'kết thúc' : 'bắt đầu'}, ${statusSummary(node)}${done}`}
+                            title={`${node.name}\n${node.start ? 'Bắt đầu' : 'Kết thúc'} ${formatDate(single)}`}
+                            className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} absolute top-2 z-10 grid size-5 place-items-center rounded-full border border-(--st-border) bg-(--st-bg) text-(--st-text) ${rights(node.id).edit ? 'cursor-ew-resize' : 'cursor-pointer'}`}
+                            style={{ left: x(single) + dayW / 2 - 10 }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') openDetail(node.id);
+                            }}
+                            onClick={(e) => {
+                              const touch = (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch';
+                              if (touch || !rights(node.id).edit) openDetail(node.id);
+                            }}
+                            {...dragProps(node, 'badge')}
+                          >
+                            <StatusIcon status={node.status} decorative />
+                          </div>
+                        )}
+                        {single && dragging && drag.days !== 0 && (() => {
+                          const next = isParent
+                            ? { start: node.start && addDays(node.start, drag.days), end: node.end && addDays(node.end, drag.days) }
+                            : badgeDates(node, drag.days);
+                          const first = (next.start ?? next.end)!;
+                          const last = (next.end ?? next.start)!;
+                          return (
+                            <div
+                              data-preview
+                              aria-hidden
+                              className="pointer-events-none absolute top-1.5 h-6 rounded-md border-2 border-dashed border-primary"
+                              style={{ left: x(first), width: duration(first, last) * dayW }}
+                            >
+                              <span className="absolute top-1/2 left-full ml-1.5 -translate-y-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white dark:bg-slate-100 dark:text-slate-900">
+                                {formatShort(next.start)} – {formatShort(next.end)}
+                              </span>
+                            </div>
+                          );
+                        })()}
+                        {dated && (
                         <div
                           data-bar={node.id}
                           role="button"
                           tabIndex={0}
                           aria-label={`${node.name}: ${formatDate(node.start)} đến ${formatDate(node.end)}, ${statusSummary(node)}${done}`}
-                          title={`${node.name}\n${formatDate(node.start)} – ${formatDate(node.end)} (${duration(node.start, node.end)} ngày)${done}`}
+                          title={`${node.name}\n${formatDate(node.start)} – ${formatDate(node.end)} (${dayCount(node.start, node.end)} ngày)${done}`}
                           className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} group absolute z-10 overflow-hidden bg-(--st-bg) text-(--st-text) ${rights(node.id).edit ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
                             isParent ? 'top-2.5 h-4 rounded-sm' : 'top-1.5 h-6 rounded-md'
                           } ${dragging ? 'ring-2 ring-indigo-400' : ''}`}
@@ -363,7 +440,8 @@ export function GanttView() {
                             />
                           ))}
                         </div>
-                        {dragging && (
+                        )}
+                        {dated && dragging && (
                           <span
                             className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white dark:bg-slate-100 dark:text-slate-900"
                             style={{ left: left + barWidth + 6 }}

@@ -36,9 +36,9 @@ export function isItem(value: unknown): value is Item {
     typeof item.description === 'string' &&
     (item.assignee === undefined ||
       (typeof item.assignee === 'string' && item.assignee.length <= MAX_ASSIGNEE_LENGTH)) &&
-    isDate(item.start) &&
-    isDate(item.end) &&
-    item.start <= item.end &&
+    (item.start === undefined || isDate(item.start)) &&
+    (item.end === undefined || isDate(item.end)) &&
+    !(item.start && item.end && item.start > item.end) &&
     STATUSES.includes(item.status as Item['status']) &&
     (item.urgent === undefined || typeof item.urgent === 'boolean') &&
     (item.frame === undefined || typeof item.frame === 'boolean') &&

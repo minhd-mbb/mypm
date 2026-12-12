@@ -3,8 +3,14 @@ import type { Tree } from './tree';
 import type { Computed, Status } from './types';
 
 export interface StatusFilter {
+  /** Trạng thái chọn "có": thuộc một trong số này. */
   statuses: Status[];
+  /** Trạng thái loại trừ. */
+  excluded?: Status[];
+  /** Chỉ mục đang Urgent. */
   urgent: boolean;
+  /** Bỏ mục đang Urgent. */
+  noUrgent?: boolean;
 }
 
 export interface FilterResult {
@@ -14,20 +20,31 @@ export interface FilterResult {
   context: Set<string>;
 }
 
-export const NO_FILTER: StatusFilter = { statuses: [], urgent: false };
+export const NO_FILTER: StatusFilter = { statuses: [], excluded: [], urgent: false, noUrgent: false };
 
-export const isFiltering = ({ statuses, urgent }: StatusFilter): boolean => urgent || statuses.length > 0;
+export const isFiltering = ({ statuses, excluded = [], urgent, noUrgent }: StatusFilter): boolean =>
+  urgent || !!noUrgent || statuses.length > 0 || excluded.length > 0;
 
-export const toggleStatus = (filter: StatusFilter, status: Status): StatusFilter => ({
-  ...filter,
-  statuses: filter.statuses.includes(status)
-    ? filter.statuses.filter((s) => s !== status)
-    : [...filter.statuses, status],
-});
+/** Bấm một trạng thái đi vòng: có → loại trừ → bỏ. */
+export function toggleStatus(filter: StatusFilter, status: Status): StatusFilter {
+  const { statuses, excluded = [] } = filter;
+  const without = (list: Status[]) => list.filter((s) => s !== status);
+  if (statuses.includes(status)) return { ...filter, statuses: without(statuses), excluded: [...excluded, status] };
+  if (excluded.includes(status)) return { ...filter, statuses, excluded: without(excluded) };
+  return { ...filter, statuses: [...statuses, status], excluded };
+}
 
-/** Thuộc một trong các trạng thái đã chọn, và nếu lọc Urgent thì chính mục đang Urgent. */
-export const matchesFilter = (node: Computed, { statuses, urgent }: StatusFilter): boolean =>
-  (statuses.length === 0 || statuses.includes(node.status)) && (!urgent || node.urgentShown);
+export function toggleUrgent(filter: StatusFilter): StatusFilter {
+  if (filter.urgent) return { ...filter, urgent: false, noUrgent: true };
+  return { ...filter, urgent: !filter.noUrgent, noUrgent: false };
+}
+
+/** Thuộc một trong các trạng thái "có" (nếu chọn), không thuộc trạng thái loại trừ, và đúng điều kiện Urgent. */
+export const matchesFilter = (node: Computed, { statuses, excluded = [], urgent, noUrgent }: StatusFilter): boolean =>
+  (statuses.length === 0 || statuses.includes(node.status)) &&
+  !excluded.includes(node.status) &&
+  (!urgent || node.urgentShown) &&
+  (!noUrgent || !node.urgentShown);
 
 /** `null` khi không lọc. */
 export function filterTree(tree: Tree, rootIds: readonly string[], filter: StatusFilter): FilterResult | null {

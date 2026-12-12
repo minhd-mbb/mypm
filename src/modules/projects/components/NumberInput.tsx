@@ -11,19 +11,21 @@ export function NumberInput({
   onCommit,
   ...rest
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'min' | 'max'> & {
-  value: number;
+  /** `null`: chưa có giá trị, ô để trống. */
+  value: number | null;
   min: number;
   max: number;
   onCommit: (value: number) => void;
 }) {
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
+  const text = value === null ? '' : String(value);
+  const [draft, setDraft] = useState(text);
+  useEffect(() => setDraft(text), [text]);
 
   const apply = () => {
     const next = Number(draft);
     const valid = draft.trim() !== '' && Number.isInteger(next) && next >= min && next <= max;
     if (valid && next !== value) onCommit(next);
-    else setDraft(String(value));
+    else setDraft(text);
   };
 
   return (
@@ -39,7 +41,7 @@ export function NumberInput({
       onBlur={apply}
       onKeyDown={(e) => {
         if (e.key === 'Enter') apply();
-        else if (e.key === 'Escape') setDraft(String(value));
+        else if (e.key === 'Escape') setDraft(text);
       }}
       // Lăn chuột trên ô đang focus sẽ đổi số: rời ô để chỉ còn cuộn trang.
       onWheel={(e) => e.currentTarget.blur()}

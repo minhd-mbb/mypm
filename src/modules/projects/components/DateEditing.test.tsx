@@ -14,7 +14,7 @@ import { DetailPanel } from './DetailPanel';
 
 const TASK = 's1-p1-e1-t3';
 const node = (id: string) => buildTree(useData.getState().items).byId[id];
-const days = (id: string) => duration(node(id).start, node(id).end);
+const days = (id: string) => duration(node(id).start!, node(id).end!);
 
 function Screen({ list }: { list?: boolean }) {
   const items = useData((s) => s.items);

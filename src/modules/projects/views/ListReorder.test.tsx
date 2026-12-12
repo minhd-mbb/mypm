@@ -1,12 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMemo } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFloatMessages } from '../../../shared/lib/floatMessage';
 import { resetStore } from '../../../test/api';
+import { orderOf, rankByStart } from '../../../test/rankByStart';
 import { NO_FILTER } from '../domain/filter';
-import { orderTree } from '../domain/order';
 import { buildTree } from '../domain/tree';
 import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
@@ -21,8 +21,7 @@ const [K1, K5, K2, K3, K4] = [1, 5, 2, 3, 4].map((n) => `${EPIC}-t${n}`);
 
 function View() {
   const items = useData((s) => s.items);
-  const order = useProjectsUi((s) => s.order);
-  const tree = useMemo(() => orderTree(buildTree(items), order), [items, order]);
+  const tree = useMemo(() => buildTree(items), [items]);
   return <ListView tree={tree} />;
 }
 const show = (scope: string) =>
@@ -34,7 +33,7 @@ const show = (scope: string) =>
 const rowEl = (id: string) => document.querySelector<HTMLTableRowElement>(`tr[data-reorder-row="${id}"]`)!;
 const rowIds = () => [...document.querySelectorAll('tr[data-reorder-row]')].map((tr) => tr.getAttribute('data-reorder-row'));
 const handle = (id: string) => within(rowEl(id)).getByRole('button', { name: /^Đổi thứ tự / });
-const stored = (key: string) => useProjectsUi.getState().order[key];
+const stored = (key: string) => orderOf(key);
 /** Mỗi dòng cao 40px, dòng đầu bắt đầu ở y = 100. */
 const layout = () =>
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -49,7 +48,8 @@ const center = (index: number) => 120 + index * 40;
 
 beforeEach(() => {
   resetStore();
-  useProjectsUi.setState({ expanded: {}, focus: {}, order: {}, filter: NO_FILTER });
+  rankByStart();
+  useProjectsUi.setState({ expanded: {}, focus: {}, filter: NO_FILTER });
   // jsdom chưa có bắt con trỏ.
   HTMLElement.prototype.setPointerCapture = () => {};
 });
@@ -104,7 +104,7 @@ describe('Danh sách: tay nắm đổi thứ tự', () => {
     show(T1);
     handle(U2).focus();
     await userEvent.keyboard('{ArrowUp}');
-    expect(stored(T1)).toBeUndefined();
+    expect(stored(T1)).toEqual([U2, U4, U1, U3]);
   });
 
   it('mục cha dời cùng cấp dưới của nó', async () => {
@@ -149,10 +149,10 @@ describe('Danh sách: tay nắm đổi thứ tự', () => {
     fireEvent.pointerMove(handle(U1), { clientY: -40 });
     expect(document.querySelector('[data-drop]')).toBeNull();
     fireEvent.pointerUp(handle(U1), { clientY: -40 });
-    expect(stored(T1)).toBeUndefined();
+    expect(stored(T1)).toEqual([U2, U4, U1, U3]);
     fireEvent.pointerDown(handle(U1), { button: 0, clientY: center(3), pointerType: 'mouse' });
     fireEvent.pointerUp(handle(U1), { clientX: 5000, clientY: 150 });
-    expect(stored(T1)).toBeUndefined();
+    expect(stored(T1)).toEqual([U2, U4, U1, U3]);
     expect(rowIds()).toEqual([T1, U2, U4, U1, U3]);
   });
 
@@ -161,7 +161,7 @@ describe('Danh sách: tay nắm đổi thứ tự', () => {
     show(T1);
     fireEvent.pointerDown(handle(U1), { button: 0, clientY: center(3), pointerType: 'mouse' });
     fireEvent.pointerUp(handle(U1), { clientY: center(3) + 5 });
-    expect(stored(T1)).toBeUndefined();
+    expect(stored(T1)).toEqual([U2, U4, U1, U3]);
   });
 
   it('Esc hoặc hủy con trỏ khi đang kéo thì không đổi gì', () => {
@@ -172,12 +172,12 @@ describe('Danh sách: tay nắm đổi thứ tự', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(document.querySelector('[data-drop]')).toBeNull();
     fireEvent.pointerUp(handle(U1), { clientY: 150 });
-    expect(stored(T1)).toBeUndefined();
+    expect(stored(T1)).toEqual([U2, U4, U1, U3]);
     fireEvent.pointerDown(handle(U1), { button: 0, clientY: center(3), pointerType: 'mouse' });
     fireEvent.pointerMove(handle(U1), { clientY: 150 });
     fireEvent.pointerCancel(handle(U1));
     fireEvent.pointerUp(handle(U1), { clientY: 150 });
-    expect(stored(T1)).toBeUndefined();
+    expect(stored(T1)).toEqual([U2, U4, U1, U3]);
   });
 
   it('nút phải chuột, cảm ứng không bắt đầu kéo', () => {
@@ -205,21 +205,5 @@ describe('Danh sách: tay nắm đổi thứ tự', () => {
     fireEvent.pointerUp(handle(shown[1]!), { clientY: 900 });
     // U2 đứng sau mục đang thấy cuối cùng (U1), còn U3 ẩn vẫn ở cuối.
     expect(stored(T1)).toEqual([U4, U1, U2, U3]);
-  });
-});
-
-describe('Danh sách: nút Đặt lại thứ tự', () => {
-  it('có nút cạnh "Mở đến"; bật khi phạm vi có thứ tự tự xếp, bấm đồng ý thì về theo ngày', async () => {
-    show(T1);
-    const button = screen.getByRole('button', { name: 'Đặt lại thứ tự' });
-    expect(button).toBeDisabled();
-    handle(U1).focus();
-    await userEvent.keyboard('{ArrowUp}');
-    expect(rowIds()).toEqual([T1, U2, U1, U4, U3]);
-    expect(button).toBeEnabled();
-    await userEvent.click(button);
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Đặt lại' }));
-    expect(rowIds()).toEqual([T1, U2, U4, U1, U3]);
-    expect(stored(T1)).toBeUndefined();
   });
 });

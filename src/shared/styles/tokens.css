@@ -49,6 +49,9 @@
   --color-flag-urgent-text: #9d174d;
   --color-flag-urgent-border: #db2777;
   --color-flag-urgent-tint: #fdf2f8;
+  /* Badge khóa phạm vi: nền cam, chữ tối, giống nhau ở hai chế độ. */
+  --color-bg-lock: #f97316;
+  --color-text-lock: #0f172a;
 }
 
 :root.dark {
@@ -94,6 +97,154 @@
   --color-flag-urgent-tint: #2a1228;
 }
 
+/* Tokyo Night: chồng lên bộ Tối. Ngoài token còn đè bảng màu Tailwind mà màn hình dùng thẳng. */
+:root[data-theme='tokyo'] {
+  --color-bg-page: #24283b;
+  --color-bg-surface: #2b3048;
+  --color-bg-hover: #343a57;
+  --color-bg-bar: #313754;
+  --color-bg-selected: #3d4f8a;
+  --color-bg-overlay: rgba(10, 10, 16, 0.6);
+  --color-border-default: #414868;
+  --color-border-strong: #515a80;
+  --color-border-contrast: #6b75a3;
+  --color-border-focus: #7aa2f7;
+  --color-text-primary: #dce2ff;
+  --color-text-body: #c8d0f5;
+  --color-text-secondary: #b4bce3;
+  --color-text-muted: #adb6de;
+  --color-text-link: #a4c2ff;
+  --color-text-selected: #f0f3ff;
+  --color-bg-primary: #4361ad;
+  --color-bg-primary-hover: #5273c0;
+  --color-bg-danger: #a8324a;
+  --color-bg-neutral: #4a5276;
+  --color-bg-neutral-hover: #575f86;
+  --color-bg-letter: #4a5276;
+  --color-status-todo-bg: #3b415c;
+  --color-status-todo-text: #dce2ff;
+  --color-status-todo-border: #9aa5ce;
+  --color-status-progress-bg: #2f4272;
+  --color-status-progress-text: #c4d7ff;
+  --color-status-progress-border: #7aa2f7;
+  --color-status-done-bg: #34503f;
+  --color-status-done-text: #cdf5ae;
+  --color-status-done-border: #9ece6a;
+  --color-status-cancelled-bg: #514634;
+  --color-status-cancelled-text: #ffe0a8;
+  --color-status-cancelled-border: #e0af68;
+  --color-status-pending-bg: #463a66;
+  --color-status-pending-text: #e0ceff;
+  --color-status-pending-border: #bb9af7;
+  --color-status-warning-bg: #5a4a2a;
+  --color-status-warning-text: #ffe6b0;
+  --color-status-error-bg: #5c2c3e;
+  --color-status-error-text: #ffd0d8;
+  --color-flag-urgent-bg: #5c2a4a;
+  --color-flag-urgent-text: #ffcde5;
+  --color-flag-urgent-border: #ff7ab8;
+  --color-flag-urgent-tint: #3a2a40;
+
+  --color-slate-50: #e6e9fb;
+  --color-slate-100: #c0caf5;
+  --color-slate-200: #b4bee6;
+  --color-slate-300: #a9b1d6;
+  --color-slate-400: #adb6de;
+  --color-slate-500: #9aa4ce;
+  --color-slate-600: #6b75a3;
+  --color-slate-700: #515a80;
+  --color-slate-800: #414868;
+  --color-slate-900: #2b3048;
+  --color-slate-950: #24283b;
+  --color-indigo-300: #a9c4ff;
+  --color-indigo-400: #89b0fa;
+  --color-indigo-500: #7aa2f7;
+  --color-indigo-600: #3d59a1;
+  --color-indigo-900: #34447a;
+}
+
+/* Grey Paper: chồng lên bộ Sáng, mọi nền trắng và pastel đều ngả xám. */
+:root[data-theme='grey'] {
+  --color-bg-page: #d9d9d7;
+  --color-bg-surface: #e5e5e3;
+  --color-bg-hover: #dcdcda;
+  --color-bg-bar: #d8d8d6;
+  --color-bg-selected: #c7c9cc;
+  --color-bg-overlay: rgba(20, 20, 19, 0.4);
+  --color-border-default: #c3c3c0;
+  --color-border-strong: #ababa7;
+  --color-border-contrast: #82827e;
+  --color-border-focus: #4a5058;
+  --color-text-primary: #1f1f1e;
+  --color-text-body: #2f2f2d;
+  --color-text-secondary: #41413e;
+  --color-text-muted: #4c4c48;
+  --color-text-link: #25406b;
+  --color-text-selected: #15181d;
+  --color-text-inverse: #f2f2f0;
+  --color-bg-primary: #4a5058;
+  --color-bg-primary-hover: #383d44;
+  --color-bg-danger: #9b1c1c;
+  --color-bg-neutral: #55554f;
+  --color-bg-neutral-hover: #42423d;
+  --color-bg-letter: #cbcbc9;
+  --color-status-todo-bg: #d0d0ce;
+  --color-status-todo-text: #3c3e42;
+  --color-status-todo-border: #66686c;
+  --color-status-progress-bg: #cad1da;
+  --color-status-progress-text: #25406b;
+  --color-status-progress-border: #3f5a86;
+  --color-status-done-bg: #cad4cc;
+  --color-status-done-text: #234a31;
+  --color-status-done-border: #3a6b49;
+  --color-status-cancelled-bg: #d6d3bf;
+  --color-status-cancelled-text: #55450f;
+  --color-status-cancelled-border: #7a6626;
+  --color-status-pending-bg: #d2cdd9;
+  --color-status-pending-text: #43326b;
+  --color-status-pending-border: #65528f;
+  --color-status-warning-bg: #dbd2bd;
+  --color-status-warning-text: #6b4410;
+  --color-status-error-bg: #dccaca;
+  --color-status-error-text: #7f1d1d;
+  --color-flag-urgent-bg: #dbcad1;
+  --color-flag-urgent-text: #7a2348;
+  --color-flag-urgent-border: #9c3f66;
+  --color-flag-urgent-tint: #ded6d9;
+
+  --color-white: #e5e5e3;
+  --color-slate-50: #dededc;
+  --color-slate-100: #d8d8d6;
+  --color-slate-200: #c9c9c6;
+  --color-slate-300: #b6b6b2;
+  --color-slate-400: #767671;
+  --color-slate-500: #4c4c48;
+  --color-slate-600: #43433f;
+  --color-slate-700: #343431;
+  --color-slate-800: #262624;
+  --color-slate-900: #1c1c1b;
+  --color-indigo-50: #d8dade;
+  --color-indigo-100: #ced1d7;
+  --color-indigo-200: #bcc1ca;
+  --color-indigo-300: #9aa2b0;
+  --color-indigo-400: #717b8c;
+  --color-indigo-500: #55606f;
+  --color-indigo-600: #4a5058;
+  --color-indigo-900: #242a33;
+  --color-violet-100: #d2cdd9;
+  --color-violet-200: #bdb5c9;
+  --color-violet-800: #43326b;
+  --color-sky-100: #cbd0d6;
+  --color-sky-200: #b4bec8;
+  --color-sky-800: #2b4560;
+  --color-fuchsia-100: #d3cbd4;
+  --color-fuchsia-200: #c1b2c3;
+  --color-fuchsia-800: #5b2f60;
+  --color-amber-100: #d5d2c3;
+  --color-amber-200: #c5bfa5;
+  --color-amber-800: #55450f;
+}
+
 /* Ánh xạ sang class Tailwind: bg-surface, text-ink, border-line… */
 @theme inline {
   --color-page: var(--color-bg-page);
@@ -119,4 +270,6 @@
   --color-neutral: var(--color-bg-neutral);
   --color-neutral-hover: var(--color-bg-neutral-hover);
   --color-letter: var(--color-bg-letter);
+  --color-lock: var(--color-bg-lock);
+  --color-lock-ink: var(--color-text-lock);
 }

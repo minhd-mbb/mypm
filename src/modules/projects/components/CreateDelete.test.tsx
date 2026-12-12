@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetStore, type FakeApi } from '../../../test/api';
 import { NO_FILTER } from '../domain/filter';
-import { buildTree } from '../domain/tree';
 import ProjectsModule from '../ProjectsModule';
 import { useData } from '../store/data';
 import { useCreateDrafts } from '../store/drafts';
@@ -87,10 +86,9 @@ describe('bảng thêm mới', () => {
     await screen.findByRole('dialog');
   };
 
-  it('điền sẵn ngày của cha, trạng thái To Do; chưa nhập tên thì chưa Save được', async () => {
+  it('hai ngày để trống, trạng thái To Do; chưa nhập tên thì chưa Save được', async () => {
     await start();
-    const node = buildTree(useData.getState().items).byId[TASK];
-    expect([field('Bắt đầu').value, field('Kết thúc').value]).toEqual([node.start, node.end]);
+    expect([field('Bắt đầu').value, field('Kết thúc').value]).toEqual(['', '']);
     expect(field('Trạng thái').value).toBe('todo');
     expect(button('Urgent')).toHaveAttribute('aria-pressed', 'false');
     expect(button('Save')).toBeDisabled();

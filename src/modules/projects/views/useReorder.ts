@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import type { ReorderDragProps } from '../components/ReorderHandle';
-import { dropSlot, placeAmong, ROOT_KEY, sameList, stepAmong } from '../domain/order';
+import { dropSlot, placeAmong, sameList, stepAmong } from '../domain/order';
 import { rowGroup } from '../domain/outline';
 import type { Tree } from '../domain/tree';
 import type { Computed } from '../domain/types';
-import { useProjectsUi } from '../store/ui';
+import { useData } from '../store/data';
+import { useRightsOf } from '../store/rights';
 
 /** Thuộc tính đánh dấu dòng của một mục, để đo vị trí khi kéo. */
 export const REORDER_ROW = 'data-reorder-row';
@@ -40,18 +41,18 @@ function centerOf(id: string): number | null {
 
 /**
  * Đổi thứ tự các mục cùng cha ở Danh sách và Gantt: bằng phím và bằng kéo tay nắm. `rows` là các dòng đang hiện
- * theo thứ tự; thứ tự mới ghi vào store giao diện (lưu trên trình duyệt).
+ * theo thứ tự; thứ tự mới là Rank, lưu vào database.
  */
 export function useReorder(tree: Tree, rows: readonly { node: Computed; depth: number }[]) {
-  const setOrder = useProjectsUi((s) => s.setOrder);
+  const reorder = useData((s) => s.reorder);
+  const rights = useRightsOf();
   const [drag, setDrag] = useState<DragState | null>(null);
   /** Mục đang được kéo bằng con trỏ; `null` sau Esc hoặc khi thả. */
   const active = useRef<string | null>(null);
 
-  const parentKey = (id: string) => tree.byId[id].parentId ?? ROOT_KEY;
   const fullOf = (id: string) => {
-    const key = parentKey(id);
-    return key === ROOT_KEY ? tree.rootIds : (tree.byId[key]?.childIds ?? []);
+    const parentId = tree.byId[id].parentId;
+    return parentId ? (tree.byId[parentId]?.childIds ?? []) : tree.rootIds;
   };
   /** Các mục cùng cha đang hiện (kể cả chính nó), theo thứ tự. */
   const siblingsOf = (id: string) =>
@@ -59,7 +60,7 @@ export function useReorder(tree: Tree, rows: readonly { node: Computed; depth: n
 
   const save = (id: string, next: readonly string[]) => {
     if (sameList(next, fullOf(id))) return false;
-    setOrder(parentKey(id), [...next]);
+    reorder(next);
     return true;
   };
 
@@ -140,5 +141,8 @@ export function useReorder(tree: Tree, rows: readonly { node: Computed; depth: n
   const draggedRows = (): { from: number; to: number } | null =>
     drag ? rowGroup(rows.map((row) => ({ id: row.node.id, depth: row.depth })), drag.id) : null;
 
-  return { drag, siblingsOf, move, dragProps, dropLine: dropLine(), draggedRows: draggedRows() };
+  /** Có tay nắm: được sửa mục và đang thấy mục khác cùng cha. */
+  const canMove = (id: string) => rights(id).edit && siblingsOf(id).length > 1;
+
+  return { drag, canMove, move, dragProps, dropLine: dropLine(), draggedRows: draggedRows() };
 }

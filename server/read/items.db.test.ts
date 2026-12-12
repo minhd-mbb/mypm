@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createSeed } from '../../src/modules/projects/domain/seed';
+import { rankedSeed } from '../test/seed';
 import { isItems } from '../../src/modules/projects/domain/validate';
 import type { Item } from '../../src/modules/projects/domain/types';
 import { createApp } from '../app';
@@ -18,7 +18,7 @@ const app = createApp({
 });
 let headers: Record<string, string>;
 const get = (path: string) => app.request(path, { headers });
-const seed = createSeed();
+const seed = rankedSeed();
 
 beforeAll(async () => {
   await runMigrations(connection.db);

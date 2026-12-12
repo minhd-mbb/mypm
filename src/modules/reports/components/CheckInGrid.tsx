@@ -48,6 +48,11 @@ interface Props {
   onToggle: (itemId: string, open: boolean) => void;
 }
 
+/** Ô có check-in trực tiếp: hình tròn nền màu, không viền. Ô chỉ cộng từ cấp dưới: số trơn. */
+const DIRECT =
+  'mx-auto size-7 rounded-full bg-selected font-bold text-selected-ink aria-pressed:bg-primary aria-pressed:text-inverse';
+const ROLLED = 'h-7 w-full rounded text-ink hover:underline aria-pressed:font-bold aria-pressed:text-link aria-pressed:underline';
+
 /** Bảng cây công việc × ngày: ô là số lần check-in của mục cùng mọi cấp dưới. */
 export function CheckInGrid({ report, days, today, filter, onFilter, open, onToggle }: Props) {
   const edge = (day: string) => (day === today ? `${cell} border-x-2 border-x-primary` : cell);
@@ -121,7 +126,8 @@ export function CheckInGrid({ report, days, today, filter, onFilter, open, onTog
                         type="button"
                         aria-label={`${row.name}, ${formatShort(day)}: ${row.counts[index]} lần`}
                         aria-pressed={filter.itemId === row.itemId && filter.day === day}
-                        className={`h-7 w-full cursor-pointer rounded border border-primary bg-selected font-bold text-selected-ink aria-pressed:bg-primary aria-pressed:text-inverse ${focus}`}
+                        data-direct={row.direct[index]}
+                        className={`flex cursor-pointer items-center justify-center ${row.direct[index] ? DIRECT : ROLLED} ${focus}`}
                         onClick={() => onFilter({ itemId: row.itemId, day })}
                       >
                         {row.counts[index]}

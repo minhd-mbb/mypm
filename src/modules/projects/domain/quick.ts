@@ -4,7 +4,7 @@ import { childTypeOf } from './remove';
 import { TYPE_LABEL, type Item } from './types';
 
 /**
- * Mục con mới với tên tự đặt, ngày bằng cha nên cha không đổi ngày. `null` khi cha không có cấp dưới, hoặc
+ * Mục con mới với tên tự đặt, chưa đặt ngày. `null` khi cha không có cấp dưới, hoặc
  * cấp dưới là Project vì Project cần key do người dùng nhập.
  */
 export function quickChild(parent: Item, id: string): NewItem | null {
@@ -15,8 +15,6 @@ export function quickChild(parent: Item, id: string): NewItem | null {
     parentId: parent.id,
     name: `${TYPE_LABEL[type]} mới`,
     description: '',
-    start: parent.start,
-    end: parent.end,
     status: 'todo',
     urgent: false,
   };

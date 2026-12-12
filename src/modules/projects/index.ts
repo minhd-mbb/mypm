@@ -11,6 +11,9 @@ export { buildTree, type Tree } from './domain/tree';
 export type { Items, ItemType } from './domain/types';
 export { fetchCheckInRange } from './sync/checkinApi';
 export { useProjectTree } from './store/useProjectTree';
+export { ScopeTree } from './components/Sidebar';
+export { useLockedScope } from './store/useLock';
+export { LockBadge as ProjectsLockBadge } from './components/LockBadge';
 
 export const projectsModule: ModuleDefinition = {
   id: 'projects',

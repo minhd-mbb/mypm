@@ -16,7 +16,7 @@ describe('seed', () => {
 
   it('ngày subtask nằm trong tháng 9 đến 11/2026', () => {
     for (const i of ofType('subtask')) {
-      expect(i.start >= SEED_START && i.end <= SEED_END && i.start <= i.end).toBe(true);
+      expect(i.start! >= SEED_START && i.end! <= SEED_END && i.start! <= i.end!).toBe(true);
     }
   });
 
@@ -38,8 +38,8 @@ describe('cộng dồn', () => {
 describe('thao tác', () => {
   it('dời cấp cha thì cả nhánh dời theo, nhánh khác giữ nguyên', () => {
     const next = buildTree(shiftSubtree(items, 's1-p1', 5));
-    expect(next.byId['s1-p1'].start).toBe(addDays(tree.byId['s1-p1'].start, 5));
-    expect(next.byId['s1-p1-e2-t3-u4'].end).toBe(addDays(items['s1-p1-e2-t3-u4'].end, 5));
+    expect(next.byId['s1-p1'].start).toBe(addDays(tree.byId['s1-p1'].start!, 5));
+    expect(next.byId['s1-p1-e2-t3-u4'].end).toBe(addDays(items['s1-p1-e2-t3-u4'].end!, 5));
     expect(next.byId['s1-p2']).toEqual(tree.byId['s1-p2']);
   });
 

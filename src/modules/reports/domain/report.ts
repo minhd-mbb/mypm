@@ -8,9 +8,9 @@ export interface GridRow {
   /** Đường dẫn đầy đủ từ Space. */
   path: string;
   type: ItemType;
-  /** 0 là Space. */
+  /** 0 là hàng đầu bảng: Space, hoặc node đang chọn. */
   depth: number;
-  /** Mã các cấp trên, từ Space xuống cha trực tiếp. */
+  /** Mã các cấp trên có trong bảng, từ hàng đầu xuống cha trực tiếp. */
   ancestors: string[];
   /** Có hàng cấp dưới trong báo cáo này. */
   hasChildren: boolean;
@@ -19,6 +19,8 @@ export interface GridRow {
   /** Số lần của từng ngày trong kỳ, gồm của mục và mọi cấp dưới. */
   counts: number[];
   total: number;
+  /** Ngày mục có check-in của chính nó, không tính cấp dưới. */
+  direct: boolean[];
 }
 
 export interface JournalEntry {
@@ -71,23 +73,30 @@ function places(tree: Tree): Map<string, Place> {
   return result;
 }
 
-/** Hàng của bảng: mục có check-in của mình hoặc của cấp dưới, theo thứ tự cây. */
-function gridRows(where: Map<string, Place>, counts: Map<string, number[]>): GridRow[] {
+/** Hàng của bảng: mục có check-in của mình hoặc của cấp dưới, theo thứ tự cây. `base`: số cấp trên bị cắt. */
+function gridRows(
+  where: Map<string, Place>,
+  counts: Map<string, number[]>,
+  own: Map<string, boolean[]>,
+  base: number,
+  subtasks: boolean,
+): GridRow[] {
   const rows: GridRow[] = [];
   for (const [itemId, place] of where) {
-    const own = counts.get(itemId);
-    if (!own) continue;
+    const count = counts.get(itemId);
+    if (!count || (!subtasks && place.type === 'subtask')) continue;
     rows.push({
       itemId,
       name: place.name,
       path: place.path,
       type: place.type,
-      depth: place.chain.length - 1,
-      ancestors: place.chain.slice(0, -1),
+      depth: place.chain.length - 1 - base,
+      ancestors: place.chain.slice(base, -1),
       hasChildren: false,
       lines: [],
-      counts: own,
-      total: own.reduce((sum, n) => sum + n, 0),
+      counts: count,
+      total: count.reduce((sum, n) => sum + n, 0),
+      direct: own.get(itemId) ?? count.map(() => false),
     });
   }
   const parent = (row: GridRow) => row.ancestors[row.ancestors.length - 1] ?? '';
@@ -100,9 +109,18 @@ function gridRows(where: Map<string, Place>, counts: Map<string, number[]>): Gri
   return rows;
 }
 
-/** `rows` mới trước; dòng của mục không có trong cây hoặc ngoài các ngày của kỳ bị bỏ. */
-export function buildReport(rows: CheckInRow[], tree: Tree, days: string[]): Report {
+/** Cấp từ Epic trở xuống: chọn những cấp này thì bảng hiện tới Subtask. */
+const SUBTASK_SCOPES: ReadonlySet<ItemType> = new Set(['epic', 'task', 'subtask']);
+
+/**
+ * `rows` mới trước; dòng của mục không có trong cây hoặc ngoài các ngày của kỳ bị bỏ. `scopeId`: chỉ tính node này và
+ * cấp dưới; mã không có trong cây thì tính tất cả.
+ */
+export function buildReport(rows: CheckInRow[], tree: Tree, days: string[], scopeId: string | null = null): Report {
   const where = places(tree);
+  const scope = scopeId === null ? undefined : where.get(scopeId);
+  const base = scope ? scope.chain.length - 1 : 0;
+  const own = new Map<string, boolean[]>();
   const column = new Map(days.map((day, index) => [day, index]));
   const dayTotals = days.map(() => 0);
   const counts = new Map<string, number[]>();
@@ -114,13 +132,16 @@ export function buildReport(rows: CheckInRow[], tree: Tree, days: string[]): Rep
     const date = new Date(row.at);
     const day = isoOfLocalDate(date);
     const index = column.get(day);
-    if (!place || index === undefined) continue;
-    // Cộng cho mục và mọi cấp trên của nó.
-    for (const id of place.chain) {
-      let own = counts.get(id);
-      if (!own) counts.set(id, (own = days.map(() => 0)));
-      own[index]++;
+    if (!place || index === undefined || (scope && place.chain[base] !== scopeId)) continue;
+    // Cộng cho mục và mọi cấp trên của nó, tới node đang chọn.
+    for (const id of place.chain.slice(base)) {
+      let count = counts.get(id);
+      if (!count) counts.set(id, (count = days.map(() => 0)));
+      count[index]++;
     }
+    let direct = own.get(row.itemId);
+    if (!direct) own.set(row.itemId, (direct = days.map(() => false)));
+    direct[index] = true;
     checked.add(row.itemId);
     dayTotals[index]++;
     journal.push({
@@ -140,14 +161,13 @@ export function buildReport(rows: CheckInRow[], tree: Tree, days: string[]): Rep
     activeDays: dayTotals.filter((n) => n > 0).length,
     itemCount: checked.size,
     dayTotals,
-    rows: gridRows(where, counts),
+    rows: gridRows(where, counts, own, base, !!scope && SUBTASK_SCOPES.has(scope.type)),
     journal,
   };
 }
 
-/** Mở sẵn tới Task: hàng Task (và Subtask) đóng, cấp trên mở; người dùng đổi thì theo `open`. */
-export const isOpen = (row: GridRow, open: Record<string, boolean>): boolean =>
-  open[row.itemId] ?? (row.type !== 'task' && row.type !== 'subtask');
+/** Mở sẵn mọi hàng có trong bảng; người dùng đổi thì theo `open`. */
+export const isOpen = (row: GridRow, open: Record<string, boolean>): boolean => open[row.itemId] ?? true;
 
 /** Các hàng đang hiện: mọi cấp trên của hàng đều mở. */
 export function visibleRows(rows: GridRow[], open: Record<string, boolean>): GridRow[] {

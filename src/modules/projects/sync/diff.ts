@@ -6,7 +6,8 @@ const PLAIN_FIELDS = ['name', 'description', 'status', 'start', 'end'] as const;
 function changedFields(before: Item, after: Item): PatchFields {
   const fields: Record<string, unknown> = {};
   for (const key of PLAIN_FIELDS) {
-    if (before[key] !== after[key]) fields[key] = after[key];
+    // Ngày bị xóa gửi `null` (JSON bỏ mất `undefined`).
+    if (before[key] !== after[key]) fields[key] = after[key] ?? null;
   }
   if ((before.assignee ?? '') !== (after.assignee ?? '')) fields.assignee = after.assignee ?? '';
   if (!!before.urgent !== !!after.urgent) fields.urgent = !!after.urgent;
@@ -26,6 +27,8 @@ export function diffItems(before: Items, after: Items): Change[] {
     if (!old || old === item) continue;
     if (old.parentId !== item.parentId && item.parentId) moves.push({ op: 'move', id, parentId: item.parentId });
     const fields = changedFields(old, item);
+    // Chuyển cha thì API tự đưa mục xuống cuối.
+    if (old.rank !== item.rank && old.parentId === item.parentId) fields.rank = item.rank;
     if (Object.keys(fields).length > 0) patches.push({ op: 'patch', id, fields });
   }
   // Chỉ gửi gốc của nhánh bị xóa; API xóa luôn cấp dưới.

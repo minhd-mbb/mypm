@@ -47,7 +47,7 @@ describe('kéo trên Gantt', () => {
     const { container } = show();
     drag(bar(container, TASK).querySelector(`[data-handle="${side}"]`)!, 4);
     const expected =
-      side === 'start' ? resizeSubtree(before, TASK, addDays(start, 4), end) : resizeSubtree(before, TASK, start, addDays(end, 4));
+      side === 'start' ? resizeSubtree(before, TASK, addDays(start!, 4), end) : resizeSubtree(before, TASK, start, addDays(end!, 4));
     expect(useData.getState().items).toEqual(expected);
     expect(useData.getState().undo?.kind).toBe('dates');
   });

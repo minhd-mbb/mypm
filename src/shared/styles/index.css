@@ -9,9 +9,18 @@
 :root.dark {
   color-scheme: dark;
 }
-:root[data-color-scheme='dark'] {
-  --fc-classic-background: #0f172a;
-  --fc-classic-border: #1e293b;
+:root[data-color-scheme='dark'],
+:root[data-theme='grey'] {
+  --fc-classic-background: var(--color-bg-surface);
+  --fc-classic-border: var(--color-border-default);
+}
+/* React Flow có màu riêng: cho theo nền của hai theme mới. */
+:root[data-theme='tokyo'] .react-flow,
+:root[data-theme='grey'] .react-flow {
+  --xy-background-color: var(--color-bg-page);
+  --xy-controls-button-background-color: var(--color-bg-surface);
+  --xy-controls-button-background-color-hover: var(--color-bg-hover);
+  --xy-controls-button-color: var(--color-text-primary);
 }
 
 html,
@@ -124,7 +133,8 @@ body {
 .date-center::-webkit-datetime-edit {
   flex: 1;
   display: flex;
-  justify-content: center;
+  /* `safe`: ô hẹp thì canh trái, không cắt đầu chữ. */
+  justify-content: safe center;
 }
 
 /* Phần trống dưới bảng Danh sách: đường kẻ ngang cùng màu và khoảng cách với dòng dữ liệu (`--row-h`). */
@@ -216,8 +226,4 @@ body {
 .float-message[data-state='closed'] {
   animation: float-out 290ms ease-in forwards;
 }
-@media (prefers-reduced-motion: reduce) {
-  .float-message[data-state] {
-    animation: none;
-  }
-}
+/* Float message vẫn trượt khi máy bật giảm chuyển động (chủ dự án chốt 2026-12-12). */

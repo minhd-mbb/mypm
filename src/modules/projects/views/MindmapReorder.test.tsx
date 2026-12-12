@@ -3,8 +3,8 @@ import { useMemo, type ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetStore } from '../../../test/api';
+import { orderOf, rankByStart } from '../../../test/rankByStart';
 import { NO_FILTER } from '../domain/filter';
-import { orderTree } from '../domain/order';
 import { buildTree } from '../domain/tree';
 import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
@@ -28,8 +28,7 @@ const [K1, K5, K2, K3, K4] = [1, 5, 2, 3, 4].map((n) => `${EPIC}-t${n}`);
 
 function View() {
   const items = useData((s) => s.items);
-  const order = useProjectsUi((s) => s.order);
-  const tree = useMemo(() => orderTree(buildTree(items), order), [items, order]);
+  const tree = useMemo(() => buildTree(items), [items]);
   return <MindmapView tree={tree} />;
 }
 
@@ -43,8 +42,9 @@ const dragBy = (id: string, dx: number, dy: number) => {
 
 beforeEach(() => {
   resetStore();
+  rankByStart();
   flow.props = null;
-  useProjectsUi.setState({ expanded: {}, order: {}, filter: NO_FILTER });
+  useProjectsUi.setState({ expanded: {}, filter: NO_FILTER });
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal('DOMMatrixReadOnly', class { m22 = 1; });
 });
@@ -57,7 +57,7 @@ describe('Mindmap: đổi thứ tự bằng cách thả node', () => {
         <View />
       </MemoryRouter>,
     );
-  const stored = () => useProjectsUi.getState().order[EPIC];
+  const stored = () => orderOf(EPIC);
 
   it('thả trong cột của mình, dưới tâm anh em kế bên: đổi chỗ và lưu', async () => {
     show();
@@ -78,13 +78,13 @@ describe('Mindmap: đổi thứ tự bằng cách thả node', () => {
     show();
     await waitFor(() => expect(nodeOf(K1)).toBeTruthy());
     dragBy(K1, 400, 120);
-    expect(stored()).toBeUndefined();
+    expect(stored()).toEqual([K1, K5, K2, K3, K4]);
   });
 
   it('thả đúng chỗ cũ thì không lưu gì', async () => {
     show();
     await waitFor(() => expect(nodeOf(K1)).toBeTruthy());
     dragBy(K1, 0, 3);
-    expect(stored()).toBeUndefined();
+    expect(stored()).toEqual([K1, K5, K2, K3, K4]);
   });
 });

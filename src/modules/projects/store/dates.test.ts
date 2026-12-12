@@ -42,13 +42,13 @@ describe('sửa ngày mục cha', () => {
     const { start, end } = node(EPIC);
     state().setStart(EPIC, '2028-01-01');
     expect(node(EPIC).start).toBe('2028-01-01');
-    expect(node(EPIC).end > end && start < end).toBe(true);
+    expect(node(EPIC).end! > end! && start! < end!).toBe(true);
     expect(state().undo).toBeNull();
   });
 
   it('đổi bắt đầu trong khoảng thì co giãn và có Hoàn tác', () => {
     const { end } = node(EPIC);
-    state().setStart(EPIC, end);
+    state().setStart(EPIC, end!);
     expect(node(EPIC).start).toBe(end);
     expect(state().undo?.kind).toBe('dates');
   });

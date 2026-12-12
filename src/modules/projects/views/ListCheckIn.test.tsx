@@ -35,7 +35,7 @@ let api: FakeApi;
 beforeEach(() => {
   api = resetStore();
   useCheckins.setState({ counts: {} });
-  useProjectsUi.setState({ expanded: {}, focus: {}, order: {} });
+  useProjectsUi.setState({ expanded: {}, focus: {} });
 });
 
 describe('Danh sách: cột Check-In', () => {

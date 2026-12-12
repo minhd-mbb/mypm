@@ -1,4 +1,4 @@
-import { Circle, CircleCheck, CircleDashed, CirclePause, CircleX, Flame, RotateCcw, type LucideIcon } from 'lucide-react';
+import { Ban, Circle, CircleCheck, CircleDashed, CirclePause, CircleX, Flame, RotateCcw, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { Tooltip } from '../../../shared/ui/Tooltip';
@@ -127,14 +127,18 @@ export const STATUS_LETTER: Record<Status, string> = {
   pending: 'H',
 };
 
+/** `off` chưa lọc, `in` chọn "có", `out` loại trừ. */
+type FilterMode = 'off' | 'in' | 'out';
+const modeOf = (included: boolean, excluded: boolean): FilterMode => (included ? 'in' : excluded ? 'out' : 'off');
+
 function FilterToggle({
   label,
-  pressed,
+  mode,
   onClick,
   children,
 }: {
   label: string;
-  pressed: boolean;
+  mode: FilterMode;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -142,11 +146,14 @@ function FilterToggle({
     <li>
       <button
         type="button"
-        aria-label={label}
-        aria-pressed={pressed}
-        className="group inline-flex min-h-7 cursor-pointer items-center rounded-md border border-transparent px-1 text-xs text-secondary hover:bg-hover focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-selected aria-pressed:text-selected-ink pointer-coarse:min-h-11"
+        aria-label={mode === 'out' ? `Loại trừ ${label}` : label}
+        aria-pressed={mode !== 'off'}
+        data-mode={mode}
+        title={mode === 'out' ? `Đang loại trừ ${label}` : undefined}
+        className="group inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md border border-transparent px-1 text-xs text-secondary hover:bg-hover focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[mode=in]:border-primary data-[mode=in]:bg-selected data-[mode=in]:text-selected-ink data-[mode=out]:border-dashed data-[mode=out]:border-danger data-[mode=out]:[&>span]:line-through data-[mode=out]:[&>span]:opacity-60 pointer-coarse:min-h-11"
         onClick={onClick}
       >
+        {mode === 'out' && <Ban className="size-3.5 text-(--color-status-error-text)" aria-hidden />}
         {children}
       </button>
     </li>
@@ -163,13 +170,13 @@ export function StatusLegend() {
           <FilterToggle
             key={s}
             label={STATUS_LABEL[s]}
-            pressed={filter.statuses.includes(s)}
+            mode={modeOf(filter.statuses.includes(s), !!filter.excluded?.includes(s))}
             onClick={() => toggleStatusFilter(s)}
           >
             <StatusPill status={s} />
           </FilterToggle>
         ))}
-        <FilterToggle label="Urgent" pressed={filter.urgent} onClick={toggleUrgentFilter}>
+        <FilterToggle label="Urgent" mode={modeOf(filter.urgent, !!filter.noUrgent)} onClick={toggleUrgentFilter}>
           <UrgentPill />
         </FilterToggle>
       </ul>

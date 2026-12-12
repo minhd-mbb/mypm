@@ -4,7 +4,7 @@
  */
 import { addDays, duration } from '../../../shared/lib/dates';
 import { MAX_NAME_LENGTH } from './changes';
-import { MAX_DURATION } from './tree';
+import { MAX_DURATION, spanDates, type Dates } from './tree';
 import { depthOf, TYPE_LABEL, TYPES, type ItemType } from './types';
 import { isDate } from './validate';
 
@@ -24,22 +24,15 @@ export interface BulkRow {
   /** Vị trí của dòng cha trong `rows`; `null` khi nằm ngay dưới mục đang thêm. */
   parent: number | null;
   name: string;
-  start: string;
-  end: string;
+  start?: string;
+  end?: string;
   /** Ngày sau khi tính theo cấp dưới, nếu khác ngày của dòng. */
-  rolled: { start: string; end: string } | null;
+  rolled: Dates | null;
   error: string | null;
-}
-
-interface Range {
-  start: string;
-  end: string;
 }
 
 export interface BulkOptions {
   type: ItemType;
-  /** Mục đang được thêm cấp dưới. */
-  parent: Range;
   today: string;
 }
 
@@ -94,48 +87,35 @@ function readFields(fields: string[], today: string): Fields {
   return found;
 }
 
-/** Ngày của một dòng; phần không ghi lấy theo mục cha. */
-function resolve(fields: Fields, parent: Range): Range & { error: string | null } {
-  if ('error' in fields) return { ...parent, error: fields.error };
-  const { start: from, end: to, days } = fields;
-  if (from && to && to < from) return { start: from, end: to, error: 'Ngày kết thúc trước ngày bắt đầu.' };
-  if (days !== undefined) {
-    if (from && to) {
-      const mismatch = duration(from, to) !== days;
-      return { start: from, end: to, error: mismatch ? 'Số ngày không khớp với hai ngày đã ghi.' : null };
-    }
-    if (to) return { start: addDays(to, 1 - days), end: to, error: null };
-    const start = from ?? parent.start;
-    return { start, end: addDays(start, days - 1), error: null };
+/** Ngày của một dòng; không ghi thì để trống. */
+function resolve(fields: Fields): Dates & { error: string | null } {
+  if ('error' in fields) return { error: fields.error };
+  const { start, end, days } = fields;
+  if (start && end && end < start) return { start, end, error: 'Ngày kết thúc trước ngày bắt đầu.' };
+  if (days === undefined) return { start, end, error: null };
+  if (start && end) {
+    const mismatch = duration(start, end) !== days;
+    return { start, end, error: mismatch ? 'Số ngày không khớp với hai ngày đã ghi.' : null };
   }
-  let start = from ?? parent.start;
-  let end = to ?? parent.end;
-  // Ngày lấy theo cha lệch với ngày đã ghi thì kéo về ngày đã ghi.
-  if (end < start) {
-    if (to) start = to;
-    else end = start;
-  }
-  return { start, end, error: null };
+  if (end) return { start: addDays(end, 1 - days), end, error: null };
+  if (start) return { start, end: addDays(start, days - 1), error: null };
+  return { error: 'Có số ngày thì cần ghi ngày bắt đầu hoặc ngày kết thúc.' };
 }
 
 /** Mục có cấp dưới lấy ngày sớm nhất và muộn nhất của cấp dưới (cùng quy tắc của cây). */
 function rollUp(rows: BulkRow[]): void {
-  const spans = new Map<number, Range>();
+  const below = new Map<number, Dates[]>();
   for (let index = rows.length - 1; index >= 0; index--) {
     const row = rows[index];
-    const below = spans.get(index);
-    const own = below ?? { start: row.start, end: row.end };
-    if (below && (below.start !== row.start || below.end !== row.end)) row.rolled = below;
+    const children = below.get(index);
+    const own = children ? spanDates(children) : { start: row.start, end: row.end };
+    if (children && (own.start !== row.start || own.end !== row.end)) row.rolled = own;
     if (row.parent === null || row.type === null) continue;
-    const span = spans.get(row.parent);
-    spans.set(row.parent, {
-      start: !span || own.start < span.start ? own.start : span.start,
-      end: !span || own.end > span.end ? own.end : span.end,
-    });
+    below.set(row.parent, [...(below.get(row.parent) ?? []), own]);
   }
 }
 
-export function parseBulk(text: string, { type, parent, today }: BulkOptions): { rows: BulkRow[]; problem: string | null } {
+export function parseBulk(text: string, { type, today }: BulkOptions): { rows: BulkRow[]; problem: string | null } {
   const top = depthOf(type);
   const levels = Math.min(MAX_LEVELS, TYPES.length - top);
   const rows: BulkRow[] = [];
@@ -161,7 +141,7 @@ export function parseBulk(text: string, { type, parent, today }: BulkOptions): {
       levelError = 'Chưa có cấp ngay trên: thêm dòng cha, hoặc bớt dấu -.';
     }
     const above = levelError || depth === 0 ? null : stack[depth - 1];
-    const range = resolve(readFields(fields, today), above === null ? parent : rows[above]);
+    const range = resolve(readFields(fields, today));
     const nameError = !name
       ? 'Thiếu tiêu đề.'
       : name.length > MAX_NAME_LENGTH
@@ -174,8 +154,8 @@ export function parseBulk(text: string, { type, parent, today }: BulkOptions): {
       type: levelError ? null : TYPES[top + depth],
       parent: above,
       name,
-      start: range.start,
-      end: range.end,
+      ...(range.start && { start: range.start }),
+      ...(range.end && { end: range.end }),
       rolled: null,
       error: levelError ?? (tabbed ? 'Dòng có ký tự Tab: ngăn các phần bằng dấu phẩy.' : (nameError ?? range.error)),
     });

@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetStore } from '../../../test/api';
+import { orderOf, rankByStart } from '../../../test/rankByStart';
 import { NO_FILTER } from '../domain/filter';
 import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
@@ -22,7 +23,7 @@ const show = (scope = T1) =>
 const rowEl = (id: string) => document.querySelector<HTMLElement>(`[data-reorder-row="${id}"]`)!;
 const rowIds = () => [...document.querySelectorAll('[data-reorder-row]')].map((el) => el.getAttribute('data-reorder-row'));
 const handle = (id: string) => within(rowEl(id)).getByRole('button', { name: /^Đổi thứ tự / });
-const stored = (key: string) => useProjectsUi.getState().order[key];
+const stored = (key: string) => orderOf(key);
 /** Mỗi dòng cao 40px, dòng đầu bắt đầu ở y = 100. */
 const layout = () =>
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -37,7 +38,8 @@ const center = (index: number) => 120 + index * 40;
 
 beforeEach(() => {
   resetStore();
-  useProjectsUi.setState({ expanded: {}, focus: {}, order: {}, filter: NO_FILTER });
+  rankByStart();
+  useProjectsUi.setState({ expanded: {}, focus: {}, filter: NO_FILTER });
   HTMLElement.prototype.setPointerCapture = () => {};
 });
 
@@ -81,7 +83,7 @@ describe('Gantt: tay nắm đổi thứ tự', () => {
     fireEvent.pointerMove(handle(U3), { clientY: -40 });
     expect(document.querySelector('[data-drop]')).toBeNull();
     fireEvent.pointerUp(handle(U3), { clientY: -40 });
-    expect(stored(T1)).toBeUndefined();
+    expect(stored(T1)).toEqual([U2, U4, U1, U3]);
   });
 
   it('Esc khi đang kéo thì không đổi gì', () => {
@@ -91,29 +93,16 @@ describe('Gantt: tay nắm đổi thứ tự', () => {
     fireEvent.pointerMove(handle(U3), { clientY: 150 });
     fireEvent.keyDown(window, { key: 'Escape' });
     fireEvent.pointerUp(handle(U3), { clientY: 150 });
-    expect(stored(T1)).toBeUndefined();
+    expect(stored(T1)).toEqual([U2, U4, U1, U3]);
   });
 
-  it('kéo thanh theo chiều ngang vẫn đổi ngày, không đổi thứ tự đã lưu', () => {
-    useProjectsUi.setState({ order: { [T1]: [U3, U1] } });
+  it('kéo thanh theo chiều ngang đổi ngày, không đổi Rank', () => {
     const { container } = show();
     const before = useData.getState().items[U3].start;
     const bar = container.querySelector<HTMLElement>(`[data-bar="${U3}"]`)!;
     fireEvent.pointerDown(bar, { button: 0, clientX: 500, pointerType: 'mouse' });
     fireEvent.pointerUp(bar, { clientX: 500 + 3 * 14 });
     expect(useData.getState().items[U3].start).not.toBe(before);
-    expect(stored(T1)).toEqual([U3, U1]);
-    expect(rowIds()).toEqual([T1, U3, U1, U2, U4]);
-  });
-});
-
-describe('Gantt: nút Đặt lại thứ tự', () => {
-  it('có nút; bật khi có thứ tự tự xếp', () => {
-    show();
-    expect(screen.getByRole('button', { name: 'Đặt lại thứ tự' })).toBeDisabled();
-    cleanup();
-    useProjectsUi.setState({ order: { [T1]: [U3] } });
-    show();
-    expect(screen.getByRole('button', { name: 'Đặt lại thứ tự' })).toBeEnabled();
+    expect(rowIds()).toEqual([T1, U2, U4, U1, U3]);
   });
 });

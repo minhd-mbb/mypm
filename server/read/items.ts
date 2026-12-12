@@ -5,8 +5,9 @@ import type { Actor } from '../write/access';
 const FIELDS = sql`
   jsonb_build_object(
     'uid', uid, 'id', id, 'type', type, 'parentId', parent_id, 'name', name,
-    'description', description, 'start', start_date, 'end', end_date, 'status', status
+    'description', description, 'status', status, 'rank', sort_order
   ) || jsonb_strip_nulls(jsonb_build_object(
+    'start', start_date, 'end', end_date,
     'urgent', nullif(urgent, false), 'progress', nullif(progress, 0), 'assignee', nullif(assignee, ''),
     'code', code, 'no', no, 'lastChildNo', last_child_no
   ))`;
@@ -18,7 +19,7 @@ const FIELDS = sql`
 const FRAME = sql`
   jsonb_build_object(
     'uid', uid, 'id', id, 'type', type, 'parentId', null, 'name', name, 'code', code,
-    'description', '', 'start', '2000-01-01', 'end', '2000-01-01', 'status', 'todo', 'frame', true
+    'description', '', 'status', 'todo', 'frame', true, 'rank', sort_order
   )`;
 
 const aggregate = (object: SQL) => sql`coalesce(json_agg(${object} order by sort_order, uid), '[]')::text as items`;

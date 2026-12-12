@@ -1,8 +1,10 @@
-import { Menu, Moon, Sun } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { useContext, useState, type ReactNode } from 'react';
-import { useTheme } from '../theme';
+import { nextTheme, themeOf, useTheme } from '../theme';
 import { Button } from '../ui/Button';
 import { Drawer } from '../ui/Drawer';
+import { THEME_ICONS } from '../ui/themeIcons';
+import { Tooltip } from '../ui/Tooltip';
 import { ShellContext } from './ShellContext';
 import { SidebarHandle } from './SidebarHandle';
 import { SIDEBAR_MAX, useSidebarWidth } from './sidebarWidth';
@@ -16,7 +18,7 @@ export interface ModuleFrameProps {
   sidebarResizable?: boolean;
   /** Phần bên trái header (đường dẫn, tiêu đề). */
   heading: ReactNode;
-  /** Phần bên phải header, trước nút sáng tối. */
+  /** Phần bên phải header, trước nút đổi theme. */
   actions?: ReactNode;
   /** Thanh điều hướng dưới trên điện thoại. */
   bottomNav?: ReactNode;
@@ -35,8 +37,11 @@ export function ModuleFrame({
 }: ModuleFrameProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { renderModuleMenu } = useContext(ShellContext);
-  const dark = useTheme((s) => s.dark);
-  const setDark = useTheme((s) => s.setDark);
+  const theme = useTheme((s) => s.theme);
+  const setTheme = useTheme((s) => s.setTheme);
+  const next = themeOf(nextTheme(theme));
+  const NextIcon = THEME_ICONS[next.id];
+  const switchLabel = `Chuyển sang giao diện ${next.label}`;
   const close = () => setMenuOpen(false);
   const chosenWidth = useSidebarWidth((s) => s.width);
   const sidebarWidth = sidebarResizable ? chosenWidth : SIDEBAR_MAX;
@@ -71,9 +76,11 @@ export function ModuleFrame({
           </Button>
           <div className="flex min-w-0 flex-1 items-center">{heading}</div>
           {actions}
-          <Button variant="icon" size="sm" aria-label={dark ? 'Chế độ sáng' : 'Chế độ tối'} onClick={() => setDark(!dark)}>
-            {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
-          </Button>
+          <Tooltip content={switchLabel}>
+            <Button variant="icon" size="sm" aria-label={switchLabel} onClick={() => setTheme(next.id)}>
+              <NextIcon className="size-5" />
+            </Button>
+          </Tooltip>
         </header>
         <main className="min-h-0 flex-1">{children}</main>
         {bottomNav}

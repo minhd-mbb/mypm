@@ -42,7 +42,7 @@ async function insert(tx: Transaction, actor: Actor, input: NewItem): Promise<It
     no = (await usedChildNo(tx, parent)) + 1;
     await tx.execute(sql`update items set last_child_no = ${no}, updated_at = now() where id = ${parent.id}`);
   }
-  const [{ uid }] = await tx
+  const [{ uid, rank }] = await tx
     .insert(items)
     .values({
       id: input.id,
@@ -51,25 +51,26 @@ async function insert(tx: Transaction, actor: Actor, input: NewItem): Promise<It
       sortOrder: sql`(select coalesce(max(sort_order), 0) + 1 from items)`,
       name: input.name,
       description: input.description,
-      startDate: input.start,
-      endDate: input.end,
+      startDate: input.start || null,
+      endDate: input.end || null,
       status: input.status,
       urgent: input.urgent,
       code: code ?? null,
       no,
     })
-    .returning({ uid: items.uid });
+    .returning({ uid: items.uid, rank: items.sortOrder });
 
   const { id, parentId, name, description, start, end, status, urgent } = input;
   return {
     uid,
+    rank,
     id,
     type,
     parentId,
     name,
     description,
-    start,
-    end,
+    ...(start ? { start } : {}),
+    ...(end ? { end } : {}),
     status,
     ...(urgent ? { urgent } : {}),
     ...(code !== undefined ? { code } : {}),
@@ -105,8 +106,8 @@ async function insertBatch(tx: Transaction, actor: Actor, { parentId, items: ent
       parentId: above ? above.id : parent.id,
       sortOrder: last + index + 1,
       name: entry.name.trim(),
-      startDate: entry.start,
-      endDate: entry.end,
+      startDate: entry.start || null,
+      endDate: entry.end || null,
       status: 'todo',
       no,
     });
@@ -123,9 +124,10 @@ async function insertBatch(tx: Transaction, actor: Actor, { parentId, items: ent
     parentId: row.parentId!,
     name: row.name,
     description: '',
-    start: row.startDate,
-    end: row.endDate,
+    ...(row.startDate ? { start: row.startDate } : {}),
+    ...(row.endDate ? { end: row.endDate } : {}),
     status: 'todo',
+    rank: row.sortOrder as number,
     no: row.no,
     ...(row.lastChildNo ? { lastChildNo: row.lastChildNo } : {}),
   }));

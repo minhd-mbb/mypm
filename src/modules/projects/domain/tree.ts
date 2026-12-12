@@ -9,6 +9,10 @@ export type Tree = {
 };
 
 /** Dựng cây và cộng dồn ngày, trạng thái, tiến độ từ cấp con trực tiếp lên cấp trên. */
+/** Rank hiệu lực của mọi mục: rank đã lưu, không có thì vị trí trong `items`. */
+export const ranksOf = (items: Items): Map<string, number> =>
+  new Map(Object.values(items).map((item, index) => [item.id, item.rank ?? index]));
+
 export function buildTree(items: Items): Tree {
   const byId: Record<string, Computed> = {};
   for (const item of Object.values(items)) {
@@ -28,13 +32,20 @@ export function buildTree(items: Items): Tree {
     if (node.parentId) byId[node.parentId]?.childIds.push(node.id);
     else rootIds.push(node.id);
   }
+  // Rank quyết định thứ tự; mục không có rank giữ thứ tự tạo (thứ tự trong `items`).
+  const ranks = ranksOf(items);
+  const byRank = (x: string, y: string) => ranks.get(x)! - ranks.get(y)!;
+  rootIds.sort(byRank);
+  for (const node of Object.values(byId)) node.childIds.sort(byRank);
 
   const visit = (id: string) => {
     const node = byId[id];
     if (node.childIds.length === 0) {
       node.totalLeaves = node.status === 'cancelled' ? 0 : 1;
       node.doneLeaves = node.status === 'done' ? 1 : 0;
-      node.totalWork = node.status === 'cancelled' ? 0 : duration(node.start, node.end);
+      // Mục thiếu ngày tính trọng số 1 ngày.
+      const weight = node.start && node.end ? duration(node.start, node.end) : 1;
+      node.totalWork = node.status === 'cancelled' ? 0 : weight;
       node.doneWork = leafProgress(node) * node.totalWork;
     } else {
       node.childIds.forEach(visit);
@@ -42,9 +53,9 @@ export function buildTree(items: Items): Tree {
       const active = children.filter((c) => c.status !== 'cancelled');
       // Mọi con đều Cancelled thì ngày vẫn tính từ tất cả con.
       const dated = active.length ? active : children;
-      // Chuỗi YYYY-MM-DD so sánh theo thứ tự từ điển là đúng thứ tự thời gian.
-      node.start = dated.reduce((min, c) => (c.start < min ? c.start : min), dated[0].start);
-      node.end = dated.reduce((max, c) => (c.end > max ? c.end : max), dated[0].end);
+      const span = spanDates(dated);
+      node.start = span.start;
+      node.end = span.end;
       node.status = rollupStatus(active.map((c) => c.status));
       node.doneLeaves = children.reduce((sum, c) => sum + c.doneLeaves, 0);
       node.totalLeaves = children.reduce((sum, c) => sum + c.totalLeaves, 0);
@@ -57,6 +68,37 @@ export function buildTree(items: Items): Tree {
   };
   rootIds.forEach(visit);
   return { byId, rootIds };
+}
+
+export interface Dates {
+  start?: string;
+  end?: string;
+}
+
+/** Mọi ngày đang có của các mục, từ sớm tới muộn (chuỗi YYYY-MM-DD so theo từ điển là đúng thứ tự). */
+const allDates = (list: readonly Dates[]): string[] =>
+  list.flatMap(({ start, end }) => [start, end].filter((d): d is string => !!d)).sort();
+
+/**
+ * Ngày của mục cha: bắt đầu sớm nhất trong các ngày bắt đầu, kết thúc muộn nhất trong các ngày kết thúc.
+ * Hai mốc ngược nhau thì lấy sớm nhất và muộn nhất trong mọi ngày.
+ */
+export function spanDates(list: readonly Dates[]): Dates {
+  const starts = list.flatMap((c) => c.start ?? []).sort();
+  const ends = list.flatMap((c) => c.end ?? []).sort();
+  const start = starts[0];
+  const end = ends.at(-1);
+  if (!start || !end || start <= end) return { start, end };
+  const all = allDates(list);
+  return { start: all[0], end: all.at(-1) };
+}
+
+/** Bản sao của mục với hai ngày mới; ngày trống thì bỏ hẳn trường. */
+export function withDates(item: Item, start: string | undefined, end: string | undefined): Item {
+  const next: Item = { ...item, start, end };
+  if (!start) delete next.start;
+  if (!end) delete next.end;
+  return next;
 }
 
 /** Trạng thái của cha, tính từ các con không bị Cancelled. */
@@ -81,19 +123,15 @@ export function progressPercent(node: Computed): number | null {
 export function keepRollup(item: Item, computed: Computed): Item {
   const { start, end, status } = computed;
   const same = start === item.start && end === item.end && status === item.status;
-  const kept = same ? item : { ...item, start, end, status };
+  const kept = same ? item : withDates({ ...item, status }, start, end);
   // Không còn gì để tính thì về 0, không để lộ số cũ đang lưu.
   return storeProgress(kept, progressPercent(computed) ?? 0);
 }
 
 /** Ngày sớm nhất và muộn nhất của mọi mục trong các nhánh, gồm cả mục Cancelled. */
 export function timeSpan(tree: Tree, rootIds: string[]): { first: string; last: string } | null {
-  const nodes = rootIds.flatMap((id) => subtreeIds(tree, id)).map((id) => tree.byId[id]);
-  if (nodes.length === 0) return null;
-  return {
-    first: nodes.reduce((min, n) => (n.start < min ? n.start : min), nodes[0].start),
-    last: nodes.reduce((max, n) => (n.end > max ? n.end : max), nodes[0].end),
-  };
+  const all = allDates(rootIds.flatMap((id) => subtreeIds(tree, id)).map((id) => tree.byId[id]));
+  return all.length ? { first: all[0], last: all[all.length - 1] } : null;
 }
 
 /** id và toàn bộ con cháu, theo thứ tự duyệt cây. */
@@ -116,17 +154,19 @@ export function shiftSubtree(items: Items, id: string, days: number): Items {
   const next = { ...items };
   for (const child of subtreeIds(buildTree(items), id)) {
     const it = next[child];
-    next[child] = { ...it, start: addDays(it.start, days), end: addDays(it.end, days) };
+    const shift = (date: string | undefined) => date && addDays(date, days);
+    next[child] = withDates(it, shift(it.start), shift(it.end));
   }
   return next;
 }
 
-/** Đặt ngày cho mục không có con. Mục có con không đặt trực tiếp được. */
-export function setLeafDates(items: Items, id: string, start: string, end: string): Items {
+/** Đặt ngày cho mục không có con; thiếu ngày nào thì bỏ trống ngày đó. Mục có con không đặt trực tiếp được. */
+export function setLeafDates(items: Items, id: string, start: string | undefined, end: string | undefined): Items {
   const it = items[id];
-  if (!it || !start || !end || start > end) return items;
+  if (!it || (start && end && start > end)) return items;
+  if ((start || undefined) === it.start && (end || undefined) === it.end) return items;
   if (Object.values(items).some((c) => c.parentId === id)) return items;
-  return { ...items, [id]: { ...it, start, end } };
+  return { ...items, [id]: withDates(it, start, end) };
 }
 
 /** Số ngày nhiều nhất nhập được cho một mục. */
@@ -144,24 +184,29 @@ function datingLeaves(tree: Tree, id: string): Computed[] {
  * Đặt khoảng ngày mới cho mục cha: hai mốc của từng mục cuối nhánh co giãn theo tỷ lệ số ngày, làm
  * tròn tới ngày. Mục chạm đầu hoặc cuối cha vẫn chạm, nên cha đúng bằng khoảng mới.
  */
-export function resizeSubtree(items: Items, id: string, start: string, end: string): Items {
+export function resizeSubtree(items: Items, id: string, start: string | undefined, end: string | undefined): Items {
   if (!items[id] || !start || !end || start > end) return items;
   const tree = buildTree(items);
   const node = tree.byId[id];
-  if (node.childIds.length === 0 || (node.start === start && node.end === end)) return items;
+  // Cha thiếu ngày thì không có khoảng cũ để co giãn.
+  if (node.childIds.length === 0 || !node.start || !node.end || (node.start === start && node.end === end)) return items;
   const before = duration(node.start, node.end);
   const after = duration(start, end);
   // Nhân trước chia sau để nửa ngày không bị lệch do số thực.
   const scale = (offset: number) => Math.round((offset * after) / before);
   const next = { ...items };
+  const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
   for (const leaf of datingLeaves(tree, id)) {
-    const offset = diffDays(node.start, leaf.start);
-    const from = Math.min(Math.max(scale(offset), 0), after - 1);
-    // Mốc cuối không tính vào khoảng; mỗi mục còn ít nhất một ngày.
-    const to = Math.min(Math.max(scale(offset + duration(leaf.start, leaf.end)), from + 1), after);
-    const dates = { start: addDays(start, from), end: addDays(start, to - 1) };
+    // Mốc cuối không tính vào khoảng nên ngày kết thúc cộng thêm 1.
+    const from = leaf.start ? clamp(scale(diffDays(node.start, leaf.start)), 0, after - 1) : null;
+    // Mỗi mục đủ hai ngày còn ít nhất một ngày.
+    const to = leaf.end ? clamp(scale(diffDays(node.start, leaf.end) + 1), (from ?? 0) + 1, after) : null;
     const item = next[leaf.id];
-    if (item.start !== dates.start || item.end !== dates.end) next[leaf.id] = { ...item, ...dates };
+    const dates = {
+      start: from === null ? undefined : addDays(start, from),
+      end: to === null ? undefined : addDays(start, to - 1),
+    };
+    if (item.start !== dates.start || item.end !== dates.end) next[leaf.id] = withDates(item, dates.start, dates.end);
   }
   return next;
 }
@@ -169,32 +214,38 @@ export function resizeSubtree(items: Items, id: string, start: string, end: stri
 const hasChildren = (items: Items, id: string) => Object.values(items).some((c) => c.parentId === id);
 
 /** Đổi ngày của một mục bất kỳ: mục cuối nhánh đặt thẳng, mục cha co giãn cấp dưới. */
-export function setRange(items: Items, id: string, start: string, end: string): Items {
+export function setRange(items: Items, id: string, start: string | undefined, end: string | undefined): Items {
   return hasChildren(items, id) ? resizeSubtree(items, id, start, end) : setLeafDates(items, id, start, end);
 }
 
-/** Đổi ngày bắt đầu, giữ ngày kết thúc. Bắt đầu muộn hơn kết thúc: cha dời cả nhánh, mục lá còn một ngày. */
+/**
+ * Đổi (hoặc xóa, với chuỗi rỗng) ngày bắt đầu, giữ ngày kết thúc. Bắt đầu muộn hơn kết thúc: cha dời cả nhánh,
+ * mục lá còn một ngày.
+ */
 export function changeStart(items: Items, id: string, start: string): Items {
-  if (!items[id] || !start) return items;
+  if (!items[id]) return items;
   const node = buildTree(items).byId[id];
-  if (start <= node.end) return setRange(items, id, start, node.end);
-  return node.childIds.length
-    ? shiftSubtree(items, id, diffDays(node.start, start))
-    : setLeafDates(items, id, start, start);
+  if (node.childIds.length === 0) {
+    const end = start && node.end && start > node.end ? start : node.end;
+    return setLeafDates(items, id, start, end);
+  }
+  if (!start || !node.start) return items;
+  if (node.end && start <= node.end) return setRange(items, id, start, node.end);
+  return shiftSubtree(items, id, diffDays(node.start, start));
 }
 
-/** Đổi số ngày, giữ ngày bắt đầu. */
+/** Đổi số ngày, giữ ngày bắt đầu. Chưa có ngày bắt đầu thì không đổi. */
 export function changeDuration(items: Items, id: string, days: number): Items {
   if (!items[id] || !Number.isInteger(days) || days < 1 || days > MAX_DURATION) return items;
   const { start } = buildTree(items).byId[id];
-  return setRange(items, id, start, addDays(start, days - 1));
+  return start ? setRange(items, id, start, addDays(start, days - 1)) : items;
 }
 
 /** Trả ngày của các mục về giá trị đã ghi lại. */
 export function restoreDates(items: Items, previous: Record<string, Pick<Item, 'start' | 'end'>>): Items {
   const next = { ...items };
   for (const [id, { start, end }] of Object.entries(previous)) {
-    if (next[id]) next[id] = { ...next[id], start, end };
+    if (next[id]) next[id] = withDates(next[id], start, end);
   }
   return next;
 }
@@ -216,10 +267,11 @@ export function moveItem(items: Items, id: string, newParentId: string): Items {
   next[oldParentId] =
     before.childIds.length === 1
       ? keepRollup(next[oldParentId], before)
-      : { ...next[oldParentId], start: before.start, end: before.end, status: before.status };
+      : withDates({ ...next[oldParentId], status: before.status }, before.start, before.end);
   // Xóa rồi thêm lại để mục nằm cuối danh sách con của cha mới.
   delete next[id];
   next[id] = { ...items[id], parentId: newParentId };
+  if (items[id].rank !== undefined) next[id].rank = Math.max(...ranksOf(items).values()) + 1;
   // Đổi cha thì nhận số mới ở cha mới; cấp dưới giữ số riêng nên key đổi theo phần đầu.
   if (items[id].no !== undefined) {
     const no = nextChildNo(items, newParentId);

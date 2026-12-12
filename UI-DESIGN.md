@@ -34,6 +34,7 @@ Giá trị màu (hex)  →  token ngữ nghĩa (CSS variable, :root và :root.da
 | `--color-bg-overlay` | `rgba(2,6,23,.4)` | `rgba(2,6,23,.6)` | Nền mờ sau drawer, modal |
 | `--color-border-default` | `#E2E8F0` | `#1E293B` | Viền card, đường chia |
 | `--color-border-strong` | `#CBD5E1` | `#334155` | Viền input, nút |
+| `--color-bg-lock`, `--color-text-lock` | `#F97316`, `#0F172A` | như sáng | Badge khóa phạm vi ở thanh trạng thái |
 | `--color-border-contrast` | `#94A3B8` | `#475569` | Viền ô, đường nối cây ở bảng số liệu dày (Báo cáo) |
 | `--color-border-focus` | `#4F46E5` | `#818CF8` | Vòng focus |
 
@@ -120,7 +121,7 @@ phải có giấy phép mở, đủ dấu tiếng Việt và được đồng ý
 | Avatar, tag | tròn |
 
 - Card dùng viền 1px, **không đổ bóng**. Bóng chỉ cho popover, dropdown, drawer, modal.
-- Chuyển động 150–200ms; tôn trọng `prefers-reduced-motion`. Ngoại lệ: float message trượt vào, ra 290ms (0,7 lần
+- Chuyển động 150–200ms; tôn trọng `prefers-reduced-motion`, trừ float message và mở, đóng nhánh Mindmap (luôn chạy, kể cả khi máy bật giảm chuyển động). Ngoại lệ thời lượng: float message trượt vào, ra 290ms (0,7 lần
   tốc độ chuẩn).
 
 ### 3.1. Frosted blur
@@ -146,11 +147,13 @@ Chỉ dùng **Lucide** (`lucide-react`).
 | Cancelled / Hold / Urgent | `CircleX` / `CirclePause` / `Flame` |
 | Mở, đóng nhánh | `ChevronRight` |
 | Khoanh nhánh (Danh sách) | `SquareDashed` |
-| Tay nắm đổi thứ tự / Đặt lại thứ tự | `GripVertical` / `ListRestart` |
+| Khóa, mở khóa phạm vi (cây bên trái) | `Lock` / `LockOpen` |
+| Mở chi tiết từ node Mindmap | `Pencil` |
+| Tay nắm đổi thứ tự | `GripVertical` |
 | Check-in chưa có / đã có hôm nay / lịch sử | `Check` / `CircleCheckBig` / `ScrollText` |
 | Lần xuất hiện đã làm / bỏ lỡ (badge Lịch) | `CircleCheck` / `CircleAlert` |
 | Menu, đóng | `Menu`, `X` |
-| Sáng, tối | `Sun`, `Moon` |
+| Sáng, tối, Tokyo Night, Grey Paper | `Sun`, `Moon`, `MoonStar`, `Newspaper` |
 | Đặt lại | `RotateCcw` |
 | Đang tải, lỗi, rỗng | `LoaderCircle`, `CircleAlert`, `Inbox` |
 
@@ -209,10 +212,10 @@ co giãn ngày), `NumberInput` (số nguyên trong khoảng `min`–`max`: số 
 hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`, `MindCard` (node Mindmap, sửa tên tại chỗ), `NodeSearch` (ô tìm node), `DaysInput` (ô Số ngày kèm thanh trượt 0–30 nổi khi bấm vào ô),
 `SaveStatus` (trạng thái lưu; lỗi dùng màu `danger`, đọc bằng trình đọc màn hình; số giây đếm ngược
 không được đọc liên tục), `DbTarget` (tên database), `FilterArea` (phủ thông báo khi không mục nào
-khớp bộ lọc), `ReorderHandle` (tay nắm đổi thứ tự: kéo chuột hoặc mũi tên lên, xuống; có `aria-label`, tooltip, ẩn trên cảm ứng; logic kéo ở hook `useReorder`), `ResetOrderButton` (nút và hộp xác nhận đặt lại thứ tự theo phạm vi), `CheckInCell` (nút ô cột Check-In, đổi hình icon khi đã check-in), `CheckInPopup` (Radix Popover: ô ghi chú, check-in, lịch sử, đóng), `CheckInHistory` (`Drawer` phải: bảng ngày giờ và ghi chú, xóa từng dòng), `OccurrenceBadge` (badge viết tắt một lần xuất hiện của việc lặp lại), `RecurringWeek` (lưới tuần), `RecurringPanel` (`Drawer` phải: tạo, sửa, xóa việc lặp lại, ô **Gán cho** Space/Project, đánh dấu từng lần), `RecurrenceField` (nhập luật lặp và chọn cùng ngày hay theo thứ). Module Báo cáo: `CheckInGrid` (bảng cây công việc × ngày: mở sẵn tới Task, nút đóng mở từng nhánh, mỗi cấp lùi 2 ký tự có đường chấm nối cha con; đầu bảng nền `neutral`, viền `line-contrast`; cột tên đứng yên, cuộn ngang, ô có số là nút lọc, ngày hôm nay viền `primary`), `CheckInJournal` (nhật ký theo ngày, nhãn đang lọc và nút Bỏ lọc).
+khớp bộ lọc), `ReorderHandle` (tay nắm đổi thứ tự: kéo chuột hoặc mũi tên lên, xuống; có `aria-label`, tooltip, ẩn trên cảm ứng; logic kéo ở hook `useReorder`), `CheckInCell` (nút ô cột Check-In, đổi hình icon khi đã check-in), `CheckInPopup` (Radix Popover: ô ghi chú, check-in, lịch sử, đóng), `CheckInHistory` (`Drawer` phải: bảng ngày giờ và ghi chú, xóa từng dòng), `OccurrenceBadge` (badge viết tắt một lần xuất hiện của việc lặp lại), `RecurringWeek` (lưới tuần), `RecurringPanel` (`Drawer` phải: tạo, sửa, xóa việc lặp lại, ô **Gán cho** Space/Project, đánh dấu từng lần), `RecurrenceField` (nhập luật lặp và chọn cùng ngày hay theo thứ). Module Báo cáo: `CheckInGrid` (bảng cây công việc × ngày: mở sẵn tới Task, nút đóng mở từng nhánh, mỗi cấp lùi 2 ký tự có đường chấm nối cha con; đầu bảng nền `neutral`, viền `line-contrast`; cột tên đứng yên, cuộn ngang, ô có số là nút lọc, ngày hôm nay viền `primary`), `CheckInJournal` (nhật ký theo ngày, nhãn đang lọc và nút Bỏ lọc).
 
-**Chú giải trạng thái là bộ lọc:** mỗi badge là nút bật, tắt (`aria-pressed`); đang chọn có viền
-`primary` và nền `selected`; nút Bỏ lọc (`RotateCcw`) đứng cạnh, vô hiệu khi chưa lọc. Cấp cha không
+**Chú giải trạng thái là bộ lọc:** mỗi badge xoay vòng 3 chế độ (`data-mode`): bỏ → lọc có (viền
+`primary`, nền `selected`) → loại trừ (icon `Ban`, viền đứt `danger`, chữ gạch ngang, tên đọc "Loại trừ …"); nút Bỏ lọc (`RotateCcw`) đứng cạnh, vô hiệu khi chưa lọc. Cấp cha không
 khớp: chữ `text-muted` (không in nghiêng); thanh Gantt mờ 45%, nút Mindmap viền đứt. Mục khớp không bị làm
 mờ dù đã Cancelled.
 
@@ -339,10 +342,10 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Nút `SquareDashed` đầu tên (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1160px; ở laptop 1280px vừa khung, không cuộn ngang), cột ngày rộng 108px, hẹp hơn 1000px thì ẩn nhãn cấp để tên còn chỗ; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
+| Danh sách | Tiêu đề cột sort là nút, đang sort có mũi tên `ArrowUp`/`ArrowDown` (`aria-sort`). Nút `SquareDashed` đầu tên (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1160px; ở laptop 1280px vừa khung, không cuộn ngang), cột ngày rộng 108px, hẹp hơn 1000px thì ẩn nhãn cấp để tên còn chỗ; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
 | Lịch | Dạng Tháng (FullCalendar, `buttons` thêm nút **Thêm Công việc** cạnh **Hôm nay**, `eventContent` vẽ `OccurrenceBadge`, tối đa 4 badge một ô rồi "+n") và dạng Tuần (`RecurringWeek`, bảng cuộn: cột trái dính tên việc, 15 cột ngày T-4 … T+10, ngày quá khứ nền `bg-page` tối hơn nền bảng ở cả sáng và tối, hôm nay viền `primary`, hàng cao 44px); chuyển bằng `SegmentedControl`. Badge theo token trạng thái: đã làm `status-done` + `CircleCheck`, bỏ lỡ `status-cancelled` + `CircleAlert`, hôm nay `status-in_progress` + viền, tương lai `status-todo`; chú giải `OccurrenceLegend` ở thanh trên giải nghĩa bốn tình trạng này; ngày quá khứ hoặc hôm nay mà dấu chưa tải thì `status-todo` không icon (không báo "bỏ lỡ"). Tải lỗi: thanh báo `role="alert"` trên Lịch kèm nút **Thử lại** |
-| Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; tay nắm đổi thứ tự ở đầu ô Tên, vạch thả 2px `primary`; cảm ứng chỉ xem |
-| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; node vừa tạo được đưa vào giữa khung; bấm chữ tên sửa tại chỗ; thả vào khoảng giữa các node cùng cha (còn trong cột của mình) thì đổi thứ tự; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
+| Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; tay nắm đổi thứ tự ở đầu ô Tên, vạch thả 2px `primary`; mục thiếu một ngày là huy hiệu tròn 20px có viền và icon trạng thái, kéo thì hiện khung nét đứt `primary`; mục thiếu cả hai: dòng trống con trỏ `copy`; cảm ứng chỉ xem |
+| Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; node vừa tạo được đưa vào giữa khung; bấm chữ tên sửa tại chỗ; bấm node mở, đóng cấp ngay dưới (chuyển động 400ms, đường nối đi theo), nút bút dưới nút đóng mở mở chi tiết; thả vào khoảng giữa các node cùng cha (còn trong cột của mình) thì đổi thứ tự; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
 
 ## 9. Tiếp cận
 
@@ -350,8 +353,19 @@ Quy tắc chung:
 - Dùng được bằng bàn phím, focus nhìn thấy rõ.
 - Dùng thẻ đúng nghĩa (`button`, `table`, `nav`); thêm `aria-*` khi cần.
 
-## 10. Sáng và tối
+## 10. Theme
 
-- Lần đầu theo cài đặt hệ điều hành; sau đó nhớ lựa chọn của người dùng.
-- Đặt `.dark` và `data-color-scheme` trên thẻ `html`.
-- Mọi thay đổi giao diện kiểm cả hai chế độ.
+| Theme | Nền tảng | Ghi chú |
+|---|---|---|
+| Sáng | `:root` | |
+| Tối | `:root.dark` | |
+| Tokyo Night | Tối + `[data-theme='tokyo']` | Nền tối xanh tím |
+| Grey Paper | Sáng + `[data-theme='grey']` | Nền trắng và pastel đều ngả xám |
+
+- Lần đầu theo cài đặt hệ điều hành (Sáng hoặc Tối); sau đó nhớ lựa chọn của người dùng.
+- Nút ở header xoay vòng theo thứ tự bảng trên; icon là theme sẽ chuyển tới. Cài đặt → Giao diện chọn thẳng.
+- Đặt `data-theme`, `data-color-scheme` và (theme tối) `.dark` trên thẻ `html`.
+- Theme mới chỉ đè biến màu trong `tokens.css`, gồm cả biến bảng màu Tailwind (`--color-slate-*`, `--color-white`…)
+  vì một số màn còn dùng thẳng. Không thêm màu riêng theo theme trong JSX.
+- Tương phản chữ tối thiểu 4,5:1 (`themeContrast.test.ts`).
+- Mọi thay đổi giao diện kiểm Sáng, Tối; đổi màu hoặc token thì kiểm đủ 4 theme.

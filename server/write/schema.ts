@@ -27,8 +27,11 @@ const fields = z
     status: z.enum(STATUSES as [string, ...string[]]).optional(),
     urgent: z.boolean().optional(),
     progress: z.int().min(0).max(100).optional(),
-    start: date.optional(),
-    end: date.optional(),
+    // `null`: xóa ngày.
+    start: date.nullable().optional(),
+    end: date.nullable().optional(),
+    // Cột `sort_order` là số nguyên 32 bit.
+    rank: z.int().min(0).max(2147483647).optional(),
   })
   .refine((value) => Object.keys(value).length > 0);
 
@@ -45,20 +48,24 @@ const changeSet = z.strictObject({
     .max(MAX_CHANGES),
 });
 
+/** Đủ hai ngày thì ngày kết thúc không trước ngày bắt đầu. */
+const inOrder = (value: { start?: string | null; end?: string | null }) =>
+  !value.start || !value.end || value.start <= value.end;
+
 const newItem = z
   .strictObject({
     id,
     parentId: id.nullable(),
     name,
     description: text(MAX_DESCRIPTION_LENGTH),
-    start: date,
-    end: date,
+    start: date.nullish(),
+    end: date.nullish(),
     status: z.enum(STATUSES as [string, ...string[]]),
     urgent: z.boolean(),
     // Cấp suy ra từ cha nên ở đây nhận quy tắc rộng hơn (Project); không có cha là Space.
     code: z.string().regex(CODE_PATTERNS.project).optional(),
   })
-  .refine((value) => value.start <= value.end)
+  .refine(inOrder)
   .refine((value) => value.parentId !== null || value.code === undefined || CODE_PATTERNS.space.test(value.code));
 
 /** Kiểm tra thân `POST /api/items`. Sai dạng thì trả `null`. */
@@ -72,8 +79,8 @@ const newBatch = z.strictObject({
   items: z
     .array(
       z
-        .strictObject({ id, parent: z.int().min(0).nullable(), name, start: date, end: date })
-        .refine((value) => value.start <= value.end),
+        .strictObject({ id, parent: z.int().min(0).nullable(), name, start: date.nullish(), end: date.nullish() })
+        .refine(inOrder),
     )
     .min(1)
     .max(MAX_BULK_LINES)
@@ -85,7 +92,8 @@ const newBatch = z.strictObject({
 /** Kiểm tra thân `POST /api/items/batch`. Sai dạng thì trả `null`. */
 export function parseNewBatch(body: unknown): NewBatch | null {
   const parsed = newBatch.safeParse(body);
-  return parsed.success ? parsed.data : null;
+  // Ngày nhận cả `null` (như `parseNewItem`); `create.ts` coi `null` và thiếu là một.
+  return parsed.success ? (parsed.data as NewBatch) : null;
 }
 
 /** Kiểm tra thân `POST /api/changes`. Sai dạng thì trả `null`. */

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { NewItem } from '../../src/modules/projects/domain/changes';
-import { createSeed } from '../../src/modules/projects/domain/seed';
+import { rankedSeed } from '../test/seed';
 import { createApp } from '../app';
 import { createDb } from '../db/client';
 import { requireTestDatabaseUrl } from '../db/guard';
@@ -17,7 +17,7 @@ const ADMIN = { id: '00000000-0000-0000-0000-000000000000', role: 'superadmin' }
 
 const connection = createDb(requireTestDatabaseUrl(process.env));
 const { db, sql } = connection;
-const seed = createSeed();
+const seed = rankedSeed();
 const TASK = 's1-p1-e1-t1';
 
 const input = (patch: Partial<NewItem> = {}): NewItem => ({

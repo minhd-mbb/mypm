@@ -2,9 +2,9 @@ import { Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { NotFoundPage } from '../shared/layout/NotFoundPage';
 import { ShellContext } from '../shared/layout/ShellContext';
-import { useTheme } from '../shared/theme';
+import { themeOf, useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
-import { ProjectsDbTarget, ProjectsStatus } from '../modules/projects';
+import { ProjectsDbTarget, ProjectsLockBadge, ProjectsStatus } from '../modules/projects';
 import { useSession } from '../shared/auth/session';
 import { floatMessage } from '../shared/lib/floatMessage';
 import { FloatMessages } from '../shared/ui/FloatMessages';
@@ -29,7 +29,7 @@ const shell = {
 };
 
 function Shell() {
-  const dark = useTheme((s) => s.dark);
+  const theme = useTheme((s) => s.theme);
   const moduleId = useLocation().pathname.split('/')[1] ?? '';
   const signedIn = useSession((s) => s.status === 'in');
   const signedOut = useSession((s) => s.status === 'out');
@@ -41,9 +41,11 @@ function Shell() {
 
   useEffect(() => {
     const root = document.documentElement;
+    const { dark } = themeOf(theme);
     root.classList.toggle('dark', dark);
     root.dataset.colorScheme = dark ? 'dark' : 'light';
-  }, [dark]);
+    root.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     const label = MODULES.find((m) => m.id === moduleId)?.label;
@@ -75,6 +77,7 @@ function Shell() {
         <VersionFooter
           info={signedIn ? <ProjectsDbTarget /> : undefined}
           action={signedIn ? <FeedbackButton /> : undefined}
+          badge={signedIn ? <ProjectsLockBadge /> : undefined}
           notice={signedIn ? <FooterNotice /> : undefined}
           status={<ProjectsStatus />}
         />

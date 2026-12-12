@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Change } from '../../src/modules/projects/domain/changes';
 import { fullKey } from '../../src/modules/projects/domain/identity';
-import { createSeed } from '../../src/modules/projects/domain/seed';
+import { rankedSeed } from '../test/seed';
 import { isItems } from '../../src/modules/projects/domain/validate';
 import type { Item, Items } from '../../src/modules/projects/domain/types';
 import { createApp } from '../app';
@@ -19,7 +19,7 @@ const appOf = (connection: typeof first) =>
   createApp({ target: 'local', withDb: (run) => run(connection.db), origin: TEST_ORIGIN, clientIp: () => 'local' });
 let session: Record<string, string>;
 const app = appOf(first);
-const seed = createSeed();
+const seed = rankedSeed();
 const LEAF = 's1-p1-e1-t1-u1';
 const TASK = 's1-p1-e1-t1';
 
@@ -46,6 +46,57 @@ beforeEach(async () => {
 afterAll(async () => {
   await first.close();
   await second.close();
+});
+
+describe('Rank', () => {
+  it('đổi rank thì đọc lại theo thứ tự mới', async () => {
+    const before = await read();
+    const [a, b] = [before[`${TASK}-u1`], before[`${TASK}-u2`]];
+    expect(a.rank!).toBeLessThan(b.rank!);
+    expect((await post([patch(a.id, { rank: b.rank }), patch(b.id, { rank: a.rank })])).status).toBe(200);
+    const ids = Object.keys(await read());
+    expect(ids.indexOf(b.id)).toBeLessThan(ids.indexOf(a.id));
+  });
+
+});
+
+describe('ngày không bắt buộc', () => {
+  it('xóa ngày bằng null; đọc lại thì trường vắng', async () => {
+    expect((await post([patch(LEAF, { start: null, end: null })])).status).toBe(200);
+    const item = (await read())[LEAF];
+    expect(item).not.toHaveProperty('start');
+    expect(item).not.toHaveProperty('end');
+    await post([patch(LEAF, { end: '2026-10-05' })]);
+    expect((await read())[LEAF]).toMatchObject({ end: '2026-10-05' });
+    expect((await read())[LEAF]).not.toHaveProperty('start');
+    expect(isItems(await read())).toBe(true);
+  });
+
+  it('tạo mục không có ngày, từng mục và cả gói', async () => {
+    const send = (path: string, body: unknown) =>
+      app.request(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...session },
+        body: JSON.stringify(body),
+      });
+    const single = await send('/api/items', {
+      id: 'n-khong-ngay',
+      parentId: TASK,
+      name: 'Chưa hẹn',
+      description: '',
+      status: 'todo',
+      urgent: false,
+    });
+    expect(single.status).toBe(201);
+    expect(((await single.json()) as { item: Item }).item).not.toHaveProperty('start');
+    const batch = await send('/api/items/batch', { parentId: TASK, items: [{ id: 'n-goi', parent: null, name: 'Trong gói' }] });
+    expect(batch.status).toBe(201);
+    const items = await read();
+    for (const id of ['n-khong-ngay', 'n-goi']) {
+      expect(items[id]).not.toHaveProperty('start');
+      expect(items[id]).not.toHaveProperty('end');
+    }
+  });
 });
 
 describe('patch', () => {

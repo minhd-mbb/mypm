@@ -80,6 +80,9 @@ của người trước bị bỏ và trang tải lại.
 
 Ứng dụng tải lại dữ liệu khi mở, khi quay lại tab mà không còn thay đổi chờ, và sau khi lưu lỗi.
 
+Ngày gửi `null` nghĩa là xóa ngày. **Rank** (đổi thứ tự) gửi như một trường `rank` trong `patch` của từng mục cùng
+cha: trình duyệt chia lại chính các giá trị `sort_order` đang có của nhóm, nên không đụng mục khác.
+
 Riêng số thứ tự trong key khi chuyển cha: API khóa dòng cha nên hai lượt chuyển cùng lúc không nhận
 trùng số.
 

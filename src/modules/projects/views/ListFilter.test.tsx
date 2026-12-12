@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 
 describe('lọc ở Danh sách', () => {
-  it('bấm badge: chỉ hiện mục khớp và cấp cha; bấm lại thì bỏ', async () => {
+  it('bấm badge: lần 1 chỉ hiện mục khớp và cấp cha, lần 2 loại trừ, lần 3 bỏ', async () => {
     show();
     const before = shownRows();
     await click(badge('Done'));
@@ -64,6 +64,9 @@ describe('lọc ở Danh sách', () => {
     expect(shownRows()).toBe(3);
     expect(rowOf(`${TASK}-u1`)).not.toBeNull();
     await click(badge('Done'));
+    expect(badge('Loại trừ Done')).toHaveAttribute('data-mode', 'out');
+    expect(rowOf(`${TASK}-u1`)).toBeNull();
+    await click(badge('Loại trừ Done'));
     expect(badge('Done')).toHaveAttribute('aria-pressed', 'false');
     expect(shownRows()).toBe(before);
   });

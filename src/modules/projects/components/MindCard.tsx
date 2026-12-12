@@ -1,4 +1,4 @@
-import { Minus, Plus } from 'lucide-react';
+import { Minus, Pencil, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { formatShort } from '../../../shared/lib/dates';
 import { MAX_NAME_LENGTH } from '../domain/changes';
@@ -23,6 +23,8 @@ export type MindCardData = {
   /** Node vừa bấm, vừa tạo hoặc vừa tìm. */
   selected: boolean;
   onSelect: () => void;
+  /** Mở bảng chi tiết. */
+  onDetail: () => void;
   /** Đang được chọn làm cha mới khi kéo. */
   target: boolean;
   /** Số cấp con đang được phép hiện. */
@@ -59,7 +61,7 @@ function NodeTitle({ item, className, onSelect }: { item: Computed; className: s
   if (draft === null) {
     return (
       <span className="flex min-w-0 flex-1">
-        {/* Chỉ rộng bằng chữ: bấm chỗ khác trên node vẫn mở bảng chi tiết. */}
+        {/* Chỉ rộng bằng chữ: bấm chỗ khác trên node vẫn mở nhánh. */}
         <button
           type="button"
           aria-label={`Sửa tên ${item.name}`}
@@ -103,7 +105,7 @@ function NodeTitle({ item, className, onSelect }: { item: Computed; className: s
 
 /** Nội dung một node của Mindmap; `item` là `null` ở nút gốc MyPM. */
 export function MindCard({ data }: { data: MindCardData }) {
-  const { item, open, onToggle, onAdd, busy, selected, onSelect, target, childCount, context, highlight } = data;
+  const { item, open, onToggle, onAdd, busy, selected, onSelect, onDetail, target, childCount, context, highlight } = data;
   const tone = item && !context ? rowTone(item, highlight) : { row: '', name: context ? 'text-muted' : '' };
   const border = target
     ? 'border-indigo-500 ring-4 ring-indigo-500/30'
@@ -127,7 +129,7 @@ export function MindCard({ data }: { data: MindCardData }) {
           <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
             <TypeBadge type={item.type} />
             <span className="tabular-nums">
-              {formatShort(item.start)} – {formatShort(item.end)}
+              {item.start || item.end ? `${formatShort(item.start)} – ${formatShort(item.end)}` : 'Chưa đặt ngày'}
             </span>
           </div>
           <AddButton
@@ -157,6 +159,21 @@ export function MindCard({ data }: { data: MindCardData }) {
               )}
             </button>
           )}
+          {/* Dưới nút đóng mở. Cảm ứng không có hover nên chỉ node đang chọn hiện nút. */}
+          <button
+            type="button"
+            aria-label={`Mở chi tiết ${item.name}`}
+            title="Mở chi tiết"
+            className={`nodrag nopan absolute -right-2.5 -bottom-0.5 z-10 flex size-5 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-surface text-secondary opacity-0 shadow-sm group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
+              selected ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
+            }`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onDetail();
+            }}
+          >
+            <Pencil className="size-3" aria-hidden />
+          </button>
         </>
       ) : (
         <span className="text-center font-semibold">MyPM</span>

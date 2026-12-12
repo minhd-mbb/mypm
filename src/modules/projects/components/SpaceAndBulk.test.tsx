@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetStore, type FakeApi } from '../../../test/api';
-import { todayIso } from '../../../shared/lib/dates';
 import { useNotice } from '../../../shared/lib/notice';
 import { NO_FILTER } from '../domain/filter';
 import ProjectsModule from '../ProjectsModule';
@@ -65,7 +64,7 @@ describe('thanh bên MyPM', () => {
     expect(url()).toBe('/projects/list?scope=s1&new=root');
     expect(screen.getByRole('dialog', { name: 'Thêm Space' })).toBeInTheDocument();
     expect(field('Space key')).toBeInTheDocument();
-    expect([field('Bắt đầu').value, field('Kết thúc').value]).toEqual([todayIso(), todayIso()]);
+    expect([field('Bắt đầu').value, field('Kết thúc').value]).toEqual(['', '']);
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 

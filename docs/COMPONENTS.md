@@ -59,7 +59,7 @@ Hành vi:
 - Hết phiên đăng nhập thì mọi thông báo bị bỏ.
 - Nằm trên hộp thoại, bảng trượt; bấm nút đóng không làm đóng chúng. Khi một thông báo xuất hiện sau hộp thoại,
   phím Esc đầu tiên đóng thông báo (cách xếp lớp của Radix).
-- Trượt vào, ra 290ms; bật giảm chuyển động thì không trượt.
+- Trượt vào từ mép phải, ra về mép phải, 290ms (`top-center` trượt từ mép trên); trượt cả khi máy bật giảm chuyển động.
 - Không có nút hành động: cần Hoàn tác thì dùng [Toast](#toast).
 
 ## Frosted blur
@@ -202,7 +202,7 @@ Mặc định `maxLength` 200, không viết hoa tự động, không kiểm ch�
 
 ## VersionFooter
 
-`shared/ui/VersionFooter.tsx`, thanh trạng thái ở đáy: `info?`, `action?`, `notice?`, `status?` (đều `ReactNode`).
+`shared/ui/VersionFooter.tsx`, thanh trạng thái ở đáy: `info?`, `action?`, `badge?`, `notice?`, `status?` (đều `ReactNode`; `badge` là trạng thái đang bật, ví dụ khóa phạm vi).
 
 ## ResizeHandle
 
@@ -211,7 +211,7 @@ Mặc định `maxLength` 200, không viết hoa tự động, không kiểm ch�
 
 ## ModuleFrame
 
-`shared/layout/ModuleFrame.tsx`, khung chung của mọi module.
+`shared/layout/ModuleFrame.tsx`, khung chung của mọi module. Header luôn có nút đổi theme, xoay vòng theo `THEMES` (`shared/theme.ts`).
 
 | Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|

@@ -16,6 +16,8 @@ describe('parseChangeSet', () => {
       patch({ start: '2026-09-01', end: '2026-09-02' }),
       patch({ progress: 0 }),
       patch({ progress: 100 }),
+      patch({ rank: 0 }),
+      patch({ rank: 2147483647 }),
       { op: 'move', id: 's1-p1-e1', parentId: 's1-p2' },
     ];
     expect(parseChangeSet({ changes })).toEqual(changes);
@@ -35,6 +37,9 @@ describe('parseChangeSet', () => {
     ['assignee có ký tự NUL', one(patch({ assignee: 'a\u0000b' }))],
     ['gói rỗng', many(0)],
     ['gói 501', many(501)],
+    ['rank âm', one(patch({ rank: -1 }))],
+    ['rank lẻ', one(patch({ rank: 1.5 }))],
+    ['rank quá lớn', one(patch({ rank: 2147483648 }))],
     ['trường uid', one(patch({ uid: 5 }))],
     ['trường code', one(patch({ code: 'ABC' }))],
     ['trường no', one(patch({ no: 5 }))],

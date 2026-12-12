@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterTree, isFiltering, matchesFilter, NO_FILTER, toggleStatus, type StatusFilter } from './filter';
+import { filterTree, isFiltering, matchesFilter, NO_FILTER, toggleStatus, toggleUrgent, type StatusFilter } from './filter';
 import { buildTree } from './tree';
 import type { Item, Items, Status } from './types';
 
@@ -67,5 +67,36 @@ describe('bộ lọc', () => {
 
   it('chỉ xét trong các gốc được đưa vào', () => {
     expect(result(filter(['cancelled']), ['e'])).toEqual({ matched: [], context: [] });
+  });
+});
+
+describe('lọc 3 chế độ: có, loại trừ, bỏ', () => {
+  it('trạng thái đi vòng có → loại trừ → bỏ', () => {
+    const once = toggleStatus(NO_FILTER, 'done');
+    expect(once).toMatchObject({ statuses: ['done'], excluded: [] });
+    const twice = toggleStatus(once, 'done');
+    expect(twice).toMatchObject({ statuses: [], excluded: ['done'] });
+    expect(isFiltering(twice)).toBe(true);
+    const off = toggleStatus(twice, 'done');
+    expect(off).toMatchObject({ statuses: [], excluded: [] });
+    expect(isFiltering(off)).toBe(false);
+  });
+
+  it('Urgent cũng đi vòng', () => {
+    const once = toggleUrgent(NO_FILTER);
+    const twice = toggleUrgent(once);
+    expect([once.urgent, once.noUrgent]).toEqual([true, false]);
+    expect([twice.urgent, twice.noUrgent]).toEqual([false, true]);
+    expect(isFiltering(twice)).toBe(true);
+    expect(isFiltering(toggleUrgent(twice))).toBe(false);
+  });
+
+  it('loại trừ thì bỏ mục mang trạng thái đó; gộp với trạng thái "có" và Urgent', () => {
+    const b = tree.byId.b;
+    expect(matchesFilter(b, { ...NO_FILTER, excluded: ['todo'] })).toBe(false);
+    expect(matchesFilter(b, { ...NO_FILTER, excluded: ['done'] })).toBe(true);
+    expect(matchesFilter(b, { ...NO_FILTER, noUrgent: true })).toBe(false);
+    expect(matchesFilter(b, { ...NO_FILTER, statuses: ['todo', 'done'], excluded: ['done'], urgent: true })).toBe(true);
+    expect(result({ ...NO_FILTER, excluded: ['done', 'cancelled'] }, ['e']).matched).not.toContain('a');
   });
 });

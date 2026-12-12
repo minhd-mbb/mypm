@@ -1,6 +1,6 @@
 import type { Change } from '../domain/changes';
 import { removeSubtree } from '../domain/remove';
-import { moveItem } from '../domain/tree';
+import { moveItem, withDates } from '../domain/tree';
 import type { Items } from '../domain/types';
 
 /** Áp một gói đã lưu lên bản dữ liệu đã xác nhận, dùng khi không tải lại được từ API. */
@@ -10,7 +10,12 @@ export function applyToItems(items: Items, changes: readonly Change[]): Items {
     if (change.op === 'delete') return removeSubtree(current, change.id);
     const item = current[change.id];
     if (!item) return current;
-    const next = { ...item, ...change.fields };
+    const { start, end, ...rest } = change.fields;
+    const next = withDates(
+      { ...item, ...rest },
+      start === undefined ? item.start : (start ?? undefined),
+      end === undefined ? item.end : (end ?? undefined),
+    );
     if (!next.urgent) delete next.urgent;
     if (!next.progress) delete next.progress;
     if (!next.assignee) delete next.assignee;

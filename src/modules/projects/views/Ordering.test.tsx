@@ -10,9 +10,9 @@ import { GanttView } from './GanttView';
 
 const EPIC = 's1-p1-e1';
 const T1 = `${EPIC}-t1`;
-// Bốn Subtask của T1 bắt đầu 04/10, 03/10, 10/10, 03/10 theo thứ tự tạo.
+// Bốn Subtask của T1 bắt đầu 04/10, 03/10, 10/10, 03/10 theo thứ tự tạo (Rank mặc định).
 const [U1, U2, U3, U4] = [1, 2, 3, 4].map((n) => `${T1}-u${n}`);
-const BY_DATE = [U2, U4, U1, U3];
+const CREATED = [U1, U2, U3, U4];
 const PROJECT = 's1-p1';
 // Ba Epic của dự án này bắt đầu 03/10, 30/09, 21/09 theo thứ tự tạo.
 const [E1, E2, E3] = [1, 2, 3].map((n) => `${PROJECT}-e${n}`);
@@ -34,49 +34,49 @@ const open = (url: string) =>
 
 beforeEach(() => {
   resetStore();
-  useProjectsUi.setState({ expanded: {}, focus: {}, sidebarOpen: {}, order: {}, filter: NO_FILTER, lastScope: null });
+  useProjectsUi.setState({ expanded: {}, focus: {}, sidebarOpen: {}, filter: NO_FILTER, lastScope: null });
 });
 
-describe('thứ tự dùng chung: Danh sách, thanh bên, Mục con', () => {
-  it('mặc định theo ngày bắt đầu ở Danh sách', async () => {
+const rank = (ids: string[]) => useData.getState().reorder(ids);
+
+describe('Rank dùng chung: Danh sách, thanh bên, Mục con', () => {
+  it('mặc định theo thứ tự tạo, không theo ngày bắt đầu', async () => {
     open(`/projects/list?scope=${T1}`);
     await screen.findByRole('button', { name: name(U1) });
-    expect(byPosition(BY_DATE, title)).toEqual(BY_DATE);
-    expect(byPosition([U1, U2, U3, U4], title)).toEqual(BY_DATE);
+    expect(byPosition([U4, U3, U2, U1], title)).toEqual(CREATED);
   });
 
-  it('đã lưu thứ tự thì Danh sách theo thứ tự đó', async () => {
-    useProjectsUi.setState({ order: { [T1]: [U3, U1] } });
+  it('đổi Rank thì Danh sách theo Rank mới', async () => {
+    rank([U3, U1, U2, U4]);
     open(`/projects/list?scope=${T1}`);
     await screen.findByRole('button', { name: name(U1) });
-    expect(byPosition([U1, U2, U3, U4], title)).toEqual([U3, U1, U2, U4]);
+    expect(byPosition(CREATED, title)).toEqual([U3, U1, U2, U4]);
   });
 
-  it('thanh bên theo ngày, rồi theo thứ tự đã lưu', async () => {
+  it('thanh bên theo thứ tự tạo, rồi theo Rank mới', async () => {
     useProjectsUi.setState({ sidebarOpen: { [PROJECT]: true } });
     const view = open(`/projects/list?scope=${PROJECT}`);
     const nav = () => within(screen.getByRole('navigation', { name: 'Phạm vi dự án' }));
+    const shown = () => byPosition([E3, E2, E1], (id) => nav().getByRole('button', { name: name(id) }));
     await nav().findByRole('button', { name: name(E1) });
-    expect(byPosition([E1, E2, E3], (id) => nav().getByRole('button', { name: name(id) }))).toEqual([E3, E2, E1]);
+    expect(shown()).toEqual([E1, E2, E3]);
     view.unmount();
-    useProjectsUi.setState({ order: { [PROJECT]: [E1] } });
+    rank([E3, E1, E2]);
     open(`/projects/list?scope=${PROJECT}`);
     await nav().findByRole('button', { name: name(E1) });
-    expect(byPosition([E1, E2, E3], (id) => nav().getByRole('button', { name: name(id) }))).toEqual([E1, E3, E2]);
+    expect(shown()).toEqual([E3, E1, E2]);
   });
 
   it('"Mục con" trong bảng chi tiết theo cùng thứ tự', async () => {
-    useProjectsUi.setState({ order: { [T1]: [U3] } });
+    rank([U3, U1, U2, U4]);
     open(`/projects/list?scope=${EPIC}&item=${T1}`);
     const panel = await screen.findByRole('dialog');
     const items = within(panel).getAllByRole('listitem');
-    expect(items.map((li) => li.textContent)).toEqual(
-      [U3, U2, U4, U1].map((id) => expect.stringContaining(name(id))),
-    );
+    expect(items.map((li) => li.textContent)).toEqual([U3, U1, U2, U4].map((id) => expect.stringContaining(name(id))));
   });
 });
 
-describe('thứ tự ở Gantt', () => {
+describe('Rank ở Gantt', () => {
   const show = () =>
     render(
       <MemoryRouter initialEntries={[`/projects/gantt?scope=${T1}`]}>
@@ -89,22 +89,14 @@ describe('thứ tự ở Gantt', () => {
     HTMLElement.prototype.setPointerCapture = () => {};
   });
 
-  it('mặc định theo ngày, đã lưu thì theo thứ tự đã lưu', () => {
-    const first = show();
-    expect(bars(first.container)).toEqual([T1, ...BY_DATE]);
-    first.unmount();
-    useProjectsUi.setState({ order: { [T1]: [U3, U1] } });
-    expect(bars(show().container)).toEqual([T1, U3, U1, U2, U4]);
-  });
-
-  it('đang kéo thanh qua ngày của mục khác thì dòng đứng yên, thả xong mới xếp lại', () => {
+  it('kéo thanh qua ngày của mục khác không đổi thứ tự dòng', () => {
     const { container } = show();
     const handle = container.querySelector<HTMLElement>(`[data-bar="${U3}"]`)!;
     fireEvent.pointerDown(handle, { button: 0, clientX: 500, pointerType: 'mouse' });
     // 20 ngày về trước: ngày bắt đầu mới sớm hơn mọi mục khác.
     fireEvent.pointerMove(handle, { clientX: 500 - 20 * 14 });
-    expect(bars(container)).toEqual([T1, ...BY_DATE]);
+    expect(bars(container)).toEqual([T1, ...CREATED]);
     fireEvent.pointerUp(handle, { clientX: 500 - 20 * 14 });
-    expect(bars(container)).toEqual([T1, U3, U2, U4, U1]);
+    expect(bars(container)).toEqual([T1, ...CREATED]);
   });
 });

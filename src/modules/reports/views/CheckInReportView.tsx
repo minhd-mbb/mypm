@@ -6,7 +6,7 @@ import { addDays, todayIso } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
-import { REPORT_LIMIT, useProjectTree } from '../../projects';
+import { REPORT_LIMIT, ScopeTree, useLockedScope, useProjectTree } from '../../projects';
 import { CheckInGrid } from '../components/CheckInGrid';
 import { CheckInJournal } from '../components/CheckInJournal';
 import { periodDays, periodLabel, readPeriod, shiftPeriod, type Period, type ReportView } from '../domain/period';
@@ -19,6 +19,9 @@ const VIEWS: { value: ReportView; label: string }[] = [
 ];
 
 interface PeriodProps {
+  project: ReturnType<typeof useProjectTree>;
+  /** Node đang chọn trên cây; `null` là tất cả. */
+  scopeId: string | null;
   days: string[];
   today: string;
   open: Record<string, boolean>;
@@ -28,11 +31,19 @@ interface PeriodProps {
 const SUMMARY = 'rounded-lg border border-line-contrast bg-surface px-3 py-1.5';
 
 /** Báo cáo của một kỳ. Nơi gọi đặt `key` theo kỳ nên đổi kỳ là bộ lọc nhật ký trở về rỗng. */
-function PeriodReport({ days, today, open, onToggle }: PeriodProps) {
-  const project = useProjectTree();
+function PeriodReport({ project, scopeId, days, today, open, onToggle }: PeriodProps) {
   const checkins = useCheckInRows(days[0], addDays(days[days.length - 1], 1));
   const [filter, setFilter] = useState<JournalFilter>({});
-  const report = useMemo(() => buildReport(checkins.rows, project.tree, days), [checkins.rows, project.tree, days]);
+  const report = useMemo(
+    () => buildReport(checkins.rows, project.tree, days, scopeId),
+    [checkins.rows, project.tree, days, scopeId],
+  );
+  // Chọn node khác thì hết lọc. Đặt lại ngay khi render, không đọc lại API.
+  const [filterScope, setFilterScope] = useState(scopeId);
+  if (filterScope !== scopeId) {
+    setFilterScope(scopeId);
+    setFilter({});
+  }
   const toggle = (next: JournalFilter) =>
     setFilter((old) => (old.itemId === next.itemId && old.day === next.day ? {} : next));
 
@@ -96,10 +107,35 @@ export default function CheckInReportView() {
   const period = readPeriod(params, today);
   const { view, anchor } = period;
   const days = useMemo(() => periodDays({ view, anchor }), [view, anchor]);
-  const go = (next: Period) => setParams({ view: next.view, date: next.anchor });
+  const project = useProjectTree();
+  // URL không tin cậy: chỉ nhận mã đang có trong cây.
+  const wanted = params.get('scope');
+  const scopeId = useLockedScope(wanted);
+  const go = (next: Period) =>
+    setParams({ view: next.view, date: next.anchor, ...(wanted === null ? {} : { scope: wanted }) });
+  const pick = (id: string | null) => {
+    const next = new URLSearchParams(params);
+    if (id === null) next.delete('scope');
+    else next.set('scope', id);
+    setParams(next);
+  };
 
   return (
-    <ModuleFrame title="Báo cáo" heading={<h1 className="truncate text-sm font-semibold">Báo cáo check-in</h1>}>
+    <ModuleFrame
+      title="Báo cáo"
+      sidebar={(onNavigate) => (
+        <ScopeTree
+          tree={project.tree}
+          scopeId={scopeId}
+          onPick={(id) => {
+            pick(id);
+            onNavigate();
+          }}
+        />
+      )}
+      sidebarResizable
+      heading={<h1 className="truncate text-sm font-semibold">Báo cáo check-in</h1>}
+    >
       <div className="flex h-full flex-col">
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-contrast bg-surface px-3 py-2">
           <SegmentedControl label="Kỳ xem" value={view} options={VIEWS} onChange={(next) => go({ view: next, anchor })} />
@@ -117,7 +153,15 @@ export default function CheckInReportView() {
           </Button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto bg-bar p-3">
-          <PeriodReport key={`${view}/${days[0]}`} days={days} today={today} open={open} onToggle={onToggle} />
+          <PeriodReport
+            key={`${view}/${days[0]}`}
+            project={project}
+            scopeId={scopeId}
+            days={days}
+            today={today}
+            open={open}
+            onToggle={onToggle}
+          />
         </div>
       </div>
     </ModuleFrame>

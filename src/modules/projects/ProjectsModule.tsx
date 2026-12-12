@@ -9,13 +9,14 @@ import { CreatePanel } from './components/CreatePanel';
 import { DetailPanel } from './components/DetailPanel';
 import { Sidebar } from './components/Sidebar';
 import { UndoToast } from './components/UndoToast';
-import { orderTree } from './domain/order';
+import { clampScope, lockTree } from './domain/lock';
 import { buildTree, pathTo } from './domain/tree';
 import { useProjectRoute } from './routing';
 import { useData } from './store/data';
 import { useRole } from './store/rights';
 import { useProjectsUi } from './store/ui';
-import { buildSearch, isViewKey, VIEW_KEYS, type ViewKey } from './url';
+import { useLock } from './store/useLock';
+import { buildSearch, isViewKey, ROOT_PARENT, VIEW_KEYS, type ViewKey } from './url';
 import { GanttView } from './views/GanttView';
 import { ListView } from './views/ListView';
 
@@ -65,13 +66,14 @@ function ViewPage() {
   const { view } = useParams();
   const location = useLocation();
   const items = useData((s) => s.items);
-  const order = useProjectsUi((s) => s.order);
   // Cây đã sắp: mọi nơi đọc thứ tự các mục con từ đây nên cùng một thứ tự.
-  const tree = useMemo(() => orderTree(buildTree(items), order), [items, order]);
+  const tree = useMemo(() => buildTree(items), [items]);
   const { scopeId, itemId, newParentId, setScope } = useProjectRoute();
   const setLastView = useProjectsUi((s) => s.setLastView);
   const setLastScope = useProjectsUi((s) => s.setLastScope);
   const role = useRole();
+  const lockId = useLock();
+  const shownTree = useMemo(() => lockTree(tree, lockId), [tree, lockId]);
   /** Đường dẫn của từng phạm vi đã xem, để biết cấp trên khi phạm vi bị xóa. */
   const trails = useRef<Record<string, string[]>>({});
 
@@ -97,13 +99,22 @@ function ViewPage() {
     }
   }
 
-  // Đưa URL về dạng chuẩn: bỏ tham số lạ và id không hợp lệ.
-  const search = buildSearch({ scopeId, itemId, newParentId });
+  // Lịch không áp dụng khóa phạm vi.
+  const locked = view === 'calendar' ? null : lockId;
+  const inside = (id: string) => !locked || (id !== ROOT_PARENT && clampScope(items, locked, id) === id);
+  // Đưa URL về dạng chuẩn: bỏ tham số lạ, id không hợp lệ và những gì nằm ngoài vùng khóa.
+  const search = buildSearch({
+    scopeId: locked ? clampScope(items, locked, scopeId) : scopeId,
+    itemId: itemId && inside(itemId) ? itemId : null,
+    newParentId: newParentId && inside(newParentId) ? newParentId : undefined,
+  });
   if (location.search !== search) {
     return <Navigate to={{ pathname: location.pathname, search }} replace state={location.state} />;
   }
 
-  const crumbs = scopeId ? pathTo(items, scopeId) : [];
+  const trail = scopeId ? pathTo(items, scopeId) : [];
+  // Đang khóa thì đường dẫn bắt đầu từ node khóa.
+  const crumbs = locked ? trail.slice(trail.findIndex((p) => p.id === locked)) : trail;
   // Lịch là việc riêng của mỗi người nên không cần được gán.
   const unassigned = role !== 'superadmin' && view !== 'calendar' && Object.keys(items).length === 0;
   return (
@@ -141,10 +152,10 @@ function ViewPage() {
             description="Liên hệ quản trị để được cấp quyền."
           />
         )}
-        {!unassigned && view === 'list' && <ListView key={scopeId ?? 'all'} tree={tree} />}
+        {!unassigned && view === 'list' && <ListView key={scopeId ?? 'all'} tree={shownTree} />}
         {!unassigned && view === 'gantt' && <GanttView key={scopeId ?? 'all'} />}
         {view === 'calendar' && <CalendarView key={scopeId ?? 'all'} />}
-        {!unassigned && view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={tree} />}
+        {!unassigned && view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={shownTree} />}
       </Suspense>
       <DetailPanel tree={tree} />
       <CreatePanel tree={tree} />

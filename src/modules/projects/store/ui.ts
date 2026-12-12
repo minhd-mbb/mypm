@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { NO_FILTER, toggleStatus, type StatusFilter } from '../domain/filter';
-import type { ChildOrder } from '../domain/order';
+import { NO_FILTER, toggleStatus, toggleUrgent, type StatusFilter } from '../domain/filter';
 import type { Status } from '../domain/types';
+import { SORT_KEYS, type Sort } from '../domain/sort';
 import { isItemId } from '../domain/validate';
 import { isViewKey, type ViewKey } from '../url';
 
@@ -18,8 +18,10 @@ interface Remembered {
   focus: Record<string, string>;
   /** Mục được mở/đóng ở cây của thanh bên. */
   sidebarOpen: Record<string, boolean>;
-  /** Thứ tự do người dùng tự xếp, chung cho mọi view. Cha không có khóa thì xếp theo ngày bắt đầu. */
-  order: ChildOrder;
+  /** Node đang khóa phạm vi; `null` là không khóa. */
+  lock: string | null;
+  /** Cột đang sort ở Danh sách; `null` là theo Rank. */
+  listSort: Sort | null;
 }
 
 interface ProjectsUiState extends Remembered {
@@ -28,10 +30,8 @@ interface ProjectsUiState extends Remembered {
   setExpanded: (entries: Record<string, boolean>) => void;
   setFocus: (scope: string, id: string | null) => void;
   setSidebarOpen: (id: string, open: boolean) => void;
-  /** Ghi thứ tự đầy đủ của các mục con của một cha (`''`: Space). */
-  setOrder: (parentKey: string, ids: string[]) => void;
-  /** Xóa thứ tự tự xếp của các cha được nêu. */
-  resetOrder: (parentKeys: readonly string[]) => void;
+  setLock: (id: string | null) => void;
+  setListSort: (sort: Sort | null) => void;
   /** Bộ lọc dùng chung cho các view. Không lưu lại. */
   filter: StatusFilter;
   toggleStatusFilter: (status: Status) => void;
@@ -41,14 +41,14 @@ interface ProjectsUiState extends Remembered {
 
 /** Số khóa nhiều nhất nhận từ bộ nhớ trình duyệt cho mỗi bảng. */
 const MAX_ENTRIES = 10000;
-/** Số mã nhiều nhất trong danh sách thứ tự của một cha. */
-const MAX_ORDER_LIST = 1000;
 const OUTLINE_KEY = /^(list|gantt|mindmap):(.+)$/;
 
+const isSort = (value: unknown): value is Sort => {
+  const sort = value as Partial<Sort> | null;
+  return !!sort && SORT_KEYS.includes(sort.key!) && (sort.dir === 'asc' || sort.dir === 'desc');
+};
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isId = (value: unknown): value is string => typeof value === 'string' && isItemId(value);
-const isIdList = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.length <= MAX_ORDER_LIST && value.every(isId);
 
 /** Dữ liệu trong trình duyệt không tin cậy: chỉ giữ cặp đúng dạng. */
 function entries<T>(
@@ -73,7 +73,8 @@ function restore(persisted: unknown): Partial<Remembered> {
     expanded: entries(saved.expanded, (key) => isItemId(OUTLINE_KEY.exec(key)?.[2] ?? ''), isBoolean),
     focus: entries(saved.focus, (key) => key === '' || isItemId(key), isId),
     sidebarOpen: entries(saved.sidebarOpen, isItemId, isBoolean),
-    order: entries(saved.order, (key) => key === '' || isItemId(key), isIdList),
+    lock: isId(saved.lock) ? saved.lock : null,
+    listSort: isSort(saved.listSort) ? { key: saved.listSort.key, dir: saved.listSort.dir } : null,
   };
 }
 
@@ -85,7 +86,10 @@ export const useProjectsUi = create<ProjectsUiState>()(
       expanded: {},
       focus: {},
       sidebarOpen: {},
-      order: {},
+      lock: null,
+      listSort: null,
+      setListSort: (listSort) => set({ listSort }),
+      setLock: (lock) => set({ lock }),
       setLastView: (lastView) => set({ lastView }),
       setLastScope: (lastScope) => set({ lastScope }),
       setExpanded: (changed) => set((s) => ({ expanded: { ...s.expanded, ...changed } })),
@@ -97,26 +101,21 @@ export const useProjectsUi = create<ProjectsUiState>()(
           return { focus };
         }),
       setSidebarOpen: (id, open) => set((s) => ({ sidebarOpen: { ...s.sidebarOpen, [id]: open } })),
-      setOrder: (parentKey, ids) => set((s) => ({ order: { ...s.order, [parentKey]: ids } })),
-      resetOrder: (parentKeys) =>
-        set((s) => {
-          const drop = new Set(parentKeys);
-          return { order: Object.fromEntries(Object.entries(s.order).filter(([key]) => !drop.has(key))) };
-        }),
       filter: NO_FILTER,
       toggleStatusFilter: (status) => set((s) => ({ filter: toggleStatus(s.filter, status) })),
-      toggleUrgentFilter: () => set((s) => ({ filter: { ...s.filter, urgent: !s.filter.urgent } })),
+      toggleUrgentFilter: () => set((s) => ({ filter: toggleUrgent(s.filter) })),
       clearFilter: () => set({ filter: NO_FILTER }),
     }),
     {
       name: 'mypm-projects-ui',
-      partialize: ({ lastView, lastScope, expanded, focus, sidebarOpen, order }): Remembered => ({
+      partialize: ({ lastView, lastScope, expanded, focus, sidebarOpen, lock, listSort }): Remembered => ({
         lastView,
         lastScope,
         expanded,
         focus,
         sidebarOpen,
-        order,
+        lock,
+        listSort,
       }),
       merge: (persisted, current) => ({ ...current, ...restore(persisted) }),
     },

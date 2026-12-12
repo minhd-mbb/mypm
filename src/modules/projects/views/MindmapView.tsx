@@ -13,12 +13,11 @@ import {
   type OnNodesChange,
 } from '@xyflow/react';
 import { LocateFixed, Maximize2, Minimize2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StatusLegend } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
 import { MindCard, NODE_H, NODE_W, type MindCardData } from '../components/MindCard';
 import { NodeSearch } from '../components/NodeSearch';
-import { ResetOrderButton } from '../components/ResetOrderButton';
 import { Button } from '../../../shared/ui/Button';
 import { FooterNotice } from '../../../shared/ui/FooterNotice';
 import { Tooltip } from '../../../shared/ui/Tooltip';
@@ -27,14 +26,16 @@ import { isFiltering, matchesFilter } from '../domain/filter';
 import { columnDrop, placeAmong, sameList } from '../domain/order';
 import { quickChild } from '../domain/quick';
 import { buildTree, canMove, pathTo, subtreeIds, type Tree } from '../domain/tree';
-import { TYPE_LABEL, parentTypeOf, type Computed } from '../domain/types';
+import { depthOf, TYPE_LABEL, TYPES, parentTypeOf, type Computed } from '../domain/types';
 import { useData } from '../store/data';
 import { useRightsOf, useRole } from '../store/rights';
 import { newId } from '../store/newId';
-import { useTheme } from '../../../shared/theme';
+import { useIsDark } from '../../../shared/theme';
 import { useProjectRoute } from '../routing';
 import { useProjectsUi } from '../store/ui';
+import { MOTION_MS } from './mindmapMotion';
 import { OpenToButtons } from './OpenToButtons';
+import { useMindmapMotion } from './useMindmapMotion';
 import { useOutline } from './useOutline';
 
 const GAP_X = 70;
@@ -59,10 +60,10 @@ const nodeTypes = { card: Card };
 function Mindmap({ tree }: { tree: Tree }) {
   const items = useData((s) => s.items);
   const move = useData((s) => s.move);
-  const { openDetail, itemId, newParentId, scopeId } = useProjectRoute();
-  const dark = useTheme((s) => s.dark);
+  const { openDetail, itemId, newParentId } = useProjectRoute();
+  const dark = useIsDark();
   const setExpanded = useProjectsUi((s) => s.setExpanded);
-  const setOrder = useProjectsUi((s) => s.setOrder);
+  const reorder = useData((s) => s.reorder);
   const { roots, visibleRoots, childrenOf, isContext, isOpen, toggle, openTo, levels, empty, filtering } = useOutline(
     'mindmap',
     tree,
@@ -109,6 +110,18 @@ function Mindmap({ tree }: { tree: Tree }) {
 
   const toggleRef = useRef((_: string) => {});
   toggleRef.current = (id) => toggle(tree.byId[id]);
+
+  // Bảng chi tiết phụ thuộc URL hiện tại nên cũng gọi qua ref.
+  const detailRef = useRef((_: string) => {});
+  detailRef.current = (id) => {
+    setSelected(id);
+    openDetail(id);
+  };
+  /** Bấm vào node: mở hoặc đóng cấp ngay dưới, kể cả sâu hơn mức ở "Mở đến". */
+  const toggleBranch = (id: string) => {
+    setSelected(id);
+    if (childrenOf(id).length > 0) toggle(tree.byId[id]);
+  };
 
   /** Node cần đưa vào giữa khung sau lần dựng kế tiếp. */
   const [centerOn, setCenterOn] = useState<string | null>(null);
@@ -170,6 +183,7 @@ function Mindmap({ tree }: { tree: Tree }) {
           busy: busy.includes(id),
           selected: selected === id,
           onSelect: () => setSelected(id),
+          onDetail: () => detailRef.current(id),
         },
       });
       return y;
@@ -184,6 +198,9 @@ function Mindmap({ tree }: { tree: Tree }) {
     return { nodes, edges };
   })();
 
+  /** Cấp sâu nhất đang hiện, để làm sáng nút "Mở đến" tương ứng. */
+  const shownLevel = TYPES[Math.max(0, ...layout.nodes.map((n) => (n.data.item ? depthOf(n.data.item.type) : 0)))];
+
   // Chỉ dựng lại nút khi cấu trúc hoặc nội dung đổi, để không ngắt thao tác kéo.
   const signature = layout.nodes
     .map(
@@ -191,11 +208,9 @@ function Mindmap({ tree }: { tree: Tree }) {
         `${n.id}:${n.position.x},${n.position.y}:${n.data.open}:${n.data.childCount}:${n.data.context}:${n.data.highlight}:${n.data.busy}:${n.data.selected}:${JSON.stringify(n.data.item)}`,
     )
     .join('|');
-  const [nodes, setNodes] = useState<CardNode[]>(layout.nodes);
+  const { nodes, edges, setNodes } = useMindmapMotion(layout, signature);
   const layoutRef = useRef(layout);
   layoutRef.current = layout;
-  useEffect(() => setNodes(layoutRef.current.nodes), [signature]);
-  const edges = useMemo(() => layoutRef.current.edges, [signature]);
 
   useEffect(() => {
     if (!centerOn) return;
@@ -209,7 +224,7 @@ function Mindmap({ tree }: { tree: Tree }) {
   useEffect(() => {
     if (filtered.current === filter) return;
     filtered.current = filter;
-    const timer = setTimeout(() => fitView({ duration: 300, maxZoom: 1 }), 50);
+    const timer = setTimeout(() => fitView({ duration: 300, maxZoom: 1 }), MOTION_MS + 50);
     return () => clearTimeout(timer);
   }, [filter, fitView]);
 
@@ -269,7 +284,7 @@ function Mindmap({ tree }: { tree: Tree }) {
     if (slot === undefined) return;
     const full = tree.byId[parentId].childIds;
     const next = placeAmong(full, siblings, node.id, slot);
-    if (!sameList(next, full)) setOrder(parentId, next);
+    if (!sameList(next, full)) reorder(next);
   };
 
   const onNodeDragStop: OnNodeDrag<CardNode> = (_, node) => {
@@ -279,7 +294,7 @@ function Mindmap({ tree }: { tree: Tree }) {
     if (target) {
       setExpanded({ [`mindmap:${target.id}`]: true });
       move(node.id, target.id);
-    } else if (origin) {
+    } else if (origin && rights(node.id).edit) {
       reorderByPosition(node, origin.x);
     }
     // Không có đích hợp lệ thì trả về chỗ cũ.
@@ -299,12 +314,12 @@ function Mindmap({ tree }: { tree: Tree }) {
         <div className="flex flex-wrap items-center gap-2">
           <OpenToButtons
             levels={levels}
+            active={shownLevel}
             onPick={(level) => {
               openTo(level);
-              setTimeout(() => fitView({ duration: 300 }), 50);
+              setTimeout(() => fitView({ duration: 300 }), MOTION_MS + 50);
             }}
           />
-          <ResetOrderButton tree={tree} scopeId={scopeId} />
           <NodeSearch tree={tree} ids={visibleRoots.flatMap(collect)} onPick={reveal} />
           <Tooltip content="Căn node đang chọn">
             <Button
@@ -344,11 +359,7 @@ function Mindmap({ tree }: { tree: Tree }) {
           onNodeDragStart={onNodeDragStart}
           onNodeDrag={onNodeDrag}
           onNodeDragStop={onNodeDragStop}
-          onNodeClick={(_, node) => {
-            if (node.id === ROOT_ID) return;
-            setSelected(node.id);
-            openDetail(node.id);
-          }}
+          onNodeClick={(_, node) => node.id !== ROOT_ID && toggleBranch(node.id)}
           nodeDragThreshold={4}
           nodesConnectable={false}
           deleteKeyCode={null}

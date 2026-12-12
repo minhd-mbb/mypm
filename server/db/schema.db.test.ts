@@ -50,6 +50,14 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    // Hoàn lại 0013: mục thiếu ngày được điền trước khi bắt buộc lại.
+    await sql`insert into items (id, type, parent_id, sort_order, name, code, status) values ('s-trong', 'space', null, 1, 'Trống', 'TRONG', 'todo')`;
+    await sql`update items set end_date = '2026-01-05' where id = 's-trong'`;
+    expect(await rollbackLast(sql)).toBe('0013_optional_dates');
+    const [filled] = await sql`select start_date::text as start_date from items where id = 's-trong'`;
+    expect(filled.start_date).toBe('2026-01-05');
+    await sql`delete from items where id = 's-trong'`;
+    await sql`delete from retired_codes`;
     expect(await rollbackLast(sql)).toBe('0012_recurring_item');
     expect(await rollbackLast(sql)).toBe('0011_users_grants');
     expect(await rollbackLast(sql)).toBe('0010_captcha_revoke');
@@ -248,6 +256,7 @@ describe('ràng buộc', () => {
 
   it('đã có key theo quy tắc mới thì không hoàn lại được, dữ liệu giữ nguyên', async () => {
     await insert({ type: 'project', parentId: 's1', code: 'MOI2', assignee: 'An' });
+    expect(await rollbackLast(sql)).toBe('0013_optional_dates');
     expect(await rollbackLast(sql)).toBe('0012_recurring_item');
     expect(await rollbackLast(sql)).toBe('0011_users_grants');
     expect(await rollbackLast(sql)).toBe('0010_captcha_revoke');

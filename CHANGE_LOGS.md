@@ -3,6 +3,25 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2026-12-13
+
+- Tokyo Night sáng hơn (nền `#24283b`) để không lẫn với theme Tối (REQ-20261212-07).
+- Ngày không bắt buộc: mục mới để trống hai ngày, mục cha tính từ các ngày đang có; Gantt có huy hiệu tròn, bấm dòng trống tạo ngày kết thúc, kéo huy hiệu tạo ngày còn thiếu. Migration `0013_optional_dates`: **chạy `db:migrate` trên Supabase trước khi push** (REQ-20261212-08).
+- Nút lọc trạng thái, Urgent thành 3 chế độ: lọc có, loại trừ, bỏ (REQ-20261212-09).
+- Thứ tự chuyển sang Rank (thứ tự tạo, lưu ở `sort_order`); bỏ xếp theo ngày, thứ tự lưu trên trình duyệt và nút Đặt lại thứ tự (REQ-20261212-10).
+- Danh sách sort được theo cột, trong từng nhóm cùng cha, nhớ trên trình duyệt, không đổi Rank (REQ-20261212-11).
+- Ô ngày hẹp canh trái thay vì cắt đầu chữ (`shared/styles/index.css`).
+
+## 2026-12-12
+
+- Báo cáo check-in: thêm cây thư mục bên trái để thống kê theo node (`?scope=`); chọn Epic thì hiện tới Subtask, chọn Project, Space hoặc tất cả thì tới Task (REQ-20261212-01).
+- Báo cáo check-in: ô check-in trực tiếp là hình tròn không viền, ô chỉ cộng dồn hiện số trơn; thêm thiết kế và kế hoạch `2026-12-12-checkin-report-tree` (REQ-20261212-01).
+- Khóa phạm vi trên cây thư mục: nút lock ở node, các màn (trừ Lịch) chỉ hiện từ node khóa, float message và badge cam ở thanh trạng thái; `VersionFooter` thêm `badge`, thêm token `--color-bg-lock` (REQ-20261212-02).
+- Mindmap: bấm node mở cấp ngay dưới thay vì mở bảng chi tiết; thêm nút bút để mở chi tiết; nút "Mở đến" sáng theo cấp sâu nhất đang hiện (REQ-20261212-03).
+- Float message trượt từ mép phải cả khi máy tắt hiệu ứng động (Windows "Animation effects"), trước đó bị tắt theo giảm chuyển động (REQ-20261212-04).
+- Thêm theme Tokyo Night, Grey Paper; nút ở header xoay vòng 4 theme, Cài đặt chọn thẳng. Theme mới chỉ đè biến màu (REQ-20261212-05).
+- Mindmap: bấm node mở hoặc đóng cấp dưới (thay "bấm lại không đóng"), chuyển động 400ms luôn chạy (REQ-20261212-06).
+
 ## 2026-12-05
 
 - Thêm thiết kế (chờ duyệt) `docs/superpowers/specs/2026-12-05-float-message-frosted-design.md`: component float message, thuộc tính frosted blur, tài liệu component (đợt A).

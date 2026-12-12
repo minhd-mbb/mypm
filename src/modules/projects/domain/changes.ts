@@ -3,8 +3,12 @@ import type { Item } from './types';
 
 /** Trường người dùng đổi được. ID, key, số do API quản lý; đổi cha đi bằng `move`. */
 export type PatchFields = Partial<
-  Pick<Item, 'name' | 'description' | 'assignee' | 'status' | 'progress' | 'urgent' | 'start' | 'end'>
->;
+  Pick<Item, 'name' | 'description' | 'assignee' | 'status' | 'progress' | 'urgent' | 'rank'>
+> & {
+  /** `null`: xóa ngày. */
+  start?: string | null;
+  end?: string | null;
+};
 
 export type Change =
   | { op: 'patch'; id: string; fields: PatchFields }
@@ -28,8 +32,8 @@ export interface NewBatch {
     /** Vị trí (đứng trước) của mục cha trong gói; `null` khi nằm ngay dưới `parentId`. */
     parent: number | null;
     name: string;
-    start: string;
-    end: string;
+    start?: string;
+    end?: string;
   }[];
 }
 

@@ -7,6 +7,9 @@ export const addDays = (iso: string, n: number) => fromDayNumber(toDayNumber(iso
 export const diffDays = (from: string, to: string) => toDayNumber(to) - toDayNumber(from);
 /** Số ngày lịch, tính cả hai đầu. */
 export const duration = (start: string, end: string) => diffDays(start, end) + 1;
+/** Số ngày của một mục; `null` khi thiếu một trong hai ngày. */
+export const dayCount = (start: string | undefined, end: string | undefined): number | null =>
+  start && end ? duration(start, end) : null;
 /** 0 = Chủ nhật. */
 export const weekday = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
 
@@ -18,8 +21,10 @@ export const isoOfLocalDate = (d: Date) => {
 
 export const todayIso = () => isoOfLocalDate(new Date());
 
-export const formatDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-export const formatShort = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+/** Ngày chưa đặt hiện "—". */
+export const formatDate = (iso: string | undefined) =>
+  iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—';
+export const formatShort = (iso: string | undefined) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '—');
 
 /** 0 giờ của ngày `today` (YYYY-MM-DD) theo giờ máy, dạng ISO UTC để gửi cho API. */
 export const localDayStartIso = (today: string): string => new Date(`${today}T00:00:00`).toISOString();

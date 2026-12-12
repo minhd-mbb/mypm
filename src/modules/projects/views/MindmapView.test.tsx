@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMemo } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -172,11 +172,46 @@ describe('Mindmap: sửa tên trên node', () => {
     expect(input()).not.toBeInTheDocument();
   });
 
-  it('bấm chỗ khác trên node thì mở bảng chi tiết', () => {
+  it('bấm chỗ khác trên node thì chọn và mở cấp ngay dưới, không mở bảng; bấm lại thì đóng', async () => {
     const { container } = show();
+    expect(card(container, `${TASK}-u1`)).toBeNull();
     fireEvent.click(card(container, TASK));
+    expect(card(container, TASK)).toHaveAttribute('data-selected', 'true');
+    expect(card(container, `${TASK}-u1`)).not.toBeNull();
+    expect(search).toBe(`?scope=${EPIC}`);
+    fireEvent.click(card(container, TASK));
+    // Node đang thu về còn hiện cho tới khi hết chuyển động, nhưng không bấm được.
+    expect(card(container, `${TASK}-u1`).closest<HTMLElement>('.react-flow__node')!.style.pointerEvents).toBe('none');
+    await waitFor(() => expect(card(container, `${TASK}-u1`)).toBeNull());
+  });
+
+  it('bấm node lá thì chỉ chọn', () => {
+    const { container } = show(TASK);
+    // Gốc phạm vi đã mở sẵn nên node lá đang hiện.
+    const leaf = `${TASK}-u1`;
+    fireEvent.click(card(container, leaf));
+    expect(card(container, leaf)).toHaveAttribute('data-selected', 'true');
+    expect(search).toBe(`?scope=${TASK}`);
+  });
+
+  it('nút bút mở bảng chi tiết', () => {
+    const { container } = show();
+    fireEvent.click(button(`Mở chi tiết ${name(TASK)}`));
     expect(search).toContain(`item=${TASK}`);
     expect(card(container, TASK)).toHaveAttribute('data-selected', 'true');
+    expect(card(container, `${TASK}-u1`)).toBeNull();
+  });
+
+  it('nút "Mở đến" sáng theo cấp sâu nhất đang hiện', () => {
+    const { container } = show();
+    const level = (label: string) => screen.getByRole('button', { name: label });
+    expect(level('Task')).toHaveAttribute('aria-pressed', 'true');
+    expect(level('Subtask')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(card(container, TASK));
+    expect(level('Subtask')).toHaveAttribute('aria-pressed', 'true');
+    expect(level('Task')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button(`Đóng nhánh ${name(TASK)}`));
+    expect(level('Task')).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
@@ -260,7 +295,7 @@ describe('Mindmap: toàn màn hình', () => {
   it('đang mở bảng chi tiết thì Esc không thoát toàn màn hình', async () => {
     const { container } = show();
     await press('Toàn màn hình');
-    fireEvent.click(card(container, TASK));
+    fireEvent.click(button(`Mở chi tiết ${name(TASK)}`));
     await userEvent.keyboard('{Escape}');
     expect(full(container)).toBe(true);
   });
@@ -281,17 +316,5 @@ describe('Mindmap: toàn màn hình', () => {
     await userEvent.keyboard('{Escape}');
     expect(screen.queryAllByRole('option')).toEqual([]);
     expect(full(container)).toBe(true);
-  });
-});
-
-describe('Mindmap: nút Đặt lại thứ tự', () => {
-  it('có nút; bật khi phạm vi có thứ tự tự xếp', () => {
-    useProjectsUi.setState({ order: {} });
-    show();
-    expect(screen.getByRole('button', { name: 'Đặt lại thứ tự', hidden: true })).toBeDisabled();
-    cleanup();
-    useProjectsUi.setState({ order: { [EPIC]: [TASK] } });
-    show();
-    expect(screen.getByRole('button', { name: 'Đặt lại thứ tự', hidden: true })).toBeEnabled();
   });
 });

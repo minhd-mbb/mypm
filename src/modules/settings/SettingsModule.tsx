@@ -1,11 +1,11 @@
-import { Moon, Sun } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useSession } from '../../shared/auth/session';
 import { NotFoundPage } from '../../shared/layout/NotFoundPage';
-import { useTheme } from '../../shared/theme';
+import { THEMES, useTheme } from '../../shared/theme';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { THEME_ICONS } from '../../shared/ui/themeIcons';
 import { SettingsFrame } from './components/SettingsFrame';
 
 const UsersRoutes = lazy(() => import('./views/UsersRoutes'));
@@ -22,17 +22,25 @@ function Page({ title, description, children }: { title: string; description: st
 }
 
 function AppearancePage() {
-  const dark = useTheme((s) => s.dark);
-  const setDark = useTheme((s) => s.setDark);
+  const theme = useTheme((s) => s.theme);
+  const setTheme = useTheme((s) => s.setTheme);
   return (
     <Page title="Giao diện" description="Chọn chế độ hiển thị. Lựa chọn được nhớ trên trình duyệt này.">
-      <div className="flex gap-2">
-        <Button variant={dark ? 'outline' : 'primary'} aria-pressed={!dark} iconStart={<Sun className="size-4" />} onClick={() => setDark(false)}>
-          Sáng
-        </Button>
-        <Button variant={dark ? 'primary' : 'outline'} aria-pressed={dark} iconStart={<Moon className="size-4" />} onClick={() => setDark(true)}>
-          Tối
-        </Button>
+      <div className="flex flex-wrap gap-2">
+        {THEMES.map(({ id, label }) => {
+          const Icon = THEME_ICONS[id];
+          return (
+            <Button
+              key={id}
+              variant={theme === id ? 'primary' : 'outline'}
+              aria-pressed={theme === id}
+              iconStart={<Icon className="size-4" />}
+              onClick={() => setTheme(id)}
+            >
+              {label}
+            </Button>
+          );
+        })}
       </div>
     </Page>
   );

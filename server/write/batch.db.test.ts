@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { NewBatch, NewItem } from '../../src/modules/projects/domain/changes';
-import { createSeed } from '../../src/modules/projects/domain/seed';
+import { rankedSeed } from '../test/seed';
 import { isItems } from '../../src/modules/projects/domain/validate';
 import type { Item } from '../../src/modules/projects/domain/types';
 import { createApp } from '../app';
@@ -18,7 +18,7 @@ const ADMIN = { id: '00000000-0000-0000-0000-000000000000', role: 'superadmin' }
 
 const connection = createDb(requireTestDatabaseUrl(process.env));
 const { db, sql } = connection;
-const seed = createSeed();
+const seed = rankedSeed();
 const PROJECT = 's1-p1';
 const EPIC = `${PROJECT}-e1`;
 const TASK = `${EPIC}-t1`;
