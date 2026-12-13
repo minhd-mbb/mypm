@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { NO_FILTER, toggleStatus, toggleUrgent, type StatusFilter } from '../domain/filter';
 import type { Status } from '../domain/types';
+import { isWidths } from '../domain/sheetColumns';
 import { SORT_KEYS, type Sort } from '../domain/sort';
 import { isItemId } from '../domain/validate';
 import { isViewKey, type ViewKey } from '../url';
@@ -22,6 +23,10 @@ interface Remembered {
   lock: string | null;
   /** Cột đang sort ở Danh sách; `null` là theo Rank. */
   listSort: Sort | null;
+  /** Cột đang sort ở view Excel. */
+  sheetSort: Sort | null;
+  /** Độ rộng cột view Excel đã kéo (phần trăm); `null` là mặc định. */
+  sheetWidths: number[] | null;
 }
 
 interface ProjectsUiState extends Remembered {
@@ -32,6 +37,8 @@ interface ProjectsUiState extends Remembered {
   setSidebarOpen: (id: string, open: boolean) => void;
   setLock: (id: string | null) => void;
   setListSort: (sort: Sort | null) => void;
+  setSheetSort: (sort: Sort | null) => void;
+  setSheetWidths: (widths: number[] | null) => void;
   /** Bộ lọc dùng chung cho các view. Không lưu lại. */
   filter: StatusFilter;
   toggleStatusFilter: (status: Status) => void;
@@ -47,6 +54,7 @@ const isSort = (value: unknown): value is Sort => {
   const sort = value as Partial<Sort> | null;
   return !!sort && SORT_KEYS.includes(sort.key!) && (sort.dir === 'asc' || sort.dir === 'desc');
 };
+const restoreSort = (value: unknown): Sort | null => (isSort(value) ? { key: value.key, dir: value.dir } : null);
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 const isId = (value: unknown): value is string => typeof value === 'string' && isItemId(value);
 
@@ -74,7 +82,9 @@ function restore(persisted: unknown): Partial<Remembered> {
     focus: entries(saved.focus, (key) => key === '' || isItemId(key), isId),
     sidebarOpen: entries(saved.sidebarOpen, isItemId, isBoolean),
     lock: isId(saved.lock) ? saved.lock : null,
-    listSort: isSort(saved.listSort) ? { key: saved.listSort.key, dir: saved.listSort.dir } : null,
+    listSort: restoreSort(saved.listSort),
+    sheetSort: restoreSort(saved.sheetSort),
+    sheetWidths: isWidths(saved.sheetWidths) ? [...saved.sheetWidths] : null,
   };
 }
 
@@ -88,7 +98,11 @@ export const useProjectsUi = create<ProjectsUiState>()(
       sidebarOpen: {},
       lock: null,
       listSort: null,
+      sheetSort: null,
+      sheetWidths: null,
       setListSort: (listSort) => set({ listSort }),
+      setSheetSort: (sheetSort) => set({ sheetSort }),
+      setSheetWidths: (sheetWidths) => set({ sheetWidths }),
       setLock: (lock) => set({ lock }),
       setLastView: (lastView) => set({ lastView }),
       setLastScope: (lastScope) => set({ lastScope }),
@@ -108,7 +122,7 @@ export const useProjectsUi = create<ProjectsUiState>()(
     }),
     {
       name: 'mypm-projects-ui',
-      partialize: ({ lastView, lastScope, expanded, focus, sidebarOpen, lock, listSort }): Remembered => ({
+      partialize: ({
         lastView,
         lastScope,
         expanded,
@@ -116,6 +130,18 @@ export const useProjectsUi = create<ProjectsUiState>()(
         sidebarOpen,
         lock,
         listSort,
+        sheetSort,
+        sheetWidths,
+      }): Remembered => ({
+        lastView,
+        lastScope,
+        expanded,
+        focus,
+        sidebarOpen,
+        lock,
+        listSort,
+        sheetSort,
+        sheetWidths,
       }),
       merge: (persisted, current) => ({ ...current, ...restore(persisted) }),
     },

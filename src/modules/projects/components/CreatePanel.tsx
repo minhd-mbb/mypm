@@ -106,7 +106,7 @@ function Form({ parent }: { parent: Computed | null }) {
 
   /** Mở các nhánh để thấy mục vừa tạo. */
   const reveal = (ids: string[]) => {
-    if (view !== 'calendar') setExpanded(Object.fromEntries(ids.map((id) => [`${view}:${id}`, true])));
+    if (view !== 'recurring') setExpanded(Object.fromEntries(ids.map((id) => [`${view}:${id}`, true])));
   };
 
   const save = async () => {

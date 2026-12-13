@@ -260,3 +260,28 @@ export const recurringMarks = pgTable(
   },
   (table) => [primaryKey({ columns: [table.taskId, table.onDate] })],
 );
+
+/** Ngày lễ do Superadmin khai báo. */
+export const holidays = pgTable(
+  'holidays',
+  {
+    date: date('date', { mode: 'string' }).primaryKey(),
+    name: text('name').notNull(),
+  },
+  (table) => [check('holidays_name_check', sql`char_length(${table.name}) between 1 and 100`)],
+);
+
+/** Việc một người đánh dấu Today. Xóa mục hoặc người dùng thì xóa theo. */
+export const todayMarks = pgTable(
+  'today_marks',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    itemId: text('item_id')
+      .notNull()
+      .references(() => items.id, { onDelete: 'cascade' }),
+    markedAt: timestamp('marked_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.itemId] })],
+);

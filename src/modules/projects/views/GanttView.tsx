@@ -25,6 +25,8 @@ import { lockTree } from '../domain/lock';
 import { useProjectRoute } from '../routing';
 import { markClass } from './appearance';
 import { NAME_DEFAULT, NAME_MAX, NAME_MIN, NAME_STEP, useGanttNameWidth } from './ganttWidth';
+import { ExportButton } from '../components/ExportButton';
+import { rowNumbers } from '../domain/outline';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
 import { REORDER_AREA, REORDER_ROW, useReorder } from './useReorder';
@@ -214,6 +216,14 @@ export function GanttView() {
             </button>
           </div>
           <OpenToButtons levels={levels} onPick={openTo} />
+          <ExportButton
+            name="gantt"
+            gantt
+            rows={() => {
+              const numbers = rowNumbers(rows.map((r) => r.node));
+              return rows.map(({ node, depth }) => ({ node, depth, no: numbers[node.id] ?? '' }));
+            }}
+          />
         </div>
         <StatusLegend />
       </div>

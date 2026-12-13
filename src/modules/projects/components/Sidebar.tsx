@@ -9,7 +9,12 @@ import { useProjectsUi } from '../store/ui';
 import { useLock } from '../store/useLock';
 import { AddSpaceButton } from './AddButton';
 
-const ICON: Record<string, string> = { space: 'bg-violet-500', project: 'bg-sky-500', epic: 'bg-fuchsia-500' };
+const ICON: Record<string, string> = {
+  space: 'bg-violet-500',
+  project: 'bg-sky-500',
+  epic: 'bg-fuchsia-500',
+  task: 'bg-amber-500',
+};
 
 interface ScopeTreeProps {
   tree: Tree;
@@ -20,10 +25,12 @@ interface ScopeTreeProps {
   action?: ReactNode;
   /** Hiện cây đầy đủ dù đang khóa (màn Lịch). */
   full?: boolean;
+  /** Mở được tới Task (Kanban, để bảng hiện Subtask). */
+  toTask?: boolean;
 }
 
-/** Cây chọn phạm vi (MyPM → Space → Project → Epic). Nơi gọi giữ node đang chọn. */
-export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false }: ScopeTreeProps) {
+/** Cây chọn phạm vi (MyPM → Space → Project → Epic, `toTask` thêm Task). Nơi gọi giữ node đang chọn. */
+export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, toTask = false }: ScopeTreeProps) {
   const open = useProjectsUi((s) => s.sidebarOpen);
   const setOpen = useProjectsUi((s) => s.setSidebarOpen);
   const lockId = useLock();
@@ -49,12 +56,18 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false }:
         : 'hover:bg-slate-100 dark:hover:bg-slate-800'
     }`;
 
-  // Thanh bên chỉ hiện đến cấp Epic.
+  /** Cấp trên của node đang chọn, mở sẵn để thấy node đó trên cây sâu tới Task. */
+  const above = new Set<string>();
+  if (toTask) {
+    for (let id = scopeId ? tree.byId[scopeId]?.parentId : null; id; id = tree.byId[id]?.parentId ?? null) above.add(id);
+  }
+
+  // Thanh bên hiện đến cấp Epic, riêng Kanban và Calendar đến cấp Task.
   const renderNode = (id: string, depth: number) => {
     const node = tree.byId[id];
-    const expandable = node.type !== 'epic' && node.childIds.length > 0;
-    // Mặc định mở đến Project: Project đóng. Node đang khóa thì mở.
-    const isOpen = expandable && (open[id] ?? (node.type !== 'project' || id === lockId));
+    const expandable = node.type !== (toTask ? 'task' : 'epic') && node.childIds.length > 0;
+    // Mặc định mở đến Project: Project, Epic đóng. Node đang khóa thì mở.
+    const isOpen = expandable && (open[id] ?? (node.type === 'space' || id === lockId || above.has(id)));
     const locked = lockId === id;
     const lockLabel = `${locked ? 'Mở lock' : 'Lock'} tại node ${node.name}`;
     const LockIcon = locked ? LockOpen : Lock;
@@ -66,19 +79,24 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false }:
             <span className={`size-2 shrink-0 rounded-sm ${ICON[node.type]}`} />
             <span className="truncate">{node.name}</span>
           </button>
-          <Tooltip content={lockLabel}>
-            <button
-              type="button"
-              aria-label={lockLabel}
-              // Cảm ứng không có hover: chỉ node đang chọn hiện nút và bấm được.
-              className={`ml-0.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-secondary opacity-0 group-hover/node:opacity-100 hover:bg-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
-                scopeId === id ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
-              }`}
-              onClick={() => toggleLock(id)}
-            >
-              <LockIcon className="size-4" aria-hidden />
-            </button>
-          </Tooltip>
+          {node.type === 'task' ? (
+            // Task không lock được; giữ chỗ để tên thẳng cột.
+            <span aria-hidden className="ml-0.5 size-7 shrink-0" />
+          ) : (
+            <Tooltip content={lockLabel}>
+              <button
+                type="button"
+                aria-label={lockLabel}
+                // Cảm ứng không có hover: chỉ node đang chọn hiện nút và bấm được.
+                className={`ml-0.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-secondary opacity-0 group-hover/node:opacity-100 hover:bg-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
+                  scopeId === id ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
+                }`}
+                onClick={() => toggleLock(id)}
+              >
+                <LockIcon className="size-4" aria-hidden />
+              </button>
+            </Tooltip>
+          )}
         </div>
         {isOpen && <ul>{node.childIds.map((c) => renderNode(c, depth + 1))}</ul>}
       </li>
@@ -112,7 +130,8 @@ export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => vo
         onNavigate();
       }}
       action={<AddSpaceButton onOpen={onNavigate} />}
-      full={view === 'calendar'}
+      full={view === 'recurring'}
+      toTask={view === 'kanban' || view === 'calendar'}
     />
   );
 }

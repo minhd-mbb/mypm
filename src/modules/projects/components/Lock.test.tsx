@@ -135,7 +135,7 @@ describe('khóa phạm vi', () => {
 
   it('Lịch giữ cây đầy đủ và không ép phạm vi', async () => {
     useProjectsUi.setState({ lock: 's1-p1' });
-    show('/projects/calendar?scope=s2');
+    show('/projects/recurring?scope=s2');
     expect(await screen.findByRole('navigation', { name: 'Phạm vi dự án' })).toBeInTheDocument();
     expect(tree().getByRole('button', { name: 'MyPM' })).toBeInTheDocument();
     expect(tree().getByRole('button', { name: name('s2') })).toBeInTheDocument();

@@ -72,6 +72,7 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 | `?scope=<id>`, `?item=<id>` | Phạm vi đang xem, mục đang mở chi tiết |
 | `/reports/checkin?view=week\|month&date=<ngày>` | Báo cáo check-in (mục 3.15) |
 | `/settings/appearance`, `/settings/data` | Chọn giao diện: Sáng, Tối, Tokyo Night, Grey Paper (nút ở header xoay vòng cùng thứ tự); hướng dẫn nạp lại dữ liệu mẫu |
+| `/settings/holidays` | Ngày lễ, chỉ Superadmin (mục 3.19) |
 
 - URL gốc và `/projects` chuyển tới view mở gần nhất.
 - URL không tồn tại hiện trang không tìm thấy; tham số không hợp lệ bị loại khỏi URL.
@@ -146,6 +147,8 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-17) nằm ở [BRD_proj
 | Lịch | Dạng **Tháng** (lưới tháng, chuyển tháng, **Thêm Công việc**, Hôm nay) và dạng **Tuần**; hiện công việc lặp lại bằng badge viết tắt theo từng lần xuất hiện (mục 3.14). Lịch có chú giải riêng, chỉ đọc (Đã làm, Bỏ lỡ, Hôm nay, Chưa đến ngày), không lọc |
 | Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy. Mỗi thanh tô dải đậm hơn nền theo % hoàn thành; thanh không có viền, riêng Urgent giữ viền hồng. Từ 768px kéo đường chia để đổi độ rộng cột Tên từ 160 đến 560px (bàn phím: mũi tên, Home, End; bấm đúp về 320px); trình duyệt nhớ độ rộng. Tay nắm đổi thứ tự ở cột Tên (ORD-02). Ngày thiếu: xem GAN-01…03 |
 | Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp. **+** trên Project, Epic, Task tạo ngay mục con (THEM-09) và đưa node mới vào giữa khung. Bấm chữ tên để sửa tại chỗ (Enter hoặc rời ô thì lưu; Esc hoặc để trống thì bỏ). Bấm chỗ khác trên node mở hoặc đóng cấp ngay dưới, kể cả sâu hơn mức ở **Mở đến**; mở, đóng có chuyển động 400ms (luôn chạy, kể cả khi máy giảm chuyển động); nút **Mở đến** sáng theo cấp sâu nhất đang hiện. Nút bút dưới nút đóng, mở (hiện khi trỏ vào node; cảm ứng: ở node đang chọn) mở chi tiết. **Tìm node** theo tên, không phân biệt hoa thường và dấu, tối đa 10 kết quả trong phạm vi và bộ lọc, chọn thì mở nhánh và đưa vào giữa. **Căn node** đang chọn. **Toàn màn hình**, Esc để thoát. Thả node vào khoảng giữa các node cùng cha thì đổi thứ tự (ORD-02) |
+| Kanban | Card là cấp ngay dưới phạm vi đang chọn, kéo thả đổi trạng thái (mục 3.17) |
+| Excel | Bảng phẳng sửa trực tiếp, có bản nháp và nút Save (mục 3.18) |
 
 Danh sách, Gantt, Mindmap dùng chung một hàng chú giải trạng thái (badge có icon và tên), đồng thời là bộ lọc; Lịch có chú giải riêng về lần xuất hiện, chỉ đọc.
 
@@ -181,7 +184,6 @@ Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-loc-trang-thai-d
 |---|---|
 | Khôi phục mục | Khôi phục mục đã xóa (đổi thứ tự đã làm: mục 3.12) |
 | Dependency | Giữa Epic, Task, Subtask; co kéo ngày bắt đầu và kết thúc theo liên kết |
-| Kanban board | Xem và kéo thả theo trạng thái |
 
 ### 3.12. Thứ tự mục — Đã làm
 
@@ -245,6 +247,59 @@ Xem lại theo tuần hoặc tháng đã check-in công việc nào, bao nhiêu 
 | RPT-07 | Tối đa 1000 lần mới nhất của một kỳ, vượt thì báo. Xóa mục thì mất check-in, số liệu kỳ trước giảm |
 | RPT-08 | Cây bên trái như ở Danh sách (MyPM → Space → Project → Epic), không có nút thêm Space; node đang chọn nằm trên URL; bảng, ba con số, hàng Tổng và nhật ký chỉ tính node đó và cấp dưới |
 | RPT-09 | Ô có check-in trực tiếp của mục: số trong hình tròn không viền; ô chỉ cộng từ cấp dưới: số không có hình bao |
+
+### 3.17. Kanban và xuất Excel — Đã làm (local)
+
+[Thiết kế](../docs/superpowers/specs/2026-12-13-excel-kanban-export-design.md).
+
+| Mã | Yêu cầu |
+|---|---|
+| KAN-01 | `/projects/kanban`: card là các mục ngay dưới phạm vi đang chọn (MyPM: các Space), theo bộ lọc; mục không có cấp dưới thì báo trống |
+| KAN-05 | Riêng Kanban, cây bên trái mở được tới Task để bảng hiện Subtask; Task không có nút lock |
+| KAN-02 | 5 cột To Do, In Progress, Hold, Done, Cancelled, trong cột theo Rank; card có cấp, tên, Urgent, Assignee, ngày, % |
+| KAN-03 | Kéo bằng chuột sang cột khác đổi trạng thái, trong cột đổi Rank; bàn phím trên tay nắm làm được như vậy; cảm ứng không kéo; card trượt 300ms (luôn chạy) |
+| KAN-04 | Theo ST-03, ST-04: card có cấp dưới chỉ thả được To Do, Cancelled (hỏi xác nhận, có Hoàn tác), cột khác mờ đi |
+| XLS-01 | Nút **Xuất Excel** ở Danh sách và Gantt: file `.xlsx` gồm đúng các dòng đang hiện (phạm vi, lọc, mức mở, sort); tạo trên trình duyệt |
+| XLS-02 | File của Gantt có thêm cột thời gian: không quá 31 ngày theo ngày, dài hơn theo tuần, thêm 7 ngày trống phía trước; theo ngày thì tiêu đề thứ Bảy, Chủ Nhật, ngày lễ nền vàng nhạt, hôm nay tím nhạt; thanh tô theo trạng thái, mục một ngày tô một ô; nền dòng: Space, Project xanh nhạt, Epic vàng nhạt, Task xám nhạt, Subtask và mục không có ngày không màu |
+| XLS-03 | Bấm **Xuất Excel** thì hỏi xác nhận (số dòng, tên file) rồi mới xuất |
+
+### 3.18. View Excel — Đã làm (local)
+
+| Mã | Yêu cầu |
+|---|---|
+| SHT-01 | `/projects/excel`: node đang chọn và mọi cấp dưới, theo Rank; không lọc, không đóng nhánh; sort được (SHT-08) |
+| SHT-02 | Cột Cấp chỉ đọc; sửa trực tiếp Tên, Assignee, Mô tả, Trạng thái, Urgent, Bắt đầu, Kết thúc, Số ngày, %; ô khóa theo quyền và quy tắc nghiệp vụ |
+| SHT-03 | Màu nền dòng phân biệt Space, Project, Epic, Task; Subtask không màu |
+| SHT-04 | Thay đổi nằm trong bản nháp; ghi khi bấm **Save** hoặc 60 giây sau thay đổi đầu tiên chưa lưu; **Bỏ thay đổi** xóa nháp |
+| SHT-05 | Sang view, module khác (kể cả Back) khi còn nháp: hỏi **Lưu / Không lưu / Ở lại**; đóng tab, trình duyệt: cảnh báo của trình duyệt; đăng xuất: hỏi bỏ nội dung chưa lưu |
+| SHT-06 | Phím Enter, mũi tên đổi ô; Alt+Enter xuống dòng trong Mô tả; Esc bỏ chữ đang gõ; dán khối copy từ Excel, ô không sửa được hoặc sai giá trị bị bỏ qua và được đếm; trạng thái mục có cấp dưới không đặt bằng dán |
+| SHT-07 | Nút **Toàn màn hình**: bảng phủ kín cửa sổ (che panel trái, thanh chọn view, thanh trạng thái); thoát bằng nút hoặc Esc (đang gõ trong ô thì Esc chỉ bỏ chữ); đổi node bằng đường dẫn vẫn giữ, rời view thì về bình thường |
+| SHT-08 | Sort như Danh sách (SRT-01) theo Công việc, Trạng thái, Bắt đầu, Kết thúc, Số ngày, %; nhớ riêng trên trình duyệt; thứ tự chỉ tính lại khi bấm tiêu đề, đổi node hoặc dữ liệu đã lưu đổi |
+| SHT-09 | Cột theo phần trăm nên vừa khung, chữ 11–14px theo bề rộng, hẹp hơn 900px mới cuộn ngang; kéo mép cột (hoặc mũi tên) đổi rộng, cột bên phải bù lại, bấm đúp về mặc định, nhớ trên trình duyệt |
+| NAV-01 | Kanban và Excel có đường dẫn đủ từ Space tới node đang chọn, phần nào cũng bấm được; bấm ngoài vùng lock thì lock chuyển sang node vừa bấm |
+
+### 3.19. Ngày lễ — Đã làm (local)
+
+[Thiết kế](../docs/superpowers/specs/2026-12-13-holidays-design.md).
+
+| Mã | Yêu cầu |
+|---|---|
+| HOL-01 | **Cài đặt → Ngày lễ**, chỉ Superadmin: thêm theo khoảng **Từ ngày – Đến ngày** (tối đa 31 ngày) kèm tên, thiếu ngày kết thúc thì một ngày, trùng ngày thì đổi tên |
+| HOL-02 | Danh sách xem theo năm; xóa từng ngày, có hỏi xác nhận |
+| HOL-03 | Người đã đăng nhập đọc được để file xuất Gantt đánh dấu ngày lễ (XLS-02); không tải được thì vẫn xuất và báo |
+
+### 3.20. Calendar theo ngày kết thúc và Today — Đã làm (local)
+
+[Thiết kế](../docs/superpowers/specs/2026-12-13-recurring-calendar-today-design.md). View **Lịch** của mục 3.14 đổi tên
+thành **Recurring**, chức năng giữ nguyên.
+
+| Mã | Yêu cầu |
+|---|---|
+| CAL-01 | View **Calendar**: ngày kết thúc của node đang chọn và mọi cấp dưới; cây bên trái mở tới Task; lọc và lock như các view khác |
+| CAL-02 | Dạng Tháng: mỗi mục một badge ở ngày kết thúc (quá 4 thì "+n"). Dạng Tuần (T-4 … T+10): danh sách bên trái, hình tròn ở cột ngày kết thúc. Bấm thì mở Chi tiết |
+| TDY-01 | Dấu **Today** riêng từng người (người chỉ xem cũng đánh dấu được), một mục một dấu, không lan xuống cấp dưới, giữ tới khi bỏ; tối đa 200 |
+| TDY-02 | Nút Today ở panel Chi tiết; view **Today** liệt kê mọi mục đã đánh dấu, chưa xong trước rồi theo ngày kết thúc |
+| TDY-03 | Kanban có cột Today ngoài cùng bên phải, ngăn bằng đường kẻ; hiện ở mọi phạm vi; kéo card vào thì đánh dấu, trạng thái không đổi; nút × bỏ dấu |
 
 ### 3.14. Công việc lặp lại trên Lịch — Đã làm
 

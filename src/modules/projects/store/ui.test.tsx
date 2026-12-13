@@ -51,6 +51,8 @@ describe('nhớ trạng thái trên trình duyệt', () => {
       sidebarOpen: { 's1-p1': true },
       lock: 's1-p1',
       listSort: null,
+      sheetSort: null,
+      sheetWidths: null,
     });
   });
 

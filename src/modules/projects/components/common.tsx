@@ -21,10 +21,13 @@ const TYPE_STYLE: Record<ItemType, string> = {
   subtask: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
 };
 
-export function TypeBadge({ type }: { type: ItemType }) {
+const TYPE_SHORT: Record<ItemType, string> = { space: 'SP', project: 'P', epic: 'E', task: 'T', subtask: 'ST' };
+
+/** `compact`: chỉ chữ viết tắt, cho ô hẹp như ngày trên lịch. */
+export function TypeBadge({ type, compact = false }: { type: ItemType; compact?: boolean }) {
   return (
     <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${TYPE_STYLE[type]}`}>
-      {TYPE_LABEL[type]}
+      {compact ? TYPE_SHORT[type] : TYPE_LABEL[type]}
     </span>
   );
 }

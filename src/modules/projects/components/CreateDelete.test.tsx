@@ -56,7 +56,7 @@ describe('nút thêm', () => {
   });
 
   it('Lịch không có nút thêm', async () => {
-    open(`/projects/calendar?scope=${EPIC}`);
+    open(`/projects/recurring?scope=${EPIC}`);
     await screen.findByRole('navigation', { name: 'Phạm vi' });
     // Chỉ xét phần nội dung: thanh bên luôn có nút Thêm Space.
     expect(within(screen.getByRole('main')).queryByRole('button', { name: /^Thêm / })).not.toBeInTheDocument();

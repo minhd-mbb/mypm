@@ -11,6 +11,19 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Thứ tự chuyển sang Rank (thứ tự tạo, lưu ở `sort_order`); bỏ xếp theo ngày, thứ tự lưu trên trình duyệt và nút Đặt lại thứ tự (REQ-20261212-10).
 - Danh sách sort được theo cột, trong từng nhóm cùng cha, nhớ trên trình duyệt, không đổi Rank (REQ-20261212-11).
 - Ô ngày hẹp canh trái thay vì cắt đầu chữ (`shared/styles/index.css`).
+- Nút **Xuất Excel** ở Danh sách và Gantt (Gantt kèm cột thời gian tô màu); thêm thư viện `write-excel-file`, chỉ tải khi bấm (REQ-20261213-01).
+- View **Kanban** (`/projects/kanban`): kéo thả card đổi trạng thái, đổi Rank trong cột (REQ-20261213-02).
+- View **Excel** (`/projects/excel`): sửa trực tiếp trên bảng, bản nháp, Save hoặc tự lưu 60 giây, hỏi khi rời view (REQ-20261213-03).
+- Kanban và Excel có đường dẫn phân cấp bấm được; bấm ngoài vùng lock thì lock chuyển theo (REQ-20261213-04).
+- View Excel có chế độ toàn màn hình (REQ-20261213-05).
+- Riêng Kanban, cây thư mục mở được tới Task để xem Subtask (REQ-20261213-06).
+- View Excel: cột vừa khung và chữ co theo cửa sổ, kéo đổi độ rộng, sort như Danh sách (REQ-20261213-07).
+- File xuất từ Gantt chia ngày hoặc tuần theo độ dài, đánh dấu cuối tuần, hôm nay, tô nền theo cấp (REQ-20261213-08).
+- Xuất Excel hỏi xác nhận trước (REQ-20261213-09).
+- **Cài đặt → Ngày lễ** (Superadmin) và API `/api/holidays`; file xuất Gantt đánh dấu ngày lễ. Migration 0014 thêm bảng `holidays`, cần `npm run db:migrate` trước khi phát hành (REQ-20261213-10).
+- View **Lịch** đổi tên thành **Recurring**; thêm view **Calendar** hiện ngày kết thúc của node đang chọn và cấp dưới (REQ-20261213-11). Liên kết cũ `view=calendar` nay mở Calendar mới.
+- Thêm dấu **Today** riêng từng người, view Today và cột Today ở Kanban. Migration 0015 thêm bảng `today_marks`, cần `npm run db:migrate` trước khi phát hành (REQ-20261213-12).
+- Thanh chọn view: màn hẹp hơn 1536px chỉ hiện chữ của view đang mở; thanh dưới trên điện thoại cuộn ngang.
 
 ## 2026-12-12
 

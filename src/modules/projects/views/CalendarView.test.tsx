@@ -1,209 +1,80 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatDate, todayIso } from '../../../shared/lib/dates';
-import { resetStore, type FakeApi } from '../../../test/api';
-import { task } from '../../../test/recurring';
+/** Calendar: ngày kết thúc của các mục trong phạm vi, dạng Tháng và dạng Tuần. */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { addDays, todayIso } from '../../../shared/lib/dates';
+import { resetStore } from '../../../test/api';
 import { NO_FILTER } from '../domain/filter';
-import { useRecurring } from '../store/recurring';
+import ProjectsModule from '../ProjectsModule';
+import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
-import CalendarView from './CalendarView';
 
+const EPIC = 's1-p1-e1';
+const T1 = `${EPIC}-t1`;
+const U1 = `${T1}-u1`;
 const TODAY = todayIso();
-const MONTH_START = `${TODAY.slice(0, 8)}01`;
-let api: FakeApi;
 
-const show = (search = '') =>
+/** Chỉ U1 (hôm nay) và một mục ở Epic khác (ngày mai) có ngày kết thúc; U1 không có ngày thì ẩn. */
+const only = (ends: Record<string, string>) =>
+  useData.setState((s) => ({
+    items: Object.fromEntries(
+      Object.entries(s.items).map(([id, item]) => [id, { ...item, start: undefined, end: ends[id] }]),
+    ),
+  }));
+const open = (scope?: string) =>
   render(
-    <MemoryRouter initialEntries={[`/projects/calendar${search}`]}>
-      <CalendarView />
+    <MemoryRouter initialEntries={[`/projects/calendar${scope ? `?scope=${scope}` : ''}`]}>
+      <Routes>
+        <Route path="/projects/*" element={<ProjectsModule />} />
+      </Routes>
     </MemoryRouter>,
   );
-/** Việc mỗi ngày từ đầu tháng: mọi ô của tháng này đều có một badge. */
-const everyDay = (patch = {}) => {
-  const value = task({ start: MONTH_START, rule: { ...task().rule, unit: 'day' }, ...patch });
-  api.recurring = { [value.id]: value };
-  return value;
-};
-/**
- * Các badge trên lưới tháng, tìm theo `aria-label`. FullCalendar ẩn sự kiện (visibility: hidden) cho tới khi đo được
- * kích thước; jsdom không đo nên tên truy cập của chúng rỗng và các truy vấn theo vai trò không thấy.
- */
-const badgeNodes = (label: RegExp | string = /^Báo cáo tuần, \d{2}\/\d{2}\/\d{4}: /) =>
-  [...document.querySelectorAll<HTMLButtonElement>('button[aria-label]')].filter((button) => {
-    const text = button.getAttribute('aria-label')!;
-    return typeof label === 'string' ? text === label : label.test(text);
-  });
-const waitForBadges = async (label?: RegExp | string) => {
-  await waitFor(() => expect(badgeNodes(label).length).toBeGreaterThan(0), { timeout: 4000 });
-  return badgeNodes(label);
-};
+const name = (id: string) => useData.getState().items[id].name;
+const badges = () => [...document.querySelectorAll('[data-end]')].map((el) => el.getAttribute('data-end'));
+const tree = () => screen.getAllByRole('navigation', { name: 'Phạm vi dự án' })[0];
 
 beforeEach(() => {
-  api = resetStore();
-  useRecurring.setState({ tasks: {}, marks: {}, range: null, loadError: false });
-  useProjectsUi.setState({ filter: NO_FILTER });
+  resetStore();
+  useProjectsUi.setState({ filter: NO_FILTER, expanded: {}, lock: null });
 });
 
-describe('Lịch tháng', () => {
-  it('có lưới tháng, hàng chú giải, nút Thêm Công việc đứng cạnh Hôm nay', () => {
-    show();
-    expect(screen.getByRole('table')).toBeInTheDocument();
-    const add = screen.getByRole('button', { name: 'Thêm Công việc' });
-    const today = screen.getByRole('button', { name: 'Hôm nay' });
-    expect(add.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(add.parentElement).toBe(today.parentElement);
-    expect(screen.getByRole('list', { name: 'Chú giải lần xuất hiện' })).toBeInTheDocument();
+describe('Calendar theo ngày kết thúc', () => {
+  it('tháng: mỗi mục có ngày kết thúc một badge, chỉ trong phạm vi đang chọn', async () => {
+    only({ [U1]: TODAY, [T1]: TODAY });
+    open(U1);
+    await waitFor(() => expect(badges()).toEqual([U1]), { timeout: 4000 });
   });
 
-  it('chú giải của Lịch chỉ đọc: không có nút lọc trạng thái hay Bỏ lọc (Lịch không lọc theo bộ lọc)', () => {
-    show();
-    expect(screen.queryByRole('list', { name: 'Chú giải trạng thái' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Bỏ lọc' })).toBeNull();
-    expect(within(screen.getByRole('list', { name: 'Chú giải lần xuất hiện' })).queryByRole('button')).toBeNull();
+  it('tháng: gồm cả node đang chọn và cấp dưới; bấm badge mở Chi tiết', async () => {
+    only({ [U1]: TODAY });
+    open(EPIC);
+    await waitFor(() => expect(badges().length).toBeGreaterThan(0), { timeout: 4000 });
+    expect(badges()).toContain(U1);
+    fireEvent.click(document.querySelector<HTMLElement>(`[data-end="${U1}"]`)!);
+    expect(await screen.findByDisplayValue(name(U1))).toBeInTheDocument();
   });
 
-  it('có chuyển Tháng, Tuần; mặc định là Tháng', () => {
-    show();
-    expect(screen.getByRole('radio', { name: 'Tháng' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Tuần' })).not.toBeChecked();
-    expect(screen.queryByRole('combobox')).toBeNull();
+  it('tuần: danh sách mục bên trái, hình tròn ở cột ngày kết thúc; ngoài khung thì không hiện', () => {
+    only({ [U1]: addDays(TODAY, 2), [`${T1}-u2`]: addDays(TODAY, 30) });
+    open(T1);
+    fireEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
+    const rows = screen.getAllByRole('row').slice(1);
+    const own = rows.find((row) => row.textContent?.includes(name(U1)))!;
+    expect(own).toBeDefined();
+    const dot = own.querySelector(`[data-end="${U1}"]`)!;
+    expect(dot.closest('td')).toHaveAttribute('data-day', addDays(TODAY, 2));
+    expect(badges()).not.toContain(`${T1}-u2`);
   });
 
-  it('lọc không mục nào khớp cũng không phủ thông báo lên lịch', () => {
-    useProjectsUi.setState({ filter: { statuses: ['done'], urgent: true } });
-    show();
-    expect(screen.queryByText('Không có mục nào khớp bộ lọc')).not.toBeInTheDocument();
+  it('lọc trạng thái áp dụng; không có gì thì báo', () => {
+    only({});
+    open(T1);
+    fireEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
+    expect(screen.getByText('Không có mục nào đến hạn')).toBeInTheDocument();
   });
 
-  it('chưa có việc nào thì không có badge', async () => {
-    show();
-    await waitFor(() => expect(api.recurringReads).toBeGreaterThan(0));
-    expect(badgeNodes(/: (đã làm|bỏ lỡ|chưa đến ngày|hôm nay, chưa làm)$/)).toEqual([]);
-  });
-
-  it('hiện badge viết tắt trong ô ngày xuất hiện, kèm trạng thái đã làm', async () => {
-    everyDay();
-    api.recurringMarks.push(`n-viec1@${MONTH_START}`);
-    show();
-    const all = await waitForBadges();
-    expect(all.length).toBeGreaterThanOrEqual(28);
-    expect(within(all[0]).getByText('BCT')).toBeInTheDocument();
-    expect(badgeNodes(`Báo cáo tuần, ${formatDate(MONTH_START)}: đã làm`)).toHaveLength(1);
-  });
-
-  it('bấm badge mở panel của việc kèm đúng ngày', async () => {
-    everyDay();
-    show();
-    const state = MONTH_START < TODAY ? 'bỏ lỡ' : 'hôm nay, chưa làm';
-    const [first] = await waitForBadges(`Báo cáo tuần, ${formatDate(MONTH_START)}: ${state}`);
-    await userEvent.click(first);
-    const panel = await screen.findByRole('dialog', { name: 'Chi tiết công việc lặp lại' });
-    expect(within(panel).getByRole('group', { name: `Lần ngày ${formatDate(MONTH_START)}` })).toBeInTheDocument();
-    expect(within(panel).getByRole('textbox', { name: 'Tên' })).toHaveValue('Báo cáo tuần');
-  });
-
-  it('Thêm Công việc mở panel trống; lưu xong thì badge hiện ngay trên lịch', async () => {
-    show('?scope=s1');
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm Công việc' }));
-    const panel = await screen.findByRole('dialog', { name: 'Thêm công việc lặp lại' });
-    await userEvent.type(within(panel).getByRole('textbox', { name: 'Tên' }), 'Việc mới');
-    await userEvent.type(within(panel).getByRole('textbox', { name: 'Viết tắt' }), 'VM');
-    await userEvent.selectOptions(within(panel).getByRole('combobox', { name: 'Đơn vị lặp' }), 'day');
-    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(await waitForBadges(`Việc mới, ${formatDate(TODAY)}: hôm nay, chưa làm`)).toHaveLength(1);
-  });
-
-  it('đổi tháng thì tải lại việc và dấu theo khoảng mới', async () => {
-    everyDay();
-    show();
-    await waitForBadges();
-    const before = useRecurring.getState().range!;
-    await userEvent.click(screen.getByRole('button', { name: /tiếp|sau|next/i }));
-    await waitFor(() => expect(useRecurring.getState().range!.from).not.toBe(before.from));
-    expect(api.recurringReads).toBeGreaterThanOrEqual(2);
-  });
-});
-
-describe('Lịch: tải lỗi', () => {
-  it('báo lỗi bằng role alert kèm nút Thử lại; thử lại được thì hết báo và hiện badge', async () => {
-    everyDay();
-    api.failReads = true;
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    show();
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Chưa tải được công việc lặp lại');
-    api.failReads = false;
-    await userEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-    expect((await waitForBadges()).length).toBeGreaterThan(0);
-  });
-});
-
-describe('Lịch dạng Tuần', () => {
-  it('chuyển sang Tuần hiện lưới ngày và bỏ lưới tháng; vẫn chỉ một nút Thêm Công việc', async () => {
-    everyDay();
-    show();
-    await userEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
-    expect(await screen.findByRole('rowheader', { name: /Báo cáo tuần/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Thêm Công việc' })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: 'Hôm nay' })).toHaveLength(1);
-    await userEvent.click(screen.getByRole('radio', { name: 'Tháng' }));
-    expect((await waitForBadges()).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('rowheader')).toBeNull();
-  });
-
-  it('bấm badge ở lưới tuần mở panel kèm ngày; bấm tên mở panel không kèm ngày', async () => {
-    everyDay();
-    show();
-    await userEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
-    const row = (await screen.findByRole('rowheader', { name: /Báo cáo tuần/ })).closest('tr')!;
-    await userEvent.click(within(within(row).getAllByRole('cell')[4]).getByRole('button'));
-    let panel = await screen.findByRole('dialog', { name: 'Chi tiết công việc lặp lại' });
-    expect(within(panel).getByRole('group', { name: `Lần ngày ${formatDate(TODAY)}` })).toBeInTheDocument();
-    await userEvent.click(within(panel).getByRole('button', { name: 'Đóng' }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await userEvent.click(within(screen.getByRole('rowheader', { name: /Báo cáo tuần/ })).getByRole('button'));
-    panel = await screen.findByRole('dialog', { name: 'Chi tiết công việc lặp lại' });
-    expect(within(panel).queryByRole('group', { name: /^Lần ngày/ })).toBeNull();
-  });
-
-  it('Thêm Công việc ở dạng Tuần mở panel trống', async () => {
-    show();
-    await userEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm Công việc' }));
-    expect(await screen.findByRole('dialog', { name: 'Thêm công việc lặp lại' })).toBeInTheDocument();
-  });
-});
-
-describe('Lịch theo mục đang chọn', () => {
-  const two = () => {
-    const shared = { start: MONTH_START, rule: { ...task().rule, unit: 'day' as const } };
-    api.recurring = {
-      a: task({ ...shared, id: 'a', name: 'Của Space', itemId: 's1' }),
-      b: task({ ...shared, id: 'b', name: 'Của Project', itemId: 's1-p1' }),
-    };
-  };
-
-  it('ở Space chỉ thấy việc của Space', async () => {
-    two();
-    show('?scope=s1');
-    await waitForBadges(/^Của Space, /);
-    expect(badgeNodes(/^Của Project, /)).toHaveLength(0);
-  });
-
-  it('ở Project thấy cả việc của Project và của Space chứa nó', async () => {
-    two();
-    show('?scope=s1-p1');
-    await waitForBadges(/^Của Project, /);
-    expect(badgeNodes(/^Của Space, /).length).toBeGreaterThan(0);
-  });
-
-  it('việc mới mặc định gán vào mục đang chọn', async () => {
-    show('?scope=s1-p1');
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm Công việc' }));
-    expect(screen.getByRole('combobox', { name: 'Gán cho' })).toHaveValue('s1-p1');
+  it('cây bên trái mở tới Task', () => {
+    open(T1);
+    expect(within(tree()).getByRole('button', { name: name(T1) })).toBeInTheDocument();
   });
 });

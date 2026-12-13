@@ -1,4 +1,4 @@
-import { CalendarDays, ChartGantt, ListTree, Network, type LucideIcon } from 'lucide-react';
+import { CalendarDays, ChartGantt, ListTree, Network, Repeat, SquareKanban, Sun, Table, type LucideIcon } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router';
 import { ModuleFrame } from '../../shared/layout/ModuleFrame';
@@ -14,19 +14,28 @@ import { buildTree, pathTo } from './domain/tree';
 import { useProjectRoute } from './routing';
 import { useData } from './store/data';
 import { useRole } from './store/rights';
+import { useToday } from './store/today';
 import { useProjectsUi } from './store/ui';
 import { useLock } from './store/useLock';
 import { buildSearch, isViewKey, ROOT_PARENT, VIEW_KEYS, type ViewKey } from './url';
 import { GanttView } from './views/GanttView';
+import { KanbanView } from './views/KanbanView';
+import { SheetView } from './views/SheetView';
+import { TodayView } from './views/TodayView';
 import { ListView } from './views/ListView';
 
 const CalendarView = lazy(() => import('./views/CalendarView'));
+const RecurringView = lazy(() => import('./views/RecurringView'));
 const MindmapView = lazy(() => import('./views/MindmapView'));
 
 const VIEWS: Record<ViewKey, { label: string; icon: LucideIcon }> = {
+  today: { label: 'Today', icon: Sun },
   list: { label: 'Danh sách', icon: ListTree },
-  calendar: { label: 'Lịch', icon: CalendarDays },
+  calendar: { label: 'Calendar', icon: CalendarDays },
+  recurring: { label: 'Recurring', icon: Repeat },
   gantt: { label: 'Gantt', icon: ChartGantt },
+  kanban: { label: 'Kanban', icon: SquareKanban },
+  excel: { label: 'Excel', icon: Table },
   mindmap: { label: 'Mindmap', icon: Network },
 };
 
@@ -37,7 +46,7 @@ function ViewLinks({ placement }: { placement: 'header' | 'bottom' }) {
     <nav
       aria-label="Kiểu xem"
       className={
-        header ? 'hidden rounded-lg bg-hover p-1 sm:flex' : 'flex shrink-0 border-t border-line bg-surface sm:hidden'
+        header ? 'hidden rounded-lg bg-hover p-1 sm:flex' : 'flex shrink-0 overflow-x-auto border-t border-line bg-surface sm:hidden'
       }
     >
       {VIEW_KEYS.map((key) => {
@@ -47,14 +56,16 @@ function ViewLinks({ placement }: { placement: 'header' | 'bottom' }) {
             key={key}
             to={viewPath(key)}
             aria-label={label}
+            title={label}
             className={({ isActive }) =>
               header
-                ? `flex items-center gap-1.5 rounded-md px-3 py-1 text-sm ${isActive ? 'bg-surface font-medium text-ink shadow-sm' : 'text-secondary'}`
-                : `flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${isActive ? 'font-semibold text-link' : 'text-secondary'}`
+                ? `group flex items-center gap-1.5 rounded-md px-3 py-1 text-sm ${isActive ? 'bg-surface font-medium text-ink shadow-sm' : 'text-secondary'}`
+                : `flex min-w-16 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] whitespace-nowrap ${isActive ? 'font-semibold text-link' : 'text-secondary'}`
             }
           >
             <Icon className={header ? 'size-4' : 'size-5'} />
-            <span className={header ? 'hidden md:inline' : ''}>{label}</span>
+            {/* Nhiều view: header hẹp chỉ hiện chữ của view đang mở. */}
+            <span className={header ? 'hidden md:group-aria-[current=page]:inline 2xl:inline' : ''}>{label}</span>
           </NavLink>
         );
       })}
@@ -73,6 +84,7 @@ function ViewPage() {
   const setLastScope = useProjectsUi((s) => s.setLastScope);
   const role = useRole();
   const lockId = useLock();
+  const todayIds = useToday((s) => s.ids);
   const shownTree = useMemo(() => lockTree(tree, lockId), [tree, lockId]);
   /** Đường dẫn của từng phạm vi đã xem, để biết cấp trên khi phạm vi bị xóa. */
   const trails = useRef<Record<string, string[]>>({});
@@ -99,13 +111,14 @@ function ViewPage() {
     }
   }
 
-  // Lịch không áp dụng khóa phạm vi.
-  const locked = view === 'calendar' ? null : lockId;
+  // Recurring và Today không áp dụng khóa phạm vi.
+  const locked = view === 'recurring' || view === 'today' ? null : lockId;
   const inside = (id: string) => !locked || (id !== ROOT_PARENT && clampScope(items, locked, id) === id);
   // Đưa URL về dạng chuẩn: bỏ tham số lạ, id không hợp lệ và những gì nằm ngoài vùng khóa.
   const search = buildSearch({
     scopeId: locked ? clampScope(items, locked, scopeId) : scopeId,
-    itemId: itemId && inside(itemId) ? itemId : null,
+    // Mục đánh dấu Today mở được dù ngoài vùng khóa (cột Today ở Kanban).
+    itemId: itemId && (inside(itemId) || todayIds.includes(itemId)) ? itemId : null,
     newParentId: newParentId && inside(newParentId) ? newParentId : undefined,
   });
   if (location.search !== search) {
@@ -115,8 +128,8 @@ function ViewPage() {
   const trail = scopeId ? pathTo(items, scopeId) : [];
   // Đang khóa thì đường dẫn bắt đầu từ node khóa.
   const crumbs = locked ? trail.slice(trail.findIndex((p) => p.id === locked)) : trail;
-  // Lịch là việc riêng của mỗi người nên không cần được gán.
-  const unassigned = role !== 'superadmin' && view !== 'calendar' && Object.keys(items).length === 0;
+  // Việc lặp lại là việc riêng của mỗi người nên không cần được gán.
+  const unassigned = role !== 'superadmin' && view !== 'recurring' && Object.keys(items).length === 0;
   return (
     <ModuleFrame
       title="Dự án"
@@ -152,9 +165,13 @@ function ViewPage() {
             description="Liên hệ quản trị để được cấp quyền."
           />
         )}
+        {!unassigned && view === 'today' && <TodayView tree={tree} />}
         {!unassigned && view === 'list' && <ListView key={scopeId ?? 'all'} tree={shownTree} />}
         {!unassigned && view === 'gantt' && <GanttView key={scopeId ?? 'all'} />}
-        {view === 'calendar' && <CalendarView key={scopeId ?? 'all'} />}
+        {!unassigned && view === 'kanban' && <KanbanView key={scopeId ?? 'all'} tree={shownTree} allTree={tree} />}
+        {!unassigned && view === 'excel' && <SheetView />}
+        {!unassigned && view === 'calendar' && <CalendarView key={scopeId ?? 'all'} tree={shownTree} />}
+        {view === 'recurring' && <RecurringView key={scopeId ?? 'all'} />}
         {!unassigned && view === 'mindmap' && <MindmapView key={scopeId ?? 'all'} tree={shownTree} />}
       </Suspense>
       <DetailPanel tree={tree} />
@@ -180,6 +197,11 @@ function DefaultView() {
 export default function ProjectsModule() {
   const loadState = useData((s) => s.loadState);
   const load = useData((s) => s.load);
+  const loadToday = useToday((s) => s.load);
+
+  useEffect(() => {
+    void loadToday();
+  }, [loadToday]);
 
   useEffect(() => {
     if (useData.getState().loadState !== 'ready') void load();

@@ -8,6 +8,8 @@ import type { Change } from '../domain/changes';
 export const SAVE_IDLE_MS = 5000;
 /** …nhưng thay đổi cũ nhất không chờ quá khoảng này. */
 export const SAVE_MAX_MS = 30000;
+/** View Excel giữ bản nháp: tự lưu sau khoảng này kể từ thay đổi đầu tiên chưa lưu, nếu chưa bấm Save. */
+export const SHEET_AUTOSAVE_MS = 60000;
 /** Hết giờ chờ một lượt gọi API. */
 export const REQUEST_TIMEOUT_MS = 15000;
 /** Trình duyệt chỉ cho gửi tiếp khi đóng trang với thân dưới 64 KB. */

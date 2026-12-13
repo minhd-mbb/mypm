@@ -19,6 +19,7 @@ import { useRightsOf } from '../store/rights';
 import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
 import { NumberInput } from './NumberInput';
 import { StatusField } from './StatusField';
+import { TodayButton } from './TodayButton';
 import { UndoBar } from './UndoBar';
 
 /** Nút ở thanh dưới: cùng kích thước và kiểu, chỉ khác màu. */
@@ -49,7 +50,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   if (!node) return null;
   // Đang khóa thì đường dẫn bắt đầu từ node khóa (Lịch không áp dụng khóa).
   const ancestors = pathTo(items, node.id).slice(0, -1);
-  const from = view === 'calendar' ? 0 : Math.max(0, ancestors.findIndex((p) => p.id === lockId));
+  const from = view === 'recurring' ? 0 : Math.max(0, ancestors.findIndex((p) => p.id === lockId));
   const rights = rightsOfItem(node.id);
   const isParent = node.childIds.length > 0;
   const closed = isClosed(node.status);
@@ -120,7 +121,13 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           </div>
         </div>
 
-        {!rights.edit && <p className="text-xs text-muted">Bạn chỉ có quyền xem mục này.</p>}
+        {!rights.edit && (
+          // Ô nhập bị khóa, riêng Today là việc của từng người nên vẫn bấm được.
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-muted">Bạn chỉ có quyền xem mục này.</p>
+            <TodayButton id={node.id} />
+          </div>
+        )}
         {/* Khóa cả nhóm ô nhập một chỗ; danh sách Mục con nằm ngoài để vẫn bấm xem được. */}
         <fieldset disabled={!rights.edit} className="min-w-0 space-y-4">
         <div>
@@ -169,6 +176,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             >
               Urgent
             </Button>
+            {rights.edit && <TodayButton id={node.id} />}
             {node.urgentCount > 0 && <UrgentFlag node={{ ...node, urgentShown: false }} />}
           </div>
           {closed && (

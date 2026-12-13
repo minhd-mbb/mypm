@@ -1,6 +1,6 @@
 /** Gọi API quản lý user (chỉ Superadmin được trả lời). Giao diện không tự gọi `fetch`. */
-import { apiFetch } from '../../../shared/auth/session';
 import { isRole, type Role } from '../../projects';
+import { call, type Result } from './call';
 
 export interface UserInput {
   username: string;
@@ -20,31 +20,10 @@ export interface Container {
   code: string;
 }
 
-export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+export type { Result };
 
-const TIMEOUT_MS = 15000;
-const FAILED = 'Không thực hiện được. Kiểm tra kết nối rồi thử lại.';
-
-async function call<T>(method: string, path: string, read: (body: unknown) => T | undefined, body?: unknown): Promise<Result<T>> {
-  try {
-    const response = await apiFetch(`/api/users${path}`, {
-      method,
-      cache: 'no-store',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      ...(body === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-    });
-    const answer: unknown = response.status === 204 ? null : await response.json();
-    if (response.ok) {
-      const data = read(answer);
-      return data === undefined ? { ok: false, error: FAILED } : { ok: true, data };
-    }
-    const { error } = (answer ?? {}) as { error?: unknown };
-    return { ok: false, error: typeof error === 'string' ? error : FAILED };
-  } catch {
-    // Không ghi lỗi kèm nội dung request: có thể có mật khẩu.
-    return { ok: false, error: FAILED };
-  }
-}
+const users = <T>(method: string, path: string, read: (body: unknown) => T | undefined, body?: unknown) =>
+  call(method, `/api/users${path}`, read, body);
 
 /** Phản hồi là dữ liệu không tin cậy nên được kiểm tra trước khi dùng. */
 const isUser = (value: unknown): value is ManagedUser => {
@@ -73,11 +52,11 @@ const oneUser = (body: unknown) => {
 const nothing = () => true as const;
 const path = (id: string, rest = '') => `/${encodeURIComponent(id)}${rest}`;
 
-export const listUsers = () => call('GET', '', listOf('users', isUser));
-export const createUser = (input: UserInput) => call('POST', '', oneUser, input);
-export const updateUser = (id: string, input: UserInput) => call('PATCH', path(id), oneUser, input);
-export const deleteUser = (id: string) => call('DELETE', path(id), nothing);
-export const listContainers = () => call('GET', '/containers', listOf('containers', isContainer));
-export const readGrants = (id: string) => call('GET', path(id, '/grants'), listOf('itemIds', isText));
-export const writeGrants = (id: string, itemIds: string[]) => call('PUT', path(id, '/grants'), nothing, { itemIds });
-export const setPassword = (id: string, password: string) => call('POST', path(id, '/password'), nothing, { password });
+export const listUsers = () => users('GET', '', listOf('users', isUser));
+export const createUser = (input: UserInput) => users('POST', '', oneUser, input);
+export const updateUser = (id: string, input: UserInput) => users('PATCH', path(id), oneUser, input);
+export const deleteUser = (id: string) => users('DELETE', path(id), nothing);
+export const listContainers = () => users('GET', '/containers', listOf('containers', isContainer));
+export const readGrants = (id: string) => users('GET', path(id, '/grants'), listOf('itemIds', isText));
+export const writeGrants = (id: string, itemIds: string[]) => users('PUT', path(id, '/grants'), nothing, { itemIds });
+export const setPassword = (id: string, password: string) => users('POST', path(id, '/password'), nothing, { password });

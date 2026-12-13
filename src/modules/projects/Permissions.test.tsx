@@ -171,7 +171,7 @@ describe('Gantt, Mindmap, Lịch', () => {
 
   it('Lịch: Viewer không thêm được công việc lặp lại', async () => {
     useRecurring.setState({ tasks: {}, marks: {}, range: null, loadError: false });
-    open('viewer', '/projects/calendar');
+    open('viewer', '/projects/recurring');
     await screen.findByRole('radio', { name: 'Tuần' });
     expect(screen.queryByRole('button', { name: 'Thêm Công việc' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Tuần' }));

@@ -1,4 +1,5 @@
 /** API giả cho test giao diện: thay `fetch` (ranh giới mạng), store và hàng đợi là mã thật. */
+import { holidayDates } from '../modules/projects/domain/holidays';
 import { vi } from 'vitest';
 import { useSession } from '../shared/auth/session';
 import type { Change, NewBatch, NewItem, SaveResult } from '../modules/projects/domain/changes';
@@ -7,6 +8,7 @@ import { createSeed } from '../modules/projects/domain/seed';
 import { childTypeOf } from '../modules/projects/domain/remove';
 import type { Items } from '../modules/projects/domain/types';
 import { queue, useData } from '../modules/projects/store/data';
+import { useToday } from '../modules/projects/store/today';
 
 export interface FakeApi {
   /** Dữ liệu `GET /api/items` trả về. */
@@ -76,6 +78,9 @@ export interface FakeApi {
   recurringReads: number;
   /** User mà API quản lý user trả về. */
   users: { id: string; username: string; role: string; active: boolean }[];
+  holidays: { date: string; name: string }[];
+  today: string[];
+  todayFails: boolean;
   /** Quyền đã gán, theo mã user. */
   grants: Record<string, string[]>;
   /** Mật khẩu Superadmin đã cấp, theo mã user. */
@@ -137,6 +142,9 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     recurringHold: null,
     recurringReads: 0,
     users: [],
+    holidays: [],
+    today: [],
+    todayFails: false,
     grants: {},
     userPasswords: {},
     userCalls: [],
@@ -179,6 +187,26 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       return new Response(null, { status: 204 });
     }
     if (url === '/api/health') return json({ ok: true, target: 'local' });
+    if (url.startsWith('/api/today')) {
+      const method = init?.method ?? 'GET';
+      if (method === 'GET') return json({ itemIds: api.today });
+      if (api.todayFails) return json({}, 500);
+      const id = url.split('/').pop()!;
+      api.today = [...api.today.filter((other) => other !== id), ...(method === 'PUT' ? [id] : [])];
+      return new Response(null, { status: 204 });
+    }
+    if (url.startsWith('/api/holidays')) {
+      const method = init?.method ?? 'GET';
+      if (method === 'GET') return api.failReads ? json({}, 500) : json({ holidays: api.holidays });
+      if (method === 'DELETE') {
+        api.holidays = api.holidays.filter((h) => h.date !== url.split('/').pop());
+        return new Response(null, { status: 204 });
+      }
+      const { from, to, name } = JSON.parse(String(init?.body));
+      const added = holidayDates(from, to).map((date) => ({ date, name }));
+      api.holidays = [...api.holidays, ...added];
+      return json({ holidays: added });
+    }
     if (url.startsWith('/api/users')) {
       const method = init?.method ?? 'GET';
       api.userCalls.push(`${method} ${url}`);
@@ -360,5 +388,6 @@ export function resetStore(items: Items = createSeed()): FakeApi {
   queue.clear();
   useSession.setState({ status: 'in', user: FAKE_USER, relogin: false, passwordChanging: false });
   useData.setState({ items, undo: null, loadState: 'ready' });
+  useToday.setState({ ids: [] });
   return api;
 }

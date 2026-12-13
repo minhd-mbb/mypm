@@ -21,6 +21,7 @@ import { useCheckinToday } from '../store/useCheckinToday';
 import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
 import { useProjectRoute } from '../routing';
+import { ExportButton } from '../components/ExportButton';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
 import { REORDER_AREA, REORDER_ROW, useReorder } from './useReorder';
@@ -87,6 +88,10 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
               setFocusId(null);
               openTo(level);
             }}
+          />
+          <ExportButton
+            name="danh-sach"
+            rows={() => rows.map(({ node, depth }) => ({ node, depth, no: numbers[node.id] ?? '' }))}
           />
         </div>
         <StatusLegend />

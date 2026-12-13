@@ -6,7 +6,7 @@ import { childTypeOf } from './domain/remove';
 import type { Items } from './domain/types';
 import { isItemId } from './domain/validate';
 
-export const VIEW_KEYS = ['list', 'calendar', 'gantt', 'mindmap'] as const;
+export const VIEW_KEYS = ['today', 'list', 'calendar', 'recurring', 'gantt', 'kanban', 'excel', 'mindmap'] as const;
 export type ViewKey = (typeof VIEW_KEYS)[number];
 
 export const isViewKey = (value: unknown): value is ViewKey => VIEW_KEYS.includes(value as ViewKey);

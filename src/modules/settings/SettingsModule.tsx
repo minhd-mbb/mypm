@@ -9,6 +9,7 @@ import { THEME_ICONS } from '../../shared/ui/themeIcons';
 import { SettingsFrame } from './components/SettingsFrame';
 
 const UsersRoutes = lazy(() => import('./views/UsersRoutes'));
+const HolidaysPage = lazy(() => import('./views/HolidaysPage').then((m) => ({ default: m.HolidaysPage })));
 
 function Page({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
@@ -64,6 +65,22 @@ export default function SettingsModule() {
       <Route index element={<Navigate to="appearance" replace />} />
       <Route path="appearance" element={<AppearancePage />} />
       <Route path="data" element={<DataPage />} />
+      {superadmin && (
+        <Route
+          path="holidays"
+          element={
+            <Suspense
+              fallback={
+                <div className="flex-1">
+                  <EmptyState tone="loading" title="Đang tải…" />
+                </div>
+              }
+            >
+              <HolidaysPage />
+            </Suspense>
+          }
+        />
+      )}
       {superadmin && (
         <Route
           path="users/*"

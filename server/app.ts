@@ -8,8 +8,10 @@ import { authRoutes, requireUser, type AuthDeps, type AuthEnv } from './auth/rou
 import type { DbTarget } from './config';
 import { checkinRoutes } from './checkin/routes';
 import { feedbackRoutes } from './feedback/routes';
+import { holidayRoutes } from './holidays/routes';
 import { limitBody, sameOrigin, sameOriginJson } from './http';
 import { logError } from './log';
+import { todayRoutes } from './today/routes';
 import { recurringRoutes } from './recurring/routes';
 import { readItemsJson } from './read/items';
 import { actorOf } from './write/access';
@@ -43,6 +45,8 @@ export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
   app.route('/checkins', checkinRoutes({ withDb }));
   app.route('/recurring', recurringRoutes({ withDb }));
   app.route('/users', userRoutes({ withDb }));
+  app.route('/holidays', holidayRoutes({ withDb }));
+  app.route('/today', todayRoutes({ withDb }));
 
   app.get('/health', async (c) => {
     try {

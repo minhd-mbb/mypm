@@ -4,7 +4,7 @@ import { NotFoundPage } from '../shared/layout/NotFoundPage';
 import { ShellContext } from '../shared/layout/ShellContext';
 import { themeOf, useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
-import { ProjectsDbTarget, ProjectsLockBadge, ProjectsStatus } from '../modules/projects';
+import { ProjectsDbTarget, ProjectsLockBadge, ProjectsSheetGuard, ProjectsStatus } from '../modules/projects';
 import { useSession } from '../shared/auth/session';
 import { floatMessage } from '../shared/lib/floatMessage';
 import { FloatMessages } from '../shared/ui/FloatMessages';
@@ -72,6 +72,7 @@ function Shell() {
                 </Routes>
               </Suspense>
             </ErrorBoundary>
+            <ProjectsSheetGuard />
           </AuthGate>
         </div>
         <VersionFooter

@@ -40,7 +40,7 @@ const FOREIGN_KEY_VIOLATION = '23503';
 beforeAll(async () => {
   // Bảng của auth_app trỏ tới items nên bỏ schema trước.
   await sql`drop schema if exists auth_app cascade`;
-  await sql`drop table if exists recurring_marks, recurring_tasks, checkins, items, retired_codes`;
+  await sql`drop table if exists recurring_marks, recurring_tasks, checkins, holidays, today_marks, items, retired_codes`;
   await sql`drop schema if exists drizzle cascade`;
   await runMigrations(db);
 });
@@ -50,6 +50,8 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0015_today_marks');
+    expect(await rollbackLast(sql)).toBe('0014_holidays');
     // Hoàn lại 0013: mục thiếu ngày được điền trước khi bắt buộc lại.
     await sql`insert into items (id, type, parent_id, sort_order, name, code, status) values ('s-trong', 'space', null, 1, 'Trống', 'TRONG', 'todo')`;
     await sql`update items set end_date = '2026-01-05' where id = 's-trong'`;
@@ -256,6 +258,8 @@ describe('ràng buộc', () => {
 
   it('đã có key theo quy tắc mới thì không hoàn lại được, dữ liệu giữ nguyên', async () => {
     await insert({ type: 'project', parentId: 's1', code: 'MOI2', assignee: 'An' });
+    expect(await rollbackLast(sql)).toBe('0015_today_marks');
+    expect(await rollbackLast(sql)).toBe('0014_holidays');
     expect(await rollbackLast(sql)).toBe('0013_optional_dates');
     expect(await rollbackLast(sql)).toBe('0012_recurring_item');
     expect(await rollbackLast(sql)).toBe('0011_users_grants');

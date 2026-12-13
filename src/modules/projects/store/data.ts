@@ -6,6 +6,7 @@ import type { Change, NewBatch, NewItem, SaveResult } from '../domain/changes';
 import { setLeafProgress, storeProgress, withStatus } from '../domain/progress';
 import { rankItems } from '../domain/order';
 import { addItem, isLastSpace, removeSubtree } from '../domain/remove';
+import { applyEdits, type Edit } from '../domain/edits';
 import { restoreStatuses, setSubtreeStatus, setUrgent, type StatusSnapshot } from '../domain/status';
 import {
   buildTree,
@@ -88,6 +89,8 @@ interface DataState {
   move: (id: string, newParentId: string) => void;
   /** Đổi Rank: đặt các mục cùng cha theo thứ tự `ids`. */
   reorder: (ids: readonly string[]) => void;
+  /** Ghi bản nháp của view Excel và gửi ngay. Kết quả `true` khi database đã nhận. */
+  applyEdits: (edits: readonly Edit[]) => Promise<boolean>;
   setSubtreeStatus: (id: string, status: ParentStatus) => void;
   setUrgent: (id: string, urgent: boolean) => void;
   /** Xóa trên màn hình, chờ hết cơ hội hoàn tác mới xóa trong database. */
@@ -239,6 +242,11 @@ export const useData = create<DataState>()((set, get) => {
     shift: (id, days) => void commit((items) => shiftSubtree(items, id, days)),
     move: (id, newParentId) => void commit((items) => moveItem(items, id, newParentId)),
     reorder: (ids) => void commit((items) => rankItems(items, ids)),
+    applyEdits: (edits) => {
+      const saved = commit((items) => applyEdits(items, edits));
+      void queue.flush();
+      return saved;
+    },
     setSubtreeStatus: (id, status) => {
       const { items, previous, changed } = setSubtreeStatus(get().items, id, status);
       if (changed === 0) return;

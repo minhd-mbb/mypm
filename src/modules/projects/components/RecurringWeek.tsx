@@ -13,6 +13,10 @@ const DAYS_BEFORE = 4;
 const DAYS_AFTER = 10;
 const WEEKDAY_SHORT = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
+/** Các ngày của khung Tuần quanh `today`, dùng chung với view Calendar. */
+export const weekWindow = (today: string): string[] =>
+  Array.from({ length: DAYS_BEFORE + 1 + DAYS_AFTER }, (_, i) => addDays(today, i - DAYS_BEFORE));
+
 interface Props {
   /** Mục đang chọn; rỗng là MyPM. */
   scopeId: string | null;
@@ -31,10 +35,7 @@ export function RecurringWeek({ scopeId, onOpen, onAdd }: Props) {
   const range = useRecurring((s) => s.range);
   const loadError = useRecurring((s) => s.loadError);
   const today = todayIso();
-  const days = useMemo(
-    () => Array.from({ length: DAYS_BEFORE + 1 + DAYS_AFTER }, (_, i) => addDays(today, i - DAYS_BEFORE)),
-    [today],
-  );
+  const days = useMemo(() => weekWindow(today), [today]);
   const first = days[0];
   const last = days[days.length - 1];
   const todayHeader = useRef<HTMLTableCellElement>(null);
