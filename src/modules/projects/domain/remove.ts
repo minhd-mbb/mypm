@@ -19,6 +19,13 @@ export function removeSubtree(items: Items, id: string): Items {
   const tree = buildTree(items);
   const next = { ...items };
   for (const gone of subtreeIds(tree, id)) delete next[gone];
+  // Mục trước đã xóa thì mục sau được tự do (database cũng tự đặt `null`).
+  for (const item of Object.values(next)) {
+    if (item.predecessorId && items[item.predecessorId] && !next[item.predecessorId]) {
+      const { predecessorId: _gone, ...rest } = item;
+      next[item.id] = rest;
+    }
+  }
 
   const parentId = target.parentId;
   if (!parentId || !next[parentId]) return next;

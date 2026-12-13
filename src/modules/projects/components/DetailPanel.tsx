@@ -1,4 +1,4 @@
-import { Flame, RefreshCw, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { Flame, RefreshCw, RotateCcw, Save, Trash2, X } from '../../../shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { dayCount, formatDate } from '../../../shared/lib/dates';
 import { useNotice } from '../../../shared/lib/notice';
@@ -19,6 +19,7 @@ import { useRightsOf } from '../store/rights';
 import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
 import { NumberInput } from './NumberInput';
 import { StatusField } from './StatusField';
+import { DependencyLinks } from './DependencyLinks';
 import { TodayButton } from './TodayButton';
 import { UndoBar } from './UndoBar';
 
@@ -171,7 +172,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
               aria-describedby={closed ? 'urgent-locked' : undefined}
               disabled={closed}
               className={node.urgentShown ? 'flag-urgent border-(--st-border)! bg-(--st-bg)! text-(--st-text)!' : ''}
-              iconStart={<Flame className="size-4" />}
+              icon={<Flame className="size-4" />}
               onClick={() => setUrgent(node.id, !node.urgentShown)}
             >
               Urgent
@@ -185,6 +186,8 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             </p>
           )}
         </div>
+
+        <DependencyLinks node={node} />
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
@@ -250,8 +253,9 @@ export function DetailPanel({ tree }: { tree: Tree }) {
 
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-slate-500">Mô tả</span>
-          <textarea
-            className="field min-h-28 w-full"
+          <input
+            type="text"
+            className="field w-full"
             placeholder={`Ghi chú cho ${TYPE_LABEL[node.type].toLowerCase()} này…`}
             value={draft?.description ?? node.description}
             maxLength={MAX_DESCRIPTION_LENGTH}
@@ -297,7 +301,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           size="sm"
           variant="primary"
           className={BAR_BUTTON}
-          iconStart={<Save className="size-4" />}
+          icon={<Save className="size-4" />}
           disabled={!dirty || blankName}
           loading={saving}
           onClick={() => void saveAndClose()}
@@ -308,7 +312,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           size="sm"
           variant="neutral"
           className={BAR_BUTTON}
-          iconStart={<RotateCcw className="size-4" />}
+          icon={<RotateCcw className="size-4" />}
           disabled={!dirty || saving}
           onClick={() => discard(node.id)}
         >
@@ -323,7 +327,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
               size="sm"
               variant="neutral"
               className={BAR_BUTTON}
-              iconStart={<RefreshCw className="size-4" />}
+              icon={<RefreshCw className="size-4" />}
               onClick={() => void saveAndClose()}
             >
               Thử lại
@@ -340,7 +344,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           variant="danger"
           className={lastSpace ? BAR_BUTTON : `${BAR_BUTTON} ml-auto`}
           disabled={lastSpace}
-          iconStart={<Trash2 className="size-4" />}
+          icon={<Trash2 className="size-4" />}
           // Subtask hoàn tác được nên không hỏi trước.
           onClick={() => (node.type === 'subtask' ? erase(removeLater) : setDeleting(node.id))}
         >

@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware';
 export const THEMES = [
   { id: 'light', label: 'Sáng', dark: false },
   { id: 'dark', label: 'Tối', dark: true },
-  { id: 'tokyo', label: 'Tokyo Night', dark: true },
+  { id: 'tokyo', label: 'Pastel Brown', dark: true },
   { id: 'grey', label: 'Grey Paper', dark: false },
 ] as const;
 

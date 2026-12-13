@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createSeed } from '../../src/modules/projects/domain/seed';
 import { createApp } from '../app';
@@ -27,6 +28,8 @@ afterAll(async () => {
 
 const req = (method: string, path: string, headers: Record<string, string> = me) => app.request(path, { method, headers });
 const put = (id: string) => req('PUT', `/api/today/${id}`);
+const order = (itemIds: string[]) =>
+  app.request('/api/today/order', { method: 'PUT', headers: { ...me, 'content-type': 'application/json' }, body: JSON.stringify({ itemIds }) });
 const marked = async () => ((await (await req('GET', '/api/today')).json()) as { itemIds: string[] }).itemIds;
 const count = async () => (await sql`select count(*)::int as n from today_marks`)[0].n as number;
 
@@ -38,6 +41,35 @@ describe('API Today', () => {
     expect((await marked()).sort()).toEqual([T1, 's2'].sort());
     expect((await req('DELETE', `/api/today/${T1}`)).status).toBe(204);
     expect(await marked()).toEqual(['s2']);
+  });
+
+  it('giữ thứ tự ưu tiên đã xếp; dấu mới xuống cuối; mã lạ thì bỏ qua', async () => {
+    for (const id of ['s2', T1, 's1-p1']) expect((await put(id)).status).toBe(204);
+    expect(await marked()).toEqual(['s2', T1, 's1-p1']);
+    expect((await order([T1, 's1-p1', 's2'])).status).toBe(204);
+    expect(await marked()).toEqual([T1, 's1-p1', 's2']);
+    expect((await order(['s1-p1', 'khong-co', T1, 's2'])).status).toBe(204);
+    expect(await marked()).toEqual(['s1-p1', T1, 's2']);
+    await put('s1');
+    expect(await marked()).toEqual(['s1-p1', T1, 's2', 's1']);
+    expect((await order(['A_B'])).status).toBe(400);
+    expect((await order([T1, T1])).status).toBe(400);
+  });
+
+  it('migration 0016 gộp dòng và cắt mô tả cũ còn 256 ký tự', async () => {
+    const script = readFileSync(new URL('../migrations/0016_today_order_description.sql', import.meta.url), 'utf8');
+    const [update] = script.split('--> statement-breakpoint').filter((part) => part.includes('UPDATE "items"'));
+    await sql`alter table items drop constraint items_description_check`;
+    try {
+      await sql`update items set description = ${` dòng một \n\n  dòng hai ${'x'.repeat(300)}`} where id = 's1'`;
+      await sql.unsafe(update);
+      const [{ description }] = await sql`select description from items where id = 's1'`;
+      expect(description).toBe(`dòng một dòng hai ${'x'.repeat(238)}`);
+      expect(description).toHaveLength(256);
+    } finally {
+      await sql`update items set description = ''`;
+      await sql`alter table items add constraint items_description_check check (char_length(description) <= 256)`;
+    }
   });
 
   it('mỗi người một danh sách; người chỉ xem đánh dấu được mục mình thấy', async () => {

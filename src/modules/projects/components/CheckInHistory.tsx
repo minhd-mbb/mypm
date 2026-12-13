@@ -1,4 +1,4 @@
-import { Trash2, X } from 'lucide-react';
+import { Trash2, X } from '../../../shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { formatDateTime } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';

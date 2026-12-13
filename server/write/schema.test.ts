@@ -12,7 +12,7 @@ const many = (n: number) => ({ changes: Array.from({ length: n }, () => patch({ 
 describe('parseChangeSet', () => {
   it('nhận patch và move đúng dạng', () => {
     const changes = [
-      patch({ name: 'a', description: 'x'.repeat(10000), status: 'pending', urgent: false }),
+      patch({ name: 'a', description: 'x'.repeat(256), status: 'pending', urgent: false }),
       patch({ start: '2026-09-01', end: '2026-09-02' }),
       patch({ progress: 0 }),
       patch({ progress: 100 }),

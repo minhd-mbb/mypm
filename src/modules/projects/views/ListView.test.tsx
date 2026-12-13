@@ -86,11 +86,11 @@ describe('ListView: nút chữ trạng thái', () => {
 describe('ListView: cột TT, Công việc và bấm dòng', () => {
   const EPIC = 's1-p1-e1';
   const rowCount = () => screen.getAllByRole('row').length;
-  const nameCell = (id: string) => row(id).cells[1];
+  const nameCell = (id: string) => row(id).cells[2];
 
   it('tiêu đề bắt đầu bằng TT, Công việc', () => {
     show();
-    expect(screen.getAllByRole('columnheader').slice(0, 2).map((th) => th.textContent)).toEqual(['TT', 'Công việc']);
+    expect(screen.getAllByRole('columnheader').slice(0, 3).map((th) => th.textContent)).toEqual(['TT', '', 'Công việc']);
   });
 
   it('dòng hiện TT theo bảng', () => {
@@ -156,13 +156,13 @@ describe('ListView: khoanh nhánh', () => {
   const full = (id: string) => within(row(id)).queryByRole('group', { name: 'Trạng thái' }) !== null;
   const framed = (id: string) => row(id).cells[0].classList.contains('border-l-primary');
   const button = (id: string) => within(row(id)).getByRole('button', { name: 'Khoanh nhánh' });
-  const blank = (id: string) => row(id).cells[1];
+  const blank = (id: string) => row(id).cells[2];
   const frame = async (id: string) => userEvent.click(button(id));
 
-  it('mục có cấp dưới có nút khoanh thay cho nút mở, đóng; mục không có con thì không', () => {
+  it('mục có cấp dưới có nút khoanh và nút mở, đóng; mục không có con thì không', () => {
     show(EPIC);
     expect(button(T1)).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByRole('button', { name: /(Mở|Đóng) nhánh/ })).not.toBeInTheDocument();
+    expect(within(row(T1)).getByRole('button', { name: /^(Mở|Đóng) nhánh / })).toBeInTheDocument();
     cleanup();
     show();
     expect(within(row(URGENT)).queryByRole('button', { name: 'Khoanh nhánh' })).not.toBeInTheDocument();
@@ -184,7 +184,7 @@ describe('ListView: khoanh nhánh', () => {
     const cells = [...row(T1).cells];
     expect(cells.every((c) => c.classList.contains('border-t-primary'))).toBe(true);
     expect(cells.every((c) => c.classList.contains('border-b-primary'))).toBe(true);
-    const outside = [...row(T2).cells].slice(2);
+    const outside = [...row(T2).cells].slice(3);
     expect(outside.map((c) => c.textContent)).toEqual(Array(outside.length).fill(''));
     expect(row(T2).cells[0].textContent).not.toBe('');
     expect(within(row(T2)).getByRole('button', { name: name(T2) })).toBeInTheDocument();
@@ -200,7 +200,7 @@ describe('ListView: khoanh nhánh', () => {
     expect(last.every((c) => c.classList.contains('border-b-primary'))).toBe(true);
     expect(framed(T1) && framed(SUB)).toBe(true);
     // Cạnh phải: điện thoại ở cột Kết thúc, màn rộng ở cột Tiến độ.
-    expect(first[6].className).toContain('max-md:border-r-primary');
+    expect(first[7].className).toContain('max-md:border-r-primary');
     expect(first.at(-1)!.className).toContain('md:border-r-primary');
     expect(framed(T2)).toBe(false);
     expect([...row(SUB).cells].some((c) => c.classList.contains('border-t-primary'))).toBe(false);
@@ -243,7 +243,7 @@ describe('ListView: khoanh nhánh', () => {
   it.each([
     ['tên', (id: string) => screen.getByRole('button', { name: name(id) })],
     ['cột TT', (id: string) => row(id).cells[0]],
-    ['cột để trống', (id: string) => row(id).cells[2]],
+    ['cột để trống', (id: string) => row(id).cells[3]],
     ['nút thêm', (id: string) => within(row(id)).getByRole('button', { name: /^Thêm / })],
   ])('bấm %s ở dòng ngoài khung thì bỏ khung', async (_, target) => {
     show(EPIC);
@@ -297,5 +297,22 @@ describe('ListView: khoanh nhánh', () => {
     await frame(T1);
     await userEvent.click(screen.getByRole('button', { name: 'Subtask' }));
     expect([full(EPIC), full(T2), framed(T1)]).toEqual([true, true, false]);
+  });
+});
+
+describe('ListView: cột khoanh và đường kẻ cây', () => {
+  const EPIC = 's1-p1-e1';
+
+  it('nút khoanh ở cột riêng ngay sau TT; dấu +/− mở đóng nhánh ở ô tên', async () => {
+    show(EPIC);
+    const cells = row(EPIC).cells;
+    expect(within(cells[1]).getByRole('button', { name: 'Khoanh nhánh' })).toBeInTheDocument();
+    const before = screen.getAllByRole('row').length;
+    const toggle = within(cells[2]).getByRole('button', { name: /^(Mở|Đóng) nhánh / });
+    await userEvent.click(toggle);
+    expect(screen.getAllByRole('row').length).not.toBe(before);
+    // Mở lại để thấy đường nối ở dòng con.
+    if (screen.getAllByRole('row').length < before) await userEvent.click(toggle);
+    expect(row(`${EPIC}-t1`).cells[2].querySelector('[data-line="up"]')).not.toBeNull();
   });
 });

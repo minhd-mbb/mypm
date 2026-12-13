@@ -11,9 +11,9 @@ thay đổi.** Component riêng của module Dự án liệt kê ở `UI-DESIGN.
 | [Float message](#float-message) | Báo tin ngắn, tự đóng |
 | [Frosted blur](#frosted-blur) | Nền mờ kiểu kính cho bề mặt nổi |
 | [FooterNotice](#footernotice) | Xác nhận đã lưu, ở thanh trạng thái |
-| [Button](#button), [Dialog](#dialog), [Drawer](#drawer) | Nút, hộp thoại, bảng trượt |
+| [Button](#button), [ToolbarButton](#toolbarbutton), [Icons](#icons), [Dialog](#dialog), [Drawer](#drawer) | Nút, hộp thoại, bảng trượt |
 | [Toast](#toast), [Tooltip](#tooltip) | Thông báo có nút hành động, nhãn nổi |
-| [PasswordInput](#passwordinput), [DateInput](#dateinput), [PercentSlider](#percentslider), [SegmentedControl](#segmentedcontrol), [Toggle](#toggle) | Nhập, chọn |
+| [PasswordInput](#passwordinput), [DateInput](#dateinput), [PercentSlider](#percentslider), [SegmentedControl](#segmentedcontrol), [TreeGuides](#treeguides) | Nhập, chọn, cây |
 | [Tabs](#tabs) | Hàng tab, mỗi tab một địa chỉ |
 | [EmptyState](#emptystate), [VersionFooter](#versionfooter), [ResizeHandle](#resizehandle) | Trạng thái màn hình, bố cục |
 | [ModuleFrame](#moduleframe), [NotFoundPage](#notfoundpage) | Khung trang |
@@ -97,9 +97,14 @@ Không có thuộc tính; đã gắn sẵn ở thanh trạng thái.
 |---|---|---|---|
 | `variant?` | `'primary'` \| `'neutral'` \| `'outline'` \| `'ghost'` \| `'danger'` \| `'icon'` | `'outline'` | Tối đa một `primary` mỗi toolbar, footer; `icon` phải có `aria-label` |
 | `size?` | `'sm'` \| `'md'` \| `'lg'` | `'md'` | Cao 32, 40, 48px |
-| `iconStart?`, `iconEnd?` | `ReactNode` | | |
+| `icon?` | `ReactNode` | | Nằm bên phải chữ; đang `loading` thì là vòng quay |
 | `loading?` | `boolean` | `false` | Hiện vòng quay và khóa nút |
 | `type?` | | `'button'` | |
+
+## Icons
+
+`shared/ui/icons.tsx`: icon Phosphor, mặc định 24px (đổi bằng class `size-*`), `aria-hidden`, có `data-icon`. Chỉ
+import icon từ đây.
 
 ## Dialog
 
@@ -110,7 +115,7 @@ Không có thuộc tính; đã gắn sẵn ở thanh trạng thái.
 | `open`, `onClose`, `title` | | bắt buộc | |
 | `description?` | `string` | | |
 | `actions` | 1–3 `DialogAction` | bắt buộc | Xếp từ phụ (trái) đến chính (phải) |
-| `size?` | `'sm'` \| `'md'` \| `'lg'` | `'sm'` | |
+| `size?` | `'sm'` \| `'md'` \| `'lg'` \| `'xl'` | `'sm'` | `xl` (rộng 896px) cho hộp thoại hai cột |
 | `dismissible?` | `boolean` | `true` | `false`: Esc, bấm ra ngoài không đóng |
 | `frosted?` | `boolean` \| số | tắt | Xem [Frosted blur](#frosted-blur) |
 | `children?` | `ReactNode` | | |
@@ -179,7 +184,21 @@ Mặc định `maxLength` 200, không viết hoa tự động, không kiểm ch�
 
 ## SegmentedControl
 
-`shared/ui/SegmentedControl.tsx`: `label`, `value`, `options: { value, label }[]`, `onChange(value)`.
+`shared/ui/SegmentedControl.tsx`: `label`, `value`, `options: { value, label }[]`, `onChange(value)`, `variant?` `'field'` (mặc định, trong form) \| `'toolbar'` (cùng kiểu `ToolbarButton`).
+
+## ToolbarButton
+
+`shared/ui/ToolbarButton.tsx`: nút của thanh công cụ, cùng cỡ và kiểu chip lọc trạng thái. Mọi nút hai bên thanh
+công cụ của view dùng nút này; nút trong form, hộp thoại vẫn dùng `Button`.
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `icon?` | `ReactNode` | | Icon bên phải chữ; chỉ có icon thì đặt `aria-label` |
+| `tone?` | `'neutral'` \| `'primary'` | `'neutral'` | `primary` cho hành động chính (Save) |
+| `loading?` | `boolean` | `false` | Đang xử lý: khóa nút |
+| `aria-pressed?` | `boolean` | | Nút bật tắt: đang chọn thì có viền và nền sáng |
+
+Còn lại là thuộc tính của `<button>`.
 
 ## Tabs
 
@@ -191,9 +210,24 @@ Mặc định `maxLength` 200, không viết hoa tự động, không kiểm ch�
 | `items` | `{ to, label }[]` | bắt buộc | Mỗi tab một URL; tab của URL đang mở được nhấn |
 | `onSelect?` | `(to, event) => void` | | Gọi trước khi chuyển; `event.preventDefault()` để ở lại |
 
-## Toggle
+## TreeGuides
 
-`shared/ui/Toggle.tsx`, mở đóng một nhánh: `open`, `onClick`, `hidden?` (ẩn nhưng giữ chỗ).
+`shared/ui/TreeGuides.tsx`: đường chấm nối cây thư mục và nút `+`/`−`. Phần tử chứa phải `relative`; đường vẽ cao
+hết phần tử đó nên nối liền giữa các dòng.
+
+| Thuộc tính | Kiểu | Ý nghĩa |
+|---|---|---|
+| `depth`, `rails`, `last` | | Vị trí của dòng trong cây; danh sách phẳng lấy từ `treeGuides(depths)` (`shared/lib/treeGuides.ts`) |
+| `open?` | `boolean` | Mục mở được: đang mở hay đóng; bỏ trống thì không có nút |
+| `onToggle?` | `() => void` | Bấm `+`/`−` |
+| `label?` | `string` | Tên mục, ghép vào "Mở nhánh …", "Đóng nhánh …" |
+| `offset?` | `number` | Khoảng cách từ mép trái phần tử chứa, px |
+
+## TreeRow, OutlineTree (module Dự án)
+
+`modules/projects/components/`. `TreeRow`: một dòng cây (đường kẻ, `+`/`−`, nhãn cấp tùy chọn `badge`, nút tên), Gantt và
+popup Dependency dùng chung; phần tử chứa phải `relative`. `OutlineTree`: cả cây có mở đóng riêng; thuộc tính `tree`,
+`rootIds`, `onPick`, `reveal?` (mở tới và tô sáng một mục), `disabledReason?`, `mark?`.
 
 ## EmptyState
 
@@ -206,8 +240,8 @@ Mặc định `maxLength` 200, không viết hoa tự động, không kiểm ch�
 
 ## ResizeHandle
 
-`shared/ui/ResizeHandle.tsx`: `label`, `value`, `min`, `max`, `step`, `resetValue`, `onChange(width)`, `className?`,
-`style?`. Nhớ độ rộng bằng `createStoredWidth(name, { min, max, initial })` (`shared/lib/storedWidth.ts`).
+`shared/ui/ResizeHandle.tsx`: `label`, `value`, `min`, `max`, `step`, `resetValue`, `onChange(width)`, `onReset?`
+(thay cho việc về `resetValue` khi bấm đúp), `className?`, `style?`. Nhớ độ rộng bằng `createStoredWidth(name, { min, max, initial })` (`shared/lib/storedWidth.ts`).
 
 ## ModuleFrame
 
@@ -218,7 +252,7 @@ Mặc định `maxLength` 200, không viết hoa tự động, không kiểm ch�
 | `title` | `string` | bắt buộc | Đầu thanh bên |
 | `heading`, `children` | `ReactNode` | bắt buộc | Header trái, nội dung |
 | `sidebar?` | `(onNavigate) => ReactNode` | | Gọi `onNavigate` sau khi chọn để đóng menu trượt |
-| `sidebarResizable?` | `boolean` | `false` | Kéo được 160–256px |
+| `sidebarResizable?` | `boolean` | `false` | Kéo được 160–256px; có nút ẩn, hiện thanh bên trên màn hình rộng (nhớ trên trình duyệt) |
 | `actions?`, `bottomNav?` | `ReactNode` | | Header phải; thanh dưới trên điện thoại |
 
 ## NotFoundPage

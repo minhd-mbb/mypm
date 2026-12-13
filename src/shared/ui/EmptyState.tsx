@@ -1,4 +1,4 @@
-import { CircleAlert, Inbox, LoaderCircle } from 'lucide-react';
+import { CircleAlert, Inbox, LoaderCircle } from './icons';
 import type { ReactNode } from 'react';
 
 export interface EmptyStateProps {

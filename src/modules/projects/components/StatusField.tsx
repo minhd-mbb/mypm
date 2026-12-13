@@ -9,11 +9,11 @@ export function StatusField({ node }: { node: Computed }) {
   return (
     <>
       <span
-        className={`status-${node.status} inline-flex items-center gap-1 rounded-md border border-(--st-border) bg-(--st-bg) pl-1.5 text-(--st-text)`}
+        className={`status-${node.status} inline-flex min-h-8 items-center gap-1 rounded-full bg-(--st-bg) pr-2 pl-3 text-(--st-text) pointer-coarse:min-h-11`}
       >
         <StatusIcon status={node.status} decorative />
         <select
-          className="cursor-pointer rounded-md bg-transparent py-1 pr-1 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:min-h-11"
+          className="cursor-pointer rounded-full bg-transparent py-1 pr-1 text-xs font-bold tracking-wide uppercase focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:min-h-11"
           aria-label="Trạng thái"
           value={node.status}
           onChange={(e) => choose(e.target.value as Status)}

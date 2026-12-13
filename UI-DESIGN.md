@@ -132,10 +132,13 @@ Bề mặt nổi cần hiệu ứng kính mờ thì truyền thuộc tính `fros
 
 ## 4. Icon
 
-Chỉ dùng **Lucide** (`lucide-react`).
+Chỉ dùng **Phosphor** ([phosphoricons.com](https://phosphoricons.com), `@phosphor-icons/react`).
 
-- Nét mặc định; mục đang chọn phân biệt bằng nền và chữ, không đổi bộ icon.
-- Cỡ 16px (trong dòng chữ, nút nhỏ) và 20px (nút icon, điều hướng).
+- Import từ `src/shared/ui/icons.tsx` (không import thẳng thư viện); cần icon mới thì thêm một dòng ở đó. Tên trong
+  bảng dưới là tên trong file đó.
+- Nét mặc định (regular); mục đang chọn phân biệt bằng nền và chữ, không đổi độ đậm icon.
+- Cỡ 14–16px (trong nút có chữ) và 20px (nút icon, điều hướng).
+- Icon trong nút có chữ đứng **bên phải** chữ.
 - Nút chỉ có icon phải có `aria-label` và tooltip.
 
 | Ý nghĩa | Icon |
@@ -150,7 +153,7 @@ Chỉ dùng **Lucide** (`lucide-react`).
 | Ẩn / hiện cây thư mục | `PanelLeftClose` / `PanelLeftOpen` |
 | To Do / In Progress / Done | `Circle` / `CircleDashed` / `CircleCheck` |
 | Cancelled / Hold / Urgent | `CircleX` / `CirclePause` / `Flame` |
-| Mở, đóng nhánh | `ChevronRight` |
+| Mở, đóng nhánh cây (cây trái, Danh sách, Gantt) | Dấu `+`/`−` của `TreeGuides` |
 | Khoanh nhánh (Danh sách) | `SquareDashed` |
 | Khóa, mở khóa phạm vi (cây bên trái) | `Lock` / `LockOpen` |
 | Mở chi tiết từ node Mindmap | `Pencil` |
@@ -158,8 +161,10 @@ Chỉ dùng **Lucide** (`lucide-react`).
 | Check-in chưa có / đã có hôm nay / lịch sử | `Check` / `CircleCheckBig` / `ScrollText` |
 | Lần xuất hiện đã làm / bỏ lỡ (badge Lịch) | `CircleCheck` / `CircleAlert` |
 | Menu, đóng | `Menu`, `X` |
-| Sáng, tối, Tokyo Night, Grey Paper | `Sun`, `Moon`, `MoonStar`, `Newspaper` |
+| Sáng, tối, Pastel Brown, Grey Paper | `Sun`, `Moon`, `Coffee`, `Newspaper` |
+| Phóng to, thu nhỏ, toàn màn hình | `ZoomIn`, `ZoomOut`, `FullscreenEnter`, `FullscreenExit` |
 | Đặt lại | `RotateCcw` |
+| Dependency, đảo thứ tự | `Dependency`, `Swap` |
 | Đang tải, lỗi, rỗng | `LoaderCircle`, `CircleAlert`, `Inbox` |
 
 ## 5. Thành phần
@@ -188,7 +193,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 
 | Component | Tùy chọn |
 |---|---|
-| `Button` | `variant` 6 loại, `size` sm/md/lg, `iconStart`, `iconEnd`, `loading` |
+| `Button` | `variant` 6 loại, `size` sm/md/lg, `icon` (bên phải chữ), `loading` |
 | `Dialog` | `actions` 1–3 nút, `size`, `dismissible`, nội dung tùy ý |
 | `Drawer` | `side` trái/phải, `footer` |
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
@@ -199,6 +204,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `PercentSlider` | `value`, `label`, `onCommit`; giá trị % trong ô có viền (để nhận ra là bấm được) mở thanh trượt (Radix Popover) có chốt bước 10; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ |
 | `Tabs` | `label`, `items`, `onSelect`; hàng tab bằng liên kết, mỗi tab một URL |
 | `SegmentedControl` | `label`, `value`, `options`, `onChange`; chọn một trong vài chế độ (radio) |
+| `ToolbarButton` | `icon`, `tone`, `loading`, `aria-pressed`; nút của thanh công cụ, cùng cỡ và kiểu chip lọc trạng thái. Mọi nút hai bên thanh công cụ dùng nút này (bộ chọn chế độ dùng `SegmentedControl variant="toolbar"`, nút của lưới lịch dùng lớp `toolbar-chip`) |
 | `FooterNotice` | **Chỉ cho xác nhận đã lưu**, ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
 | `FloatMessages` | Float message (`floatMessage.show`): mọi thông báo ngắn khác, `timeout: 5`; 3 vị trí, 4 kiểu nhấn, nền frosted |
 | `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
@@ -242,8 +248,12 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 | `outline` | Mặc định cho nút thường |
 | `ghost` | Hành động phụ, trong danh sách |
 | `danger` | Phá hủy; tách riêng, trong menu đặt cuối sau đường chia |
-| `icon` | Nút vuông chỉ có icon |
+| `icon` | Nút tròn chỉ có icon |
 
+- **Kiểu chung:** viên thuốc (bo tròn hoàn toàn), không viền; nền nhạt pha từ màu chữ (`bg-ink/8`), `primary` và nút
+  đang chọn nền đậm; chữ IN HOA đậm; icon bên phải. Áp dụng cho cả nút dựng tay và bộ chọn chế độ.
+- Ô chọn (`select.field`, `StatusField`) cùng dạng với nút: viên thuốc, không viền, chữ IN HOA đậm. Ô nhập chữ, số, ngày
+  giữ cỡ thường, bo góc.
 - Cao 32px (toolbar), 40px (mặc định). Trên cảm ứng vùng chạm tối thiểu 44×44px.
 - Không ghi loại thì là `outline`, không phải `primary`.
 - Nút phụ bên trái, nút chính bên phải.
@@ -326,8 +336,8 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 | Khổ | Bố cục |
 |---|---|
 | Dưới 640px | Điều hướng view ở thanh dưới; sidebar là drawer; bảng rút gọn cột |
-| 640–767px | Chuyển view ở header, chỉ icon |
-| 768–1023px | Chuyển view có nhãn; bảng đủ cột, cuộn ngang trong khung; sidebar là drawer |
+| Từ 640px | Chuyển view ở header, chỉ icon, `Tooltip` phía dưới hiện ngay tên view |
+| 768–1023px | Bảng đủ cột, cuộn ngang trong khung; sidebar là drawer |
 | Từ 1024px | Sidebar cố định |
 
 - Trang không cuộn ngang; chỉ khung bảng, Gantt, lịch, mindmap được cuộn bên trong.
@@ -347,9 +357,10 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Tiêu đề cột sort là nút, đang sort có mũi tên `ArrowUp`/`ArrowDown` (`aria-sort`). Nút `SquareDashed` đầu tên (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1160px; ở laptop 1280px vừa khung, không cuộn ngang), cột ngày rộng 108px, hẹp hơn 1000px thì ẩn nhãn cấp để tên còn chỗ; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
+| Danh sách | Tiêu đề cột sort là nút, đang sort có mũi tên `ArrowUp`/`ArrowDown` (`aria-sort`). Cây vẽ bằng `TreeGuides` (đường chấm, dấu `+`/`−`). Nút `SquareDashed` ở cột riêng sau cột TT (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1160px; ở laptop 1280px vừa khung, không cuộn ngang), cột ngày rộng 108px, hẹp hơn 1000px thì ẩn nhãn cấp để tên còn chỗ; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
 | Lịch | Dạng Tháng (FullCalendar, `buttons` thêm nút **Thêm Công việc** cạnh **Hôm nay**, `eventContent` vẽ `OccurrenceBadge`, tối đa 4 badge một ô rồi "+n") và dạng Tuần (`RecurringWeek`, bảng cuộn: cột trái dính tên việc, 15 cột ngày T-4 … T+10, ngày quá khứ nền `bg-page` tối hơn nền bảng ở cả sáng và tối, hôm nay viền `primary`, hàng cao 44px); chuyển bằng `SegmentedControl`. Badge theo token trạng thái: đã làm `status-done` + `CircleCheck`, bỏ lỡ `status-cancelled` + `CircleAlert`, hôm nay `status-in_progress` + viền, tương lai `status-todo`; chú giải `OccurrenceLegend` ở thanh trên giải nghĩa bốn tình trạng này; ngày quá khứ hoặc hôm nay mà dấu chưa tải thì `status-todo` không icon (không báo "bỏ lỡ"). Tải lỗi: thanh báo `role="alert"` trên Lịch kèm nút **Thử lại** |
 | Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; tay nắm đổi thứ tự ở đầu ô Tên, vạch thả 2px `primary`; mục thiếu một ngày là huy hiệu tròn 20px có viền và icon trạng thái, kéo thì hiện khung nét đứt `primary`; mục thiếu cả hai: dòng trống con trỏ `copy`; cảm ứng chỉ xem |
+| Dependency | Popup `Dialog` cỡ `xl`: trái ô tìm và `OutlineTree` (mục không chọn được mờ, tooltip nêu lý do), phải hai card Node 1, Node 2, **Đảo thứ tự**, **Kết nối** (primary), lý do lỗi cạnh nút; điện thoại xếp dọc. Gantt: mũi tên 1.5px màu `text-secondary` từ cuối thanh trước tới đầu thanh sau, không nhận chuột |
 | Kanban | 5 cột chia đều (rộng tối thiểu 1000px, cuộn trong khung), đầu cột là pill trạng thái và số card; bên trái hàng chú giải là đường dẫn phân cấp `PathBar` (`/`, phần cuối đậm, mỗi phần là nút); card: nhãn cấp, cờ Urgent, tay nắm `GripVertical`, tên, Assignee, ngày, %; đang kéo card nghiêng 2°, cột đích viền `primary`, cột không nhận mờ 40%; đổi chỗ thì trượt 300ms (luôn chạy) |
 | Excel | Bảng kẻ ô, tiêu đề dính; cột theo phần trăm vừa khung, chữ 11–14px theo bề rộng, hẹp hơn 900px mới cuộn ngang; mép cột kéo được (`separator`, mũi tên, bấm đúp về mặc định); tiêu đề sort là nút như Danh sách; ô là input không viền, focus có vòng `focus` bên trong; nền dòng: Space tím, Project xanh trời, Epic hồng tím, Task vàng nhạt, Subtask không màu; thanh trên: đường dẫn, số ô chưa lưu, **Bỏ thay đổi**, **Save** (primary), nút toàn màn hình (khung phủ cửa sổ như Mindmap) |
 | Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; node vừa tạo được đưa vào giữa khung; bấm chữ tên sửa tại chỗ; bấm node mở, đóng cấp ngay dưới (chuyển động 400ms, đường nối đi theo), nút bút dưới nút đóng mở mở chi tiết; thả vào khoảng giữa các node cùng cha (còn trong cột của mình) thì đổi thứ tự; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
@@ -366,7 +377,7 @@ Quy tắc chung:
 |---|---|---|
 | Sáng | `:root` | |
 | Tối | `:root.dark` | |
-| Tokyo Night | Tối + `[data-theme='tokyo']` | Nền tối xanh tím |
+| Pastel Brown | Tối + `[data-theme='tokyo']` (giữ id cũ) | Nâu mocha, chữ kem, nút nâu pastel |
 | Grey Paper | Sáng + `[data-theme='grey']` | Nền trắng và pastel đều ngả xám |
 
 - Lần đầu theo cài đặt hệ điều hành (Sáng hoặc Tối); sau đó nhớ lựa chọn của người dùng.

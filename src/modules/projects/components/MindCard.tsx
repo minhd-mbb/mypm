@@ -1,4 +1,4 @@
-import { Minus, Pencil, Plus } from 'lucide-react';
+import { Minus, Pencil, Plus } from '../../../shared/ui/icons';
 import { useRef, useState } from 'react';
 import { formatShort } from '../../../shared/lib/dates';
 import { MAX_NAME_LENGTH } from '../domain/changes';
@@ -137,13 +137,13 @@ export function MindCard({ data }: { data: MindCardData }) {
             // Space thêm Project phải nhập key nên vẫn mở bảng thêm.
             onAdd={item.type === 'space' ? undefined : onAdd}
             busy={busy}
-            className="nodrag nopan absolute -top-3 -right-3 z-10 border border-line-strong bg-surface shadow-sm"
+            className="nodrag nopan absolute -top-3 -right-3 z-10 bg-bar shadow-sm"
           />
           {childCount > 0 && (
             <button
               type="button"
               aria-label={open ? `Đóng nhánh ${item.name}` : `Mở nhánh ${item.name}`}
-              className="nodrag nopan absolute top-1/2 -right-3 z-10 flex h-6 min-w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-slate-300 bg-white px-1 text-[11px] font-semibold shadow-sm hover:bg-indigo-50 dark:border-slate-600 dark:bg-slate-800"
+              className="nodrag nopan absolute top-1/2 -right-3 z-10 flex h-6 min-w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-bar px-1 text-[11px] font-semibold shadow-sm hover:bg-indigo-50 dark:bg-slate-800"
               onClick={(e) => {
                 e.stopPropagation();
                 onToggle();
@@ -164,7 +164,7 @@ export function MindCard({ data }: { data: MindCardData }) {
             type="button"
             aria-label={`Mở chi tiết ${item.name}`}
             title="Mở chi tiết"
-            className={`nodrag nopan absolute -right-2.5 -bottom-0.5 z-10 flex size-5 cursor-pointer items-center justify-center rounded-full border border-line-strong bg-surface text-secondary opacity-0 shadow-sm group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
+            className={`nodrag nopan absolute -right-2.5 -bottom-0.5 z-10 flex size-5 cursor-pointer items-center justify-center rounded-full bg-bar text-secondary opacity-0 shadow-sm group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
               selected ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
             }`}
             onClick={(e) => {

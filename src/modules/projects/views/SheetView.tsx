@@ -1,8 +1,8 @@
-import { ArrowDown, ArrowUp, Maximize2, Minimize2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Maximize2, Minimize2 } from '../../../shared/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { floatMessage } from '../../../shared/lib/floatMessage';
-import { Button } from '../../../shared/ui/Button';
 import { FooterNotice } from '../../../shared/ui/FooterNotice';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { PathBar } from '../components/PathBar';
 import { useStatusChanger } from '../components/useStatusChange';
@@ -143,9 +143,6 @@ function Cell({ field, label, value, disabled, options, depth, onCommit }: CellP
       />
     );
   }
-  if (field === 'description') {
-    return <textarea {...common} {...typing} rows={1} className={`${INPUT} max-h-32 resize-none field-sizing-content`} />;
-  }
   return (
     <input
       {...common}
@@ -277,24 +274,15 @@ export function SheetView() {
       focusCell(e.currentTarget, row, column, dRow, dColumn);
     };
     // Ô ngày: mũi tên trái, phải đi giữa ngày, tháng, năm.
-    const isText = el.type === 'text' || el.type === 'textarea';
+    const isText = el.type === 'text';
     const wholly = isText && el.selectionStart === 0 && el.selectionEnd === el.value.length;
     const caretAt = (edge: number) => isText && el.selectionStart === el.selectionEnd && el.selectionStart === edge;
     const atEdge = (edge: number) => field === 'status' || field === 'urgent' || wholly || caretAt(edge);
 
-    if (e.key === 'Enter') {
-      if (field === 'description' && e.altKey) {
-        e.preventDefault();
-        const { selectionStart, selectionEnd, value } = el;
-        commit(nodes[row], field)(`${value.slice(0, selectionStart!)}\n${value.slice(selectionEnd!)}`);
-        return;
-      }
-      go(e.shiftKey ? -1 : 1, 0);
-    } else if (e.key === 'ArrowUp') {
-      if (field !== 'description' || wholly || !el.value.slice(0, el.selectionStart!).includes('\n')) go(-1, 0);
-    } else if (e.key === 'ArrowDown') {
-      if (field !== 'description' || wholly || !el.value.slice(el.selectionEnd!).includes('\n')) go(1, 0);
-    } else if (e.key === 'ArrowLeft' && atEdge(0)) go(0, -1);
+    if (e.key === 'Enter') go(e.shiftKey ? -1 : 1, 0);
+    else if (e.key === 'ArrowUp') go(-1, 0);
+    else if (e.key === 'ArrowDown') go(1, 0);
+    else if (e.key === 'ArrowLeft' && atEdge(0)) go(0, -1);
     else if (e.key === 'ArrowRight' && atEdge(el.value.length)) go(0, 1);
   };
 
@@ -324,16 +312,18 @@ export function SheetView() {
         <span role="status" className="text-sm text-secondary">
           {unsaved > 0 ? `${unsaved} ô chưa lưu` : ''}
         </span>
-        <Button size="sm" disabled={!unsaved} onClick={clear}>
+        <ToolbarButton disabled={!unsaved} onClick={clear}>
           Bỏ thay đổi
-        </Button>
-        <Button size="sm" variant="primary" disabled={!unsaved} onClick={save}>
+        </ToolbarButton>
+        <ToolbarButton tone="primary" disabled={!unsaved} onClick={save}>
           Save
-        </Button>
+        </ToolbarButton>
         <Tooltip content={fullLabel}>
-          <Button variant="icon" size="sm" aria-label={fullLabel} onClick={() => setFull(!full)}>
-            {full ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
-          </Button>
+          <ToolbarButton
+            aria-label={fullLabel}
+            icon={full ? <Minimize2 className="size-3.5" aria-hidden /> : <Maximize2 className="size-3.5" aria-hidden />}
+            onClick={() => setFull(!full)}
+          />
         </Tooltip>
       </div>
       {/* Cột theo phần trăm, chữ co theo bề rộng khung (11–14px); hẹp hơn 900px mới cuộn ngang. */}

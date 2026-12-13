@@ -1,4 +1,5 @@
-import { CalendarDays, ChartGantt, ListTree, Network, Repeat, SquareKanban, Sun, Table, type LucideIcon } from 'lucide-react';
+import { Tooltip } from '../../shared/ui/Tooltip';
+import { CalendarDays, ChartGantt, ListTree, Network, Repeat, SquareKanban, Sun, Table, type AppIcon } from '../../shared/ui/icons';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router';
 import { ModuleFrame } from '../../shared/layout/ModuleFrame';
@@ -28,7 +29,7 @@ const CalendarView = lazy(() => import('./views/CalendarView'));
 const RecurringView = lazy(() => import('./views/RecurringView'));
 const MindmapView = lazy(() => import('./views/MindmapView'));
 
-const VIEWS: Record<ViewKey, { label: string; icon: LucideIcon }> = {
+const VIEWS: Record<ViewKey, { label: string; icon: AppIcon }> = {
   today: { label: 'Today', icon: Sun },
   list: { label: 'Danh sách', icon: ListTree },
   calendar: { label: 'Calendar', icon: CalendarDays },
@@ -46,27 +47,34 @@ function ViewLinks({ placement }: { placement: 'header' | 'bottom' }) {
     <nav
       aria-label="Kiểu xem"
       className={
-        header ? 'hidden rounded-lg bg-hover p-1 sm:flex' : 'flex shrink-0 overflow-x-auto border-t border-line bg-surface sm:hidden'
+        header ? 'hidden gap-1.5 rounded-full bg-hover p-1 sm:flex' : 'flex shrink-0 overflow-x-auto border-t border-line bg-surface sm:hidden'
       }
     >
       {VIEW_KEYS.map((key) => {
         const { label, icon: Icon } = VIEWS[key];
-        return (
+        const link = (
           <NavLink
             key={key}
             to={viewPath(key)}
             aria-label={label}
-            title={label}
-            className={({ isActive }) =>
+            // Chuỗi, không phải hàm: Tooltip ghép `className` thành chữ. View đang mở nhận `aria-current`.
+            className={
               header
-                ? `group flex items-center gap-1.5 rounded-md px-3 py-1 text-sm ${isActive ? 'bg-surface font-medium text-ink shadow-sm' : 'text-secondary'}`
-                : `flex min-w-16 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] whitespace-nowrap ${isActive ? 'font-semibold text-link' : 'text-secondary'}`
+                ? 'flex size-9 items-center justify-center rounded-full text-secondary hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-sm pointer-coarse:size-11'
+                : 'flex min-w-16 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] whitespace-nowrap text-secondary aria-[current=page]:font-semibold aria-[current=page]:text-link'
             }
           >
-            <Icon className={header ? 'size-4' : 'size-5'} />
-            {/* Nhiều view: header hẹp chỉ hiện chữ của view đang mở. */}
-            <span className={header ? 'hidden md:group-aria-[current=page]:inline 2xl:inline' : ''}>{label}</span>
+            <Icon className="size-5" weight={header ? 'bold' : 'regular'} />
+            {/* Thanh dưới (cảm ứng, không có hover) giữ chữ dưới icon. */}
+            {!header && <span>{label}</span>}
           </NavLink>
+        );
+        return header ? (
+          <Tooltip key={key} content={label} side="bottom">
+            {link}
+          </Tooltip>
+        ) : (
+          link
         );
       })}
     </nav>

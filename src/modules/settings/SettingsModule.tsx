@@ -35,7 +35,7 @@ function AppearancePage() {
               key={id}
               variant={theme === id ? 'primary' : 'outline'}
               aria-pressed={theme === id}
-              iconStart={<Icon className="size-4" />}
+              icon={<Icon className="size-4" />}
               onClick={() => setTheme(id)}
             >
               {label}

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { X } from '../../../shared/ui/icons';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { useData, type Undo } from '../store/data';

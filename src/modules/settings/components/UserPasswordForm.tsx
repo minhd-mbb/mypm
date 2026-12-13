@@ -1,4 +1,4 @@
-import { Dices } from 'lucide-react';
+import { Dices } from '../../../shared/ui/icons';
 import { useEffect, useState, type FormEvent } from 'react';
 import { floatMessage, type FloatHighlight } from '../../../shared/lib/floatMessage';
 import { useNotice } from '../../../shared/lib/notice';
@@ -79,7 +79,7 @@ export function UserPasswordForm({ user, self, onDirty }: UserPasswordFormProps)
         </p>
       )}
       <div className="flex flex-wrap justify-between gap-2">
-        <Button iconStart={<Dices className="size-4" />} disabled={busy} onClick={() => void generate()}>
+        <Button icon={<Dices className="size-4" />} disabled={busy} onClick={() => void generate()}>
           Tạo ngẫu nhiên
         </Button>
         <Button type="submit" variant="primary" loading={busy} disabled={!password}>

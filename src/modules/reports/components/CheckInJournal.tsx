@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { X } from '../../../shared/ui/icons';
 import { Link } from 'react-router';
 import { formatDate, formatShort, weekday } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';

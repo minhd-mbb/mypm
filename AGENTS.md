@@ -61,6 +61,10 @@ Khi thích hợp, dựng sẵn một đối tượng dùng lại được (compo
 hàm tiện ích, token, mẫu dữ liệu) thay vì viết riêng cho từng màn hình.
 
 - Tìm cái đã có trước; mở rộng bằng tham số trước khi tạo cái mới.
+- **Nút** (chốt 2026-12-13): mọi nút dạng viên thuốc, **không viền**, nền nhạt (nút chính nền đậm), chữ IN HOA đậm,
+  **icon bên phải chữ**; nút chỉ có icon thì tròn. Dùng `Button`, `ToolbarButton`; chi tiết ở [UI-DESIGN.md](UI-DESIGN.md) mục 5.
+- **Icon**: chỉ dùng [Phosphor](https://phosphoricons.com) (`@phosphor-icons/react`), import qua
+  `src/shared/ui/icons.tsx`; cần icon mới thì thêm vào file đó.
 - Component giao diện: theo [UI-DESIGN.md](UI-DESIGN.md) mục 5. **Cần component chưa có trong bộ
   thì phải thảo luận với chủ dự án trước khi dựng**, gồm lý do và các tùy chọn chuẩn bị sẵn cho
   tình huống sau này.
@@ -110,7 +114,7 @@ từng lần.
 
 ## 5. Công nghệ và cấu trúc
 
-React, TypeScript (strict), Vite, React Router, Tailwind CSS, Radix UI, Lucide, Zustand,
+React, TypeScript (strict), Vite, React Router, Tailwind CSS, Radix UI, Phosphor Icons, Zustand,
 FullCalendar, React Flow, Vitest, React Testing Library. Gantt và bảng danh sách tự viết. API: Hono, Drizzle, postgres, zod; chạy trên Node ở máy,
 trên Cloudflare Workers khi đưa lên mạng.
 

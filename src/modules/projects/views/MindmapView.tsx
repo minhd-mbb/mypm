@@ -12,14 +12,14 @@ import {
   type OnNodeDrag,
   type OnNodesChange,
 } from '@xyflow/react';
-import { LocateFixed, Maximize2, Minimize2 } from 'lucide-react';
+import { LocateFixed, Maximize2, Minimize2 } from '../../../shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { StatusLegend } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
 import { MindCard, NODE_H, NODE_W, type MindCardData } from '../components/MindCard';
 import { NodeSearch } from '../components/NodeSearch';
-import { Button } from '../../../shared/ui/Button';
 import { FooterNotice } from '../../../shared/ui/FooterNotice';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { isFiltering, matchesFilter } from '../domain/filter';
@@ -322,25 +322,19 @@ function Mindmap({ tree }: { tree: Tree }) {
           />
           <NodeSearch tree={tree} ids={visibleRoots.flatMap(collect)} onPick={reveal} />
           <Tooltip content="Căn node đang chọn">
-            <Button
-              variant="icon"
-              size="sm"
+            <ToolbarButton
               aria-label="Căn node"
+              icon={<LocateFixed className="size-3.5" aria-hidden />}
               disabled={!selected || !tree.byId[selected]}
               onClick={() => selected && reveal(selected)}
-            >
-              <LocateFixed className="size-4" aria-hidden />
-            </Button>
+            />
           </Tooltip>
           <Tooltip content={full ? 'Thoát toàn màn hình' : 'Toàn màn hình'}>
-            <Button
-              variant="icon"
-              size="sm"
+            <ToolbarButton
               aria-label={full ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+              icon={full ? <Minimize2 className="size-3.5" aria-hidden /> : <Maximize2 className="size-3.5" aria-hidden />}
               onClick={() => setFull(!full)}
-            >
-              {full ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
-            </Button>
+            />
           </Tooltip>
           {/* Thanh trạng thái bị che khi toàn màn hình nên thông báo hiện ở đây. */}
           {full && <FooterNotice />}

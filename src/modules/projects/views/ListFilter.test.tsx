@@ -134,7 +134,7 @@ describe('lọc ở Danh sách', () => {
   it('đóng nhánh lúc đang lọc thì bỏ lọc vẫn đóng', async () => {
     show();
     await click(badge('Done'));
-    await click(rowOf(TASK)!.cells[1]);
+    await click(rowOf(TASK)!.cells[2]);
     expect(rowOf(`${TASK}-u1`)).toBeNull();
     await click(reset());
     expect(rowOf(`${TASK}-u1`)).toBeNull();

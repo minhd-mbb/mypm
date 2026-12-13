@@ -1,4 +1,4 @@
-import { Ban, Circle, CircleCheck, CircleDashed, CirclePause, CircleX, Flame, RotateCcw, type LucideIcon } from 'lucide-react';
+import { Ban, Circle, CircleCheck, CircleDashed, CirclePause, CircleX, Flame, RotateCcw, type AppIcon } from '../../../shared/ui/icons';
 import type { ReactNode } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { Tooltip } from '../../../shared/ui/Tooltip';
@@ -32,7 +32,7 @@ export function TypeBadge({ type, compact = false }: { type: ItemType; compact?:
   );
 }
 
-const STATUS_ICON: Record<Status, LucideIcon> = {
+const STATUS_ICON: Record<Status, AppIcon> = {
   todo: Circle,
   in_progress: CircleDashed,
   done: CircleCheck,
@@ -153,7 +153,7 @@ function FilterToggle({
         aria-pressed={mode !== 'off'}
         data-mode={mode}
         title={mode === 'out' ? `Đang loại trừ ${label}` : undefined}
-        className="group inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md border border-transparent px-1 text-xs text-secondary hover:bg-hover focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[mode=in]:border-primary data-[mode=in]:bg-selected data-[mode=in]:text-selected-ink data-[mode=out]:border-dashed data-[mode=out]:border-danger data-[mode=out]:[&>span]:line-through data-[mode=out]:[&>span]:opacity-60 pointer-coarse:min-h-11"
+        className="group inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-1 text-xs text-secondary hover:bg-ink/8 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[mode=in]:bg-primary data-[mode=in]:text-inverse data-[mode=out]:bg-ink/15 data-[mode=out]:[&>span]:line-through data-[mode=out]:[&>span]:opacity-60 pointer-coarse:min-h-11"
         onClick={onClick}
       >
         {mode === 'out' && <Ban className="size-3.5 text-(--color-status-error-text)" aria-hidden />}

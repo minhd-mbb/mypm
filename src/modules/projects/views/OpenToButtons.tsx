@@ -1,3 +1,4 @@
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { TYPE_LABEL, type ItemType } from '../domain/types';
 
 interface Props {
@@ -10,18 +11,12 @@ interface Props {
 export function OpenToButtons({ levels, onPick, active }: Props) {
   if (levels.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-sm">
-      <span className="text-slate-500 dark:text-slate-400">Mở đến:</span>
+    <div className="flex flex-wrap items-center gap-1">
+      <span className="text-xs text-secondary">Mở đến:</span>
       {levels.map((l) => (
-        <button
-          key={l}
-          type="button"
-          aria-pressed={active === undefined ? undefined : active === l}
-          className="btn aria-pressed:border-primary! aria-pressed:bg-selected! aria-pressed:font-semibold aria-pressed:text-selected-ink"
-          onClick={() => onPick(l)}
-        >
+        <ToolbarButton key={l} aria-pressed={active === undefined ? undefined : active === l} onClick={() => onPick(l)}>
           {TYPE_LABEL[l]}
-        </button>
+        </ToolbarButton>
       ))}
     </div>
   );

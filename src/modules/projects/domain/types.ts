@@ -21,6 +21,8 @@ export interface Item {
   progress?: number;
   /** Cờ ưu tiên; không có nghĩa là tắt. */
   urgent?: boolean;
+  /** Mục phải xong trước mục này (cùng cấp); mỗi mục chỉ là "trước" của một mục. */
+  predecessorId?: string;
   /** Rank: thứ tự giữa các mục cùng cha (cột `sort_order`). Vắng thì theo thứ tự tạo. */
   rank?: number;
   /** ID số: duy nhất toàn ứng dụng, không cấp lại, không hiển thị. Thiếu thì cấp khi nạp dữ liệu. */

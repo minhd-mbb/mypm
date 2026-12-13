@@ -1,4 +1,4 @@
-import { Flame, X } from 'lucide-react';
+import { Flame, X } from '../../../shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { addDays, dayCount, todayIso } from '../../../shared/lib/dates';
 import { useNotice } from '../../../shared/lib/notice';
@@ -286,7 +286,7 @@ function Form({ parent }: { parent: Computed | null }) {
                   className={
                     values.urgent && !closed ? 'flag-urgent border-(--st-border)! bg-(--st-bg)! text-(--st-text)!' : ''
                   }
-                  iconStart={<Flame className="size-4" />}
+                  icon={<Flame className="size-4" />}
                   onClick={() => change({ urgent: !values.urgent })}
                 >
                   Urgent
@@ -328,8 +328,9 @@ function Form({ parent }: { parent: Computed | null }) {
 
               <label className="block">
                 <span className={LABEL}>Mô tả</span>
-                <textarea
-                  className="field min-h-28 w-full"
+                <input
+                  type="text"
+                  className="field w-full"
                   value={values.description}
                   maxLength={MAX_DESCRIPTION_LENGTH}
                   onChange={(e) => change({ description: e.target.value })}

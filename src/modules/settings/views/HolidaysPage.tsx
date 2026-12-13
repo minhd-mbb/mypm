@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Trash2 } from '../../../shared/ui/icons';
 import { useState, type FormEvent } from 'react';
 import { todayIso, weekday } from '../../../shared/lib/dates';
 import { floatMessage } from '../../../shared/lib/floatMessage';

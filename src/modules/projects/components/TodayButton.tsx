@@ -1,4 +1,4 @@
-import { Sun, X } from 'lucide-react';
+import { Sun, X } from '../../../shared/ui/icons';
 import { Button } from '../../../shared/ui/Button';
 import { useToday } from '../store/today';
 
@@ -11,7 +11,7 @@ export function TodayButton({ id }: { id: string }) {
       size="sm"
       aria-pressed={on}
       className={on ? 'border-primary! bg-selected! text-selected-ink!' : ''}
-      iconStart={<Sun className="size-4" />}
+      icon={<Sun className="size-4" />}
       onClick={() => void toggle(id, !on)}
     >
       Today

@@ -83,6 +83,7 @@ export async function writePatches(tx: Transaction, patches: Patch[]): Promise<v
       name = case when c.fields ? 'name' then c.fields ->> 'name' else items.name end,
       description = case when c.fields ? 'description' then c.fields ->> 'description' else items.description end,
       assignee = case when c.fields ? 'assignee' then c.fields ->> 'assignee' else items.assignee end,
+      predecessor_id = case when c.fields ? 'predecessorId' then c.fields ->> 'predecessorId' else items.predecessor_id end,
       status = case when c.fields ? 'status' then c.fields ->> 'status' else items.status end,
       urgent = case when c.fields ? 'urgent' then (c.fields ->> 'urgent')::boolean else items.urgent end,
       progress = case when c.fields ? 'progress' then (c.fields ->> 'progress')::int else items.progress end,

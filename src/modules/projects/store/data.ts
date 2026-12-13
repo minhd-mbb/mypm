@@ -1,3 +1,5 @@
+import { floatMessage } from '../../../shared/lib/floatMessage';
+import { changeProblem, createProblem, linkProblem, schedule } from '../domain/dependency';
 import { create } from 'zustand';
 import { logoutGuard, registerLogoutGuard } from '../../../shared/auth/logout';
 import { Unauthorized, useSession } from '../../../shared/auth/session';
@@ -97,6 +99,10 @@ interface DataState {
   applyEdits: (edits: readonly Edit[]) => Promise<boolean>;
   setSubtreeStatus: (id: string, status: ParentStatus) => void;
   setUrgent: (id: string, urgent: boolean) => void;
+  /** Nối `fromId` (trước) → `toId` (sau); trả lý do khi không nối được. */
+  link: (fromId: string, toId: string) => string | null;
+  /** Bỏ kết nối của mục sau với mục trước; ngày giữ nguyên. */
+  unlink: (id: string) => void;
   /** Xóa trên màn hình, chờ hết cơ hội hoàn tác mới xóa trong database. */
   removeLater: (id: string) => void;
   /** Xóa hẳn ngay, không hoàn tác (đã xác nhận). */
@@ -153,13 +159,23 @@ export const useData = create<DataState>()((set, get) => {
     void queue.flush();
   };
 
+  /** Kiểm Dependency rồi dời các mục sau theo mục trước; `null` khi thao tác bị chặn (đã báo lý do). */
+  const resolve = (before: Items, wanted: Items): Items | null => {
+    if (wanted === before) return before;
+    const problem = changeProblem(before, wanted);
+    if (!problem) return schedule(wanted);
+    floatMessage.show({ content: problem, highlight: 'error', timeout: 5 });
+    return null;
+  };
+
   /** Đổi dữ liệu trên màn hình rồi đưa phần khác biệt vào hàng đợi. */
   const commit = (change: (items: Items) => Items, undo: Undo | null = null): Promise<boolean> => {
     commitPending();
     const before = get().items;
     // Lần ghi đầu sau khi tải: dữ liệu trước thao tác là bản đã xác nhận.
     if (queue.status().state === 'saved') confirmed = before;
-    const after = change(before);
+    const after = resolve(before, change(before));
+    if (!after) return Promise.resolve(false);
     set({ items: after, undo });
     return queue.push(diffItems(before, after));
   };
@@ -167,8 +183,12 @@ export const useData = create<DataState>()((set, get) => {
   /** Đổi ngày. Chỉ co giãn cấp dưới mới đặt Hoàn tác; dời cả nhánh thì đảo lại được bằng cách dời về. */
   const changeDates = (id: string, change: (items: Items) => Items, undoLeaf?: string) => {
     const before = get().items;
-    const after = change(before);
-    if (after === before) return;
+    const wanted = change(before);
+    if (wanted === before) return;
+    const after = resolve(before, wanted);
+    if (!after) return;
+    /** Có mục sau được dời theo: cần Hoàn tác để trả lại cả chuỗi. */
+    const cascaded = after !== wanted;
     const changed = Object.keys(after).filter((key) => after[key] !== before[key]);
     const isParent = Object.values(before).some((c) => c.parentId === id);
     const span = (items: Items) => {
@@ -179,7 +199,8 @@ export const useData = create<DataState>()((set, get) => {
     const previous = Object.fromEntries(
       changed.map((key) => [key, { start: before[key].start, end: before[key].end }]),
     );
-    const message = isParent ? undefined : undoLeaf;
+    let message = isParent ? undefined : undoLeaf;
+    if (cascaded && !resized) message ??= `Đã dời ${changed.length} mục theo kết nối.`;
     void commit(
       () => after,
       resized || message ? { kind: 'dates', id: ++undoSequence, changed: changed.length, previous, message } : null,
@@ -195,6 +216,13 @@ export const useData = create<DataState>()((set, get) => {
       const made = await request();
       confirmed = made.reduce(addItem, confirmed);
       set((s) => ({ items: made.reduce(addItem, s.items), undo: null }));
+      // Mục mới có thể đẩy ngày kết thúc của mục trước, hoặc làm lệch ngày của mục sau: dời lại theo kết nối.
+      const added = get().items;
+      const scheduled = schedule(added);
+      if (scheduled !== added) {
+        set({ items: scheduled });
+        void queue.push(diffItems(added, scheduled));
+      }
       return { ok: true };
     } catch (error) {
       console.warn('Không tạo được mục.', error);
@@ -244,7 +272,7 @@ export const useData = create<DataState>()((set, get) => {
     setDates: (id, start, end) => changeDates(id, (items) => setRange(items, id, start, end)),
     setStart: (id, start) => changeDates(id, (items) => changeStart(items, id, start)),
     setDuration: (id, days) => changeDates(id, (items) => changeDuration(items, id, days)),
-    shift: (id, days) => void commit((items) => shiftSubtree(items, id, days)),
+    shift: (id, days) => changeDates(id, (items) => shiftSubtree(items, id, days)),
     moveEnd: (id, end) => {
       const node = buildTree(get().items).byId[id];
       if (!node) return;
@@ -263,11 +291,24 @@ export const useData = create<DataState>()((set, get) => {
       void commit(() => items, { kind: 'status', id: ++undoSequence, status, changed, previous });
     },
     setUrgent: (id, urgent) => void commit((items) => setUrgent(items, id, urgent)),
+    link: (fromId, toId) => {
+      const problem = linkProblem(get().items, fromId, toId);
+      if (problem) return problem;
+      void commit((items) => ({ ...items, [toId]: { ...items[toId], predecessorId: fromId } }));
+      return null;
+    },
+    unlink: (id) =>
+      void commit((items) => {
+        if (!items[id]?.predecessorId) return items;
+        const { predecessorId: _gone, ...rest } = items[id];
+        return { ...items, [id]: rest };
+      }),
     removeLater: (id) => {
       commitPending();
       const before = get().items;
-      const after = removeSubtree(before, id);
-      if (after === before || isLastSpace(before, id)) return;
+      const removed = removeSubtree(before, id);
+      if (removed === before || isLastSpace(before, id)) return;
+      const after = schedule(removed);
       if (queue.status().state === 'saved') confirmed = before;
       set({
         items: after,
@@ -287,8 +328,16 @@ export const useData = create<DataState>()((set, get) => {
       void commit((items) => removeSubtree(items, id));
       void queue.flush();
     },
-    create: (input) => add([input.id], async () => [await createItem(input)]),
-    createMany: (batch) => add(batch.items.map((item) => item.id), () => createItems(batch)),
+    create: async (input) => {
+      const problem = input.parentId ? createProblem(get().items, input.parentId, input) : null;
+      return problem ? { ok: false, error: problem } : add([input.id], async () => [await createItem(input)]);
+    },
+    createMany: async (batch) => {
+      const problem = batch.items.map((entry) => createProblem(get().items, batch.parentId, entry)).find(Boolean);
+      return problem
+        ? { ok: false, error: problem }
+        : add(batch.items.map((item) => item.id), () => createItems(batch));
+    },
     undoLast: () => {
       const { undo } = get();
       if (!undo) return;
@@ -300,6 +349,11 @@ export const useData = create<DataState>()((set, get) => {
           Object.entries(undo.before).map(([key, old]) => {
             const now = current[key];
             if (!now) return [key, old];
+            // Kết nối bị gỡ khỏi màn hình vì mục trước bị xóa: trả lại cùng mục đó.
+            if (old.predecessorId && !now.predecessorId && !current[old.predecessorId]) {
+              const linked = { ...now, predecessorId: old.predecessorId };
+              if (!parents.has(key)) return [key, linked];
+            }
             if (!parents.has(key)) return [key, now];
             const { start, end, status, progress = 0, lastChildNo } = old;
             return [key, storeProgress({ ...now, start, end, status, lastChildNo }, progress)];

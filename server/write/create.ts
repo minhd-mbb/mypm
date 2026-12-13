@@ -7,6 +7,7 @@ import type { Item, ItemType } from '../../src/modules/projects/domain/types';
 import type { Database } from '../db/client';
 import { items } from '../db/schema';
 import type { Actor } from './access';
+import { guardCreate } from './links';
 import { authorizeCreate, lock, RuleError, usedChildNo, type Transaction } from './policy';
 
 /** Lỗi của PostgreSQL do trùng giá trị duy nhất (hai lượt tạo cùng lúc). */
@@ -145,8 +146,17 @@ async function inTransaction<T>(db: Database, run: (tx: Transaction) => Promise<
 }
 
 export const createItem = (db: Database, actor: Actor, input: NewItem): Promise<Item> =>
-  inTransaction(db, (tx) => insert(tx, actor, input));
+  inTransaction(db, async (tx) => {
+    // Quyền kiểm trong `insert`; lỗi luật kiểm sau để người không có quyền không dò được mục khác.
+    const made = await insert(tx, actor, input);
+    await guardCreate(tx, input.parentId, [input]);
+    return made;
+  });
 
 /** Tạo cả gói hoặc không tạo gì. */
 export const createBatch = (db: Database, actor: Actor, batch: NewBatch): Promise<Item[]> =>
-  inTransaction(db, (tx) => insertBatch(tx, actor, batch));
+  inTransaction(db, async (tx) => {
+    const made = await insertBatch(tx, actor, batch);
+    await guardCreate(tx, batch.parentId, batch.items);
+    return made;
+  });

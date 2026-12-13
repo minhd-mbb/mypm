@@ -191,6 +191,10 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       const method = init?.method ?? 'GET';
       if (method === 'GET') return json({ itemIds: api.today });
       if (api.todayFails) return json({}, 500);
+      if (url === '/api/today/order') {
+        api.today = (JSON.parse(String(init?.body)) as { itemIds: string[] }).itemIds;
+        return new Response(null, { status: 204 });
+      }
       const id = url.split('/').pop()!;
       api.today = [...api.today.filter((other) => other !== id), ...(method === 'PUT' ? [id] : [])];
       return new Response(null, { status: 204 });

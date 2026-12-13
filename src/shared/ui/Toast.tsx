@@ -1,5 +1,5 @@
 import * as RadixToast from '@radix-ui/react-toast';
-import { X } from 'lucide-react';
+import { X } from './icons';
 import { Button } from './Button';
 
 export interface ToastProps {

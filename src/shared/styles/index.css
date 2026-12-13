@@ -227,3 +227,55 @@ body {
   animation: float-out 290ms ease-in forwards;
 }
 /* Float message vẫn trượt khi máy bật giảm chuyển động (chủ dự án chốt 2026-12-12). */
+
+/* Nút của lưới lịch theo cỡ và kiểu nút thanh công cụ; theme của FullCalendar đặt sẵn lớp nên phải ép. */
+button.toolbar-chip {
+  min-height: 1.75rem !important;
+  padding: 0.125rem 0.625rem !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--radius-md) !important;
+  background: var(--color-bg-hover) !important;
+  color: var(--color-text-primary) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1rem !important;
+  box-shadow: none !important;
+}
+button.toolbar-chip:hover {
+  border-color: var(--color-primary) !important;
+}
+
+/* Ô chọn trong form cùng dạng với nút: viên thuốc, không viền, chữ IN HOA. Đặt ngoài @layer để thắng `.field`. */
+select.field {
+  min-height: 2rem;
+  padding-inline: 0.875rem;
+  border-color: transparent;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+select.field:focus {
+  border-color: var(--color-border-focus);
+}
+select.field option {
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-primary);
+}
+
+/* React Flow đo sai khi trang bị phóng (đường nối lệch khỏi node): khung vẽ giữ cỡ 100%, đã có nút zoom riêng. */
+.react-flow {
+  zoom: calc(1 / var(--app-zoom, 1));
+}
+
+/* Bảng nổi và tooltip của Radix: vị trí đã tính theo pixel trên màn hình nên lớp bọc không được phóng thêm,
+   chỉ nội dung bên trong phóng theo trang. */
+[data-radix-popper-content-wrapper] {
+  zoom: calc(1 / var(--app-zoom, 1));
+}
+[data-radix-popper-content-wrapper] > * {
+  zoom: var(--app-zoom, 1);
+}

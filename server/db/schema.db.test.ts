@@ -50,6 +50,8 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0017_item_predecessor');
+    expect(await rollbackLast(sql)).toBe('0016_today_order_description');
     expect(await rollbackLast(sql)).toBe('0015_today_marks');
     expect(await rollbackLast(sql)).toBe('0014_holidays');
     // Hoàn lại 0013: mục thiếu ngày được điền trước khi bắt buộc lại.
@@ -258,6 +260,8 @@ describe('ràng buộc', () => {
 
   it('đã có key theo quy tắc mới thì không hoàn lại được, dữ liệu giữ nguyên', async () => {
     await insert({ type: 'project', parentId: 's1', code: 'MOI2', assignee: 'An' });
+    expect(await rollbackLast(sql)).toBe('0017_item_predecessor');
+    expect(await rollbackLast(sql)).toBe('0016_today_order_description');
     expect(await rollbackLast(sql)).toBe('0015_today_marks');
     expect(await rollbackLast(sql)).toBe('0014_holidays');
     expect(await rollbackLast(sql)).toBe('0013_optional_dates');

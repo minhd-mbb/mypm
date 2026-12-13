@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight } from '../../../shared/ui/icons';
 import { formatShort, weekday } from '../../../shared/lib/dates';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { isOpen, visibleRows, type GridRow, type JournalFilter, type Report } from '../domain/report';

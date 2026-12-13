@@ -1,4 +1,6 @@
-import { Flame } from 'lucide-react';
+import { toCssPx } from '../../../shared/lib/display';
+import { Flame, SquareDashed } from '../../../shared/ui/icons';
+import { treeGuides } from '../../../shared/lib/treeGuides';
 import {
   useEffect,
   useLayoutEffect,
@@ -10,7 +12,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { ResizeHandle } from '../../../shared/ui/ResizeHandle';
-import { Toggle } from '../../../shared/ui/Toggle';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
+import { Tooltip } from '../../../shared/ui/Tooltip';
+import { branchRange } from '../domain/outline';
+import { useProjectsUi } from '../store/ui';
 import { AddButton } from '../components/AddButton';
 import { useRightsOf } from '../store/rights';
 import { ReorderHandle } from '../components/ReorderHandle';
@@ -24,8 +29,10 @@ import { useLock } from '../store/useLock';
 import { lockTree } from '../domain/lock';
 import { useProjectRoute } from '../routing';
 import { markClass } from './appearance';
-import { NAME_DEFAULT, NAME_MAX, NAME_MIN, NAME_STEP, useGanttNameWidth } from './ganttWidth';
+import { NAME_DEFAULT, NAME_MAX, NAME_MIN, NAME_STEP, useGanttNameWidth, fitNameWidth } from './ganttWidth';
 import { ExportButton } from '../components/ExportButton';
+import { DependencyButton } from '../components/DependencyButton';
+import { TreeRow } from '../components/TreeRow';
 import { rowNumbers } from '../domain/outline';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
@@ -77,10 +84,11 @@ export function GanttView() {
   const items = useData((s) => s.items);
   const shift = useData((s) => s.shift);
   const setDates = useData((s) => s.setDates);
-  const { openDetail } = useProjectRoute();
+  const { openDetail, scopeId } = useProjectRoute();
   const [zoom, setZoom] = useState<Zoom>('week');
   const [drag, setDrag] = useState<Drag | null>(null);
   const dayW = ZOOM[zoom];
+  // Độ rộng cố định, không đổi theo node đang chọn.
   const nameWidth = useGanttNameWidth((s) => s.width);
   const setNameWidth = useGanttNameWidth((s) => s.setWidth);
 
@@ -92,7 +100,7 @@ export function GanttView() {
     () => (drag && drag.mode !== 'badge' ? lockTree(buildTree(applyDrag(items, drag)), lockId) : committed),
     [items, drag, committed, lockId],
   );
-  const { roots, rows, toggle, openTo, levels, empty, filtering } = useOutline('gantt', tree, 'task');
+  const { roots, rows, toggle, openTo, levels, openLevel, empty, filtering } = useOutline('gantt', tree, 'task');
   const reorder = useReorder(tree, rows);
   const rights = useRightsOf();
 
@@ -124,6 +132,16 @@ export function GanttView() {
   const width = range.days * dayW;
   const todayX = diffDays(range.start, todayIso()) * dayW;
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Nhánh đang khoanh, nhớ theo phạm vi như Danh sách.
+  const focusKey = `gantt:${scopeId ?? ''}`;
+  const focusId = useProjectsUi((s) => s.focus[focusKey] ?? null);
+  const setFocus = useProjectsUi((s) => s.setFocus);
+  const setFocusId = (id: string | null) => setFocus(focusKey, id);
+  const guides = treeGuides(rows.map((r) => r.depth));
+  const group = branchRange(
+    rows.map(({ node, depth, expandable }) => ({ id: node.id, depth, expandable })),
+    focusId,
+  );
   const scrollToToday = () => {
     const el = scrollRef.current;
     if (el) el.scrollTo({ left: Math.max(0, todayX - el.clientWidth / 3), behavior: 'smooth' });
@@ -153,7 +171,7 @@ export function GanttView() {
   /** Bấm vào dòng của mục chưa có ngày: đặt ngày kết thúc tại chỗ bấm. Chỉ bằng chuột, như kéo thanh. */
   const createEnd = (id: string, e: ReactMouseEvent<HTMLElement>) => {
     if ((e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch') return;
-    const day = Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left) / dayW);
+    const day = Math.floor(toCssPx(e.clientX - e.currentTarget.getBoundingClientRect().left) / dayW);
     setDates(id, undefined, addDays(range.start, day));
   };
 
@@ -171,14 +189,14 @@ export function GanttView() {
       onPointerMove: (e: ReactPointerEvent) => {
         if (!active) return;
         e.stopPropagation();
-        const moved = Math.round((e.clientX - drag.originX) / dayW);
+        const moved = Math.round(toCssPx(e.clientX - drag.originX) / dayW);
         if (moved !== drag.days) setDrag({ ...drag, days: moved });
       },
       onPointerUp: (e: ReactPointerEvent) => {
         if (!active) return;
         e.stopPropagation();
         setDrag(null);
-        const days = Math.round((e.clientX - drag.originX) / dayW);
+        const days = Math.round(toCssPx(e.clientX - drag.originX) / dayW);
         if (days === 0) {
           if (Math.abs(e.clientX - drag.originX) < 4) openDetail(node.id);
         } else if (mode === 'move') {
@@ -201,21 +219,20 @@ export function GanttView() {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1">
             {(Object.keys(ZOOM) as Zoom[]).map((z) => (
-              <button
-                key={z}
-                type="button"
-                aria-pressed={zoom === z}
-                className={`btn ${zoom === z ? 'border-indigo-500! font-medium text-indigo-600 dark:text-indigo-300' : ''}`}
-                onClick={() => setZoom(z)}
-              >
+              <ToolbarButton key={z} aria-pressed={zoom === z} onClick={() => setZoom(z)}>
                 {ZOOM_LABEL[z]}
-              </button>
+              </ToolbarButton>
             ))}
-            <button type="button" className="btn" onClick={scrollToToday}>
-              Hôm nay
-            </button>
+            <ToolbarButton onClick={scrollToToday}>Hôm nay</ToolbarButton>
           </div>
-          <OpenToButtons levels={levels} onPick={openTo} />
+          <OpenToButtons
+            levels={levels}
+            active={openLevel}
+            onPick={(level) => {
+              setFocusId(null);
+              openTo(level);
+            }}
+          />
           <ExportButton
             name="gantt"
             gantt
@@ -224,6 +241,7 @@ export function GanttView() {
               return rows.map(({ node, depth }) => ({ node, depth, no: numbers[node.id] ?? '' }));
             }}
           />
+          <DependencyButton />
         </div>
         <StatusLegend />
       </div>
@@ -239,6 +257,8 @@ export function GanttView() {
             step={NAME_STEP}
             resetValue={NAME_DEFAULT}
             onChange={setNameWidth}
+            // Bấm đúp: đặt vừa nội dung đang hiện một lần, rồi giữ nguyên.
+            onReset={() => scrollRef.current && setNameWidth(fitNameWidth(scrollRef.current))}
             className="absolute inset-y-0 z-30 hidden md:block"
             style={{ left: nameWidth - 4 }}
           />
@@ -301,7 +321,34 @@ export function GanttView() {
                   <div className="absolute inset-y-0 w-0.5 bg-red-500" style={{ left: todayX + dayW / 2 }} />
                 </div>
 
-                {rows.map(({ node, depth, open, expandable, context }, index) => {
+                {/* Mũi tên dependency: trên thanh, dưới cột Tên; không nhận chuột. */}
+                <svg
+                  aria-hidden
+                  className="pointer-events-none absolute top-0 left-40 z-10 text-secondary md:left-(--name-w)"
+                  width={width}
+                  height={rows.length * ROW_H}
+                >
+                  {rows.map(({ node }, index) => {
+                    const from = rows.findIndex((row) => row.node.id === node.predecessorId);
+                    const before = rows[from]?.node;
+                    const drawn = (at: number) => !group || (at >= group.from && at <= group.to);
+                    if (!before?.end || !node.start || !drawn(from) || !drawn(index)) return null;
+                    const x1 = (diffDays(range.start, before.end) + 1) * dayW;
+                    const x2 = diffDays(range.start, node.start) * dayW;
+                    const y1 = from * ROW_H + ROW_H / 2;
+                    const y2 = index * ROW_H + ROW_H / 2;
+                    // Đi ra khỏi thanh trước, luồn giữa hai dòng rồi vào đầu thanh sau.
+                    const between = y1 + (y2 > y1 ? ROW_H / 2 : -ROW_H / 2);
+                    return (
+                      <g key={node.id} data-link={`${before.id}>${node.id}`} stroke="currentColor" strokeWidth="1.5">
+                        <path fill="none" d={`M ${x1} ${y1} h 5 V ${between} H ${x2 - 8} V ${y2} h 4`} />
+                        <path fill="currentColor" d={`M ${x2} ${y2} l -5 -4 v 8 z`} />
+                      </g>
+                    );
+                  })}
+                </svg>
+
+                {rows.map(({ node, open, expandable, context }, index) => {
                   const isParent = node.childIds.length > 0;
                   const x = (date: string) => diffDays(range.start, date) * dayW;
                   const dated = !!node.start && !!node.end;
@@ -316,9 +363,22 @@ export function GanttView() {
                   const dropEdge = reorder.dropLine?.index === index ? reorder.dropLine.edge : null;
                   const draggedRows = reorder.draggedRows;
                   const beingMoved = !!draggedRows && index >= draggedRows.from && index <= draggedRows.to;
+                  // Đang khoanh nhánh thì chỉ nhóm của nó vẽ thanh, có khung bao.
+                  const inGroup = !!group && index >= group.from && index <= group.to;
+                  const detailed = !group || inGroup;
+                  const framed = !!group && node.id === focusId;
+                  const frame = inGroup
+                    ? [index === group.from && 'border-t border-t-primary', index === group.to && 'border-b border-b-primary']
+                        .filter(Boolean)
+                        .join(' ')
+                    : '';
                   return (
                     <div
                       key={node.id}
+                      // Bấm ngoài khung thì bỏ khung; thao tác của cú bấm vẫn chạy sau đó.
+                      onClickCapture={() => {
+                        if (group && !inGroup) setFocusId(null);
+                      }}
                       {...{ [REORDER_ROW]: node.id }}
                       data-drop={dropEdge ?? undefined}
                       className={`relative flex border-b border-slate-100 dark:border-slate-800 ${beingMoved ? 'opacity-50' : ''}`}
@@ -331,7 +391,15 @@ export function GanttView() {
                           className={`pointer-events-none absolute inset-x-0 z-40 h-0.5 bg-primary ${dropEdge === 'top' ? 'top-0' : 'bottom-0'}`}
                         />
                       )}
-                      <div className={`group ${nameColumn} relative flex items-center gap-1 pr-2`} style={{ paddingLeft: depth * 12 + 18 }}>
+                      {/* Bấm chỗ trống để mở, đóng nhánh. */}
+                      <div
+                        data-name-cell={node.id}
+                        className={`group ${nameColumn} relative flex items-center gap-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame} ${inGroup ? 'border-l border-l-primary' : ''}`}
+                        style={{ paddingLeft: 18 }}
+                        onClick={(e) => {
+                          if (expandable && !(e.target as HTMLElement).closest('button')) toggle(node);
+                        }}
+                      >
                         {reorder.canMove(node.id) && (
                           <ReorderHandle
                             label={`Đổi thứ tự ${node.name}`}
@@ -340,19 +408,36 @@ export function GanttView() {
                             className="absolute top-1/2 left-0.5 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                           />
                         )}
-                        <Toggle open={open} hidden={!expandable} onClick={() => toggle(node)} />
-                        <button
-                          type="button"
-                          className={`min-w-0 cursor-pointer truncate text-left text-sm hover:underline ${isParent ? 'font-medium' : ''} ${context ? 'text-muted' : rowTone(node, filtering).name}`}
-                          title={node.name}
-                          onClick={() => openDetail(node.id)}
-                        >
-                          {node.name}
-                        </button>
+                        {expandable ? (
+                          <Tooltip content="Khoanh nhánh">
+                            <button
+                              type="button"
+                              aria-label="Khoanh nhánh"
+                              aria-pressed={framed}
+                              className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-hover ${framed ? 'bg-selected text-selected-ink' : 'text-muted'}`}
+                              onClick={() => setFocusId(framed ? null : node.id)}
+                            >
+                              <SquareDashed className="size-4" aria-hidden />
+                            </button>
+                          </Tooltip>
+                        ) : (
+                          // Giữ chỗ để tên các dòng thẳng cột.
+                          <span aria-hidden className="size-6 shrink-0" />
+                        )}
+                        {/* Sau cột khoanh: 18px lề, 24px nút, 4px khoảng cách. */}
+                        <TreeRow
+                          node={node}
+                          guide={guides[index]}
+                          open={expandable ? open : undefined}
+                          onToggle={() => toggle(node)}
+                          offset={46}
+                          nameClass={`${isParent ? 'font-medium' : ''} ${context ? 'text-muted' : rowTone(node, filtering).name}`}
+                          onPick={() => openDetail(node.id)}
+                        />
                         <AddButton node={node} className="ml-auto" />
                       </div>
                       <div
-                        className={`relative ${creatable ? 'cursor-copy' : ''}`}
+                        className={`relative ${creatable ? 'cursor-copy' : ''} ${frame} ${inGroup ? 'border-r border-r-primary' : ''}`}
                         style={{ width }}
                         {...(creatable && {
                           'data-track': node.id,
@@ -360,7 +445,7 @@ export function GanttView() {
                           onClick: (e: ReactMouseEvent<HTMLElement>) => createEnd(node.id, e),
                         })}
                       >
-                        {single && (
+                        {detailed && single && (
                           <div
                             data-badge={node.id}
                             role="button"
@@ -400,7 +485,7 @@ export function GanttView() {
                             </div>
                           );
                         })()}
-                        {dated && (
+                        {detailed && dated && (
                         <div
                           data-bar={node.id}
                           role="button"

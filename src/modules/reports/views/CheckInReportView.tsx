@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from '../../../shared/ui/icons';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { ModuleFrame } from '../../../shared/layout/ModuleFrame';

@@ -24,7 +24,7 @@ export interface DialogProps {
   title: string;
   description?: string;
   actions: DialogActions;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   /** false: không đóng bằng Esc hoặc bấm ra ngoài. */
   dismissible?: boolean;
   /** Nền mờ kiểu kính: `true` đục 30%, hoặc 0–100. Mặc định tắt. */
@@ -32,7 +32,7 @@ export interface DialogProps {
   children?: ReactNode;
 }
 
-const SIZE = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' } as const;
+const SIZE = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' } as const;
 
 export function Dialog({
   open,

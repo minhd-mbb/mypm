@@ -1,9 +1,9 @@
-import { Layers, Lock, LockOpen } from 'lucide-react';
+import { Layers, Lock, LockOpen } from '../../../shared/ui/icons';
 import type { ReactNode } from 'react';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import type { Tree } from '../domain/tree';
-import { Toggle } from '../../../shared/ui/Toggle';
+import { TreeGuides } from '../../../shared/ui/TreeGuides';
 import { useProjectRoute } from '../routing';
 import { useProjectsUi } from '../store/ui';
 import { useLock } from '../store/useLock';
@@ -62,8 +62,8 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
     for (let id = scopeId ? tree.byId[scopeId]?.parentId : null; id; id = tree.byId[id]?.parentId ?? null) above.add(id);
   }
 
-  // Thanh bên hiện đến cấp Epic, riêng Kanban và Calendar đến cấp Task.
-  const renderNode = (id: string, depth: number) => {
+  // Thanh bên hiện đến cấp Epic; Kanban, Calendar và Folder mode đến cấp Task.
+  const renderNode = (id: string, depth: number, rails: boolean[] = [], last = true) => {
     const node = tree.byId[id];
     const expandable = node.type !== (toTask ? 'task' : 'epic') && node.childIds.length > 0;
     // Mặc định mở đến Project: Project, Epic đóng. Node đang khóa thì mở.
@@ -73,8 +73,15 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
     const LockIcon = locked ? LockOpen : Lock;
     return (
       <li key={id}>
-        <div className="group/node flex items-center" style={{ paddingLeft: depth * 14 }}>
-          <Toggle open={isOpen} hidden={!expandable} onClick={() => setOpen(id, !isOpen)} />
+        <div className="group/node relative flex items-center">
+          <TreeGuides
+            depth={depth}
+            rails={rails}
+            last={last}
+            open={expandable ? isOpen : undefined}
+            onToggle={() => setOpen(id, !isOpen)}
+            label={node.name}
+          />
           <button type="button" className={itemClass(scopeId === id)} onClick={() => pick(id)}>
             <span className={`size-2 shrink-0 rounded-sm ${ICON[node.type]}`} />
             <span className="truncate">{node.name}</span>
@@ -88,7 +95,7 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
                 type="button"
                 aria-label={lockLabel}
                 // Cảm ứng không có hover: chỉ node đang chọn hiện nút và bấm được.
-                className={`ml-0.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-secondary opacity-0 group-hover/node:opacity-100 hover:bg-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
+                className={`ml-0.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-secondary opacity-0 group-hover/node:opacity-100 hover:bg-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
                   scopeId === id ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
                 }`}
                 onClick={() => toggleLock(id)}
@@ -98,7 +105,13 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
             </Tooltip>
           )}
         </div>
-        {isOpen && <ul>{node.childIds.map((c) => renderNode(c, depth + 1))}</ul>}
+        {isOpen && (
+          <ul>
+            {node.childIds.map((c, i) =>
+              renderNode(c, depth + 1, depth > 0 ? [...rails, !last] : [], i === node.childIds.length - 1),
+            )}
+          </ul>
+        )}
       </li>
     );
   };
@@ -121,6 +134,7 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
 /** Thanh bên của module Dự án: phạm vi nằm trên URL của module. */
 export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => void }) {
   const { view, scopeId, setScope } = useProjectRoute();
+  const folder = useProjectsUi((s) => s.folder);
   return (
     <ScopeTree
       tree={tree}
@@ -131,7 +145,7 @@ export function Sidebar({ tree, onNavigate }: { tree: Tree; onNavigate: () => vo
       }}
       action={<AddSpaceButton onOpen={onNavigate} />}
       full={view === 'recurring'}
-      toTask={view === 'kanban' || view === 'calendar'}
+      toTask={view === 'kanban' || view === 'calendar' || (view === 'list' && folder)}
     />
   );
 }

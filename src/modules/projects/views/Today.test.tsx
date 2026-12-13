@@ -68,6 +68,45 @@ describe('view Today', () => {
     await waitFor(() => expect(api.today).toEqual([U1]));
   });
 
+  const order = () => [...document.querySelectorAll('li[data-item]')].map((el) => el.getAttribute('data-item'));
+  const card = async (id: string) => {
+    await waitFor(() => expect(document.querySelector(`li[data-item="${id}"]`)).not.toBeNull());
+    return within(document.querySelector<HTMLElement>(`li[data-item="${id}"]`)!);
+  };
+
+  it('giữ thứ tự ưu tiên đã lưu; mũi tên ở tay nắm đổi thứ tự và lưu', async () => {
+    api.today = [EPIC, 's2', 's1-p1'];
+    open('today');
+    await card(EPIC);
+    expect(order()).toEqual([EPIC, 's2', 's1-p1']);
+    fireEvent.keyDown((await card(EPIC)).getByRole('button', { name: `Đổi thứ tự ${name(EPIC)}` }), { key: 'ArrowDown' });
+    expect(order()).toEqual(['s2', EPIC, 's1-p1']);
+    await waitFor(() => expect(api.today).toEqual(['s2', EPIC, 's1-p1']));
+  });
+
+  it('lưu thứ tự lỗi thì trả về như cũ', async () => {
+    api.today = [EPIC, 's2'];
+    open('today');
+    const handle = (await card(EPIC)).getByRole('button', { name: `Đổi thứ tự ${name(EPIC)}` });
+    api.todayFails = true;
+    fireEvent.keyDown(handle, { key: 'ArrowDown' });
+    await waitFor(() => expect(order()).toEqual([EPIC, 's2']));
+    expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ highlight: 'error' });
+  });
+
+  it('card có nút Check-in; mở cây cấp dưới ngay trong card', async () => {
+    api.today = [T1];
+    open('today');
+    const main = await card(T1);
+    expect(main.getByRole('button', { name: `Check-in ${name(T1)}` })).toBeInTheDocument();
+    expect(main.queryByRole('button', { name: name(U1) })).not.toBeInTheDocument();
+    fireEvent.click(main.getByRole('button', { name: 'Cấp dưới' }));
+    expect(main.getByRole('button', { name: name(U1) })).toBeInTheDocument();
+    expect(main.getByRole('button', { name: `Check-in ${name(U1)}` })).toBeInTheDocument();
+    fireEvent.click(document.querySelector(`li[data-item="${T1}"] [data-card-head]`)!);
+    expect(main.queryByRole('button', { name: name(U1) })).not.toBeInTheDocument();
+  });
+
   it('chưa đánh dấu gì thì hướng dẫn', async () => {
     open('today');
     expect(await screen.findByText('Chưa có việc nào cho hôm nay')).toBeInTheDocument();

@@ -1,4 +1,5 @@
-import { GripVertical, Sun } from 'lucide-react';
+import { toCssPx } from '../../../shared/lib/display';
+import { GripVertical, Sun } from '../../../shared/ui/icons';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { formatShort } from '../../../shared/lib/dates';
 import { floatMessage } from '../../../shared/lib/floatMessage';
@@ -13,6 +14,7 @@ import { progressPercent, type Tree } from '../domain/tree';
 import { isClosed, STATUS_LABEL, type Computed, type Status } from '../domain/types';
 import { useProjectRoute } from '../routing';
 import { useData } from '../store/data';
+import { todayOrder } from '../domain/today';
 import { useToday } from '../store/today';
 import { useFlip } from './useFlip';
 import { useOutline } from './useOutline';
@@ -38,7 +40,7 @@ interface Drag {
 export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
   const todayIds = useToday((s) => s.ids);
   const toggleToday = useToday((s) => s.toggle);
-  const marked = todayIds.filter((id) => allTree.byId[id]);
+  const marked = todayOrder(todayIds, allTree.byId);
   const { scopeId, openDetail } = useProjectRoute();
   const { visibleRoots, childrenOf, empty } = useOutline('kanban', tree, 'task');
   const reorder = useData((s) => s.reorder);
@@ -203,7 +205,7 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
                             key={id}
                             data-card={id}
                             {...dragProps(node)}
-                            style={moving ? { transform: `translate(${drag.dx}px, ${drag.dy}px) rotate(2deg)` } : undefined}
+                            style={moving ? { transform: `translate(${toCssPx(drag.dx)}px, ${toCssPx(drag.dy)}px) rotate(2deg)` } : undefined}
                             className={`flex flex-col gap-1.5 rounded-md border border-line bg-surface p-2 text-sm select-none ${
                               'pointer-fine:cursor-grab'
                             } ${moving ? 'relative z-20 cursor-grabbing! shadow-lg' : 'shadow-sm'} ${tone.row}`}
@@ -254,7 +256,7 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
           aria-label="Today"
           className="right-0 z-10 flex md:sticky w-56 shrink-0 flex-col gap-2 border-l-2 border-line-strong bg-surface p-3"
         >
-          <div className={`flex min-h-full flex-col gap-2 rounded-lg border bg-hover p-2 ${drag?.over === 'today' ? 'border-primary' : 'border-line'}`}>
+          <div className={`flex min-h-full flex-col gap-2 rounded-lg border bg-today p-2 ${drag?.over === 'today' ? 'border-primary' : 'border-line'}`}>
             <h2 className="flex items-center justify-between px-1">
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold">
                 <Sun className="size-3.5" aria-hidden />

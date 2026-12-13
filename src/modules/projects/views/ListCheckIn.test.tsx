@@ -51,8 +51,8 @@ describe('Danh sách: cột Check-In', () => {
     const button = checkInButton(LEAF);
     expect(button).toHaveAccessibleName(`Check-in ${name(LEAF)}`);
     expect(button).toHaveAttribute('aria-haspopup', 'dialog');
-    expect(button.querySelector('.lucide-check')).not.toBeNull();
-    expect(button.querySelector('.lucide-circle-check-big')).toBeNull();
+    expect(button.querySelector('[data-icon=\"check\"]')).not.toBeNull();
+    expect(button.querySelector('[data-icon=\"circle-check-big\"]')).toBeNull();
   });
 
   // jsdom không chạy CSS nên kiểm các lớp quyết định lúc nào thấy nút.
@@ -76,8 +76,8 @@ describe('Danh sách: cột Check-In', () => {
     );
     show(T1);
     const button = await within(row(LEAF)).findByRole('button', { name: `Check-in ${name(LEAF)}: hôm nay đã check-in 2 lần` });
-    expect(button.querySelector('.lucide-circle-check-big')).not.toBeNull();
-    expect(button.querySelector('.lucide-circle-check')).toBeNull();
+    expect(button.querySelector('[data-icon=\"circle-check-big\"]')).not.toBeNull();
+    expect(button.querySelector('[data-icon=\"circle-check\"]')).toBeNull();
     expect(button).not.toHaveClass('opacity-0');
     await userEvent.hover(button);
     expect((await screen.findAllByText('Hôm nay đã check-in 2 lần')).length).toBeGreaterThan(0);
@@ -121,7 +121,7 @@ describe('Danh sách: bấm nút check-in', () => {
     const popup = await screen.findByRole('dialog', { name: `Check-in ${name(LEAF)}` });
     await userEvent.type(within(popup).getByRole('textbox', { name: 'Ghi chú check-in' }), 'Làm xong{Enter}');
     const done = await within(row(LEAF)).findByRole('button', { name: `Check-in ${name(LEAF)}: hôm nay đã check-in 1 lần` });
-    expect(done.querySelector('.lucide-circle-check-big')).not.toBeNull();
+    expect(done.querySelector('[data-icon=\"circle-check-big\"]')).not.toBeNull();
     expect(api.checkins.map((r) => [r.itemId, r.note])).toEqual([[LEAF, 'Làm xong']]);
     // Mục khác chưa check-in.
     expect(within(row(T1)).getByRole('button', { name: `Check-in ${name(T1)}` })).toBeInTheDocument();

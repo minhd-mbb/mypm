@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, Plus } from '../../../shared/ui/icons';
 import { Link } from 'react-router';
 import { Button } from '../../../shared/ui/Button';
 import { EmptyState } from '../../../shared/ui/EmptyState';
@@ -15,10 +15,10 @@ export function UserList() {
         <div className="flex justify-end">
           <Link
             to="/settings/users/new"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-inverse hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:min-h-11"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold tracking-wide uppercase text-inverse hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:min-h-11"
           >
-            <Plus className="size-4" aria-hidden />
             Thêm user
+            <Plus className="size-4" aria-hidden />
           </Link>
         </div>
         {users.state === 'loading' && <EmptyState tone="loading" title="Đang tải…" />}

@@ -1,5 +1,5 @@
 /** Cửa công khai của module Báo cáo: bên ngoài chỉ được import từ file này. */
-import { ChartColumn } from 'lucide-react';
+import { ChartColumn } from '../../shared/ui/icons';
 import { lazy } from 'react';
 import type { ModuleDefinition } from '../../shared/module';
 

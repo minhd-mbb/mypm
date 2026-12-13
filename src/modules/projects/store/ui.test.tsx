@@ -52,6 +52,7 @@ describe('nhớ trạng thái trên trình duyệt', () => {
       lock: 's1-p1',
       listSort: null,
       sheetSort: null,
+      folder: false,
       sheetWidths: null,
     });
   });
@@ -108,7 +109,8 @@ describe('thanh bên', () => {
       </MemoryRouter>,
     );
   const entry = (id: string) => screen.queryByRole('button', { name: useData.getState().items[id].name });
-  const arrowOf = (id: string) => entry(id)!.previousElementSibling as HTMLElement;
+  const arrowOf = (id: string) =>
+    screen.getByRole('button', { name: new RegExp(`^(Mở|Đóng) nhánh ${useData.getState().items[id].name}$`) });
 
   it('mặc định mở đến Project', () => {
     show();

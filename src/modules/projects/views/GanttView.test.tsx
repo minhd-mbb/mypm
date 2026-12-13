@@ -121,6 +121,12 @@ describe('Gantt: độ rộng cột tên', () => {
     expect(width()).toBe(expected);
   });
 
+  it('độ rộng cố định, không đo lại theo nội dung của node đang chọn', () => {
+    useGanttNameWidth.setState({ width: 400 });
+    const { container } = show();
+    expect(column(container)).toBe('400px');
+  });
+
   it('bấm đúp về mặc định', () => {
     show();
     fireEvent.keyDown(handle(), { key: 'End' });
@@ -171,5 +177,33 @@ describe('Gantt: thanh công việc', () => {
     for (const el of bars(container)) {
       expect([...el.classList].filter((c) => c === 'border' || c.startsWith('border-'))).toEqual([]);
     }
+  });
+});
+
+describe('GanttView: đường kẻ cây', () => {
+  it('nút khoanh đứng trước đường kẻ; dấu +/− mở đóng nhánh', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/projects/gantt?scope=s1-p1-e1']}>
+        <GanttView />
+      </MemoryRouter>,
+    );
+    const cells = () => container.querySelectorAll('[data-name-cell]');
+    const root = cells()[0];
+    const toggle = root.querySelector('[aria-expanded][aria-label^="Đóng nhánh"]')!;
+    const frame = root.querySelector('[aria-label="Khoanh nhánh"]')!;
+    expect(frame.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(cells()[1].querySelector('[data-line="up"]')).not.toBeNull();
+    fireEvent.click(toggle);
+    expect(cells()).toHaveLength(1);
+  });
+});
+
+describe('GanttView: mũi tên dependency', () => {
+  it('vẽ khi cả hai dòng đang hiện', () => {
+    useData.getState().setSubtreeStatus(`${EPIC}-t1`, 'todo');
+    useData.getState().setSubtreeStatus(`${EPIC}-t2`, 'todo');
+    useData.getState().link(`${EPIC}-t1`, `${EPIC}-t2`);
+    const { container } = show();
+    expect(container.querySelector(`[data-link="${EPIC}-t1>${EPIC}-t2"]`)).not.toBeNull();
   });
 });

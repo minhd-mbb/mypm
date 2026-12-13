@@ -71,7 +71,7 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 | `/projects/list`, `/projects/calendar`, `/projects/gantt`, `/projects/mindmap` | Bốn view dự án |
 | `?scope=<id>`, `?item=<id>` | Phạm vi đang xem, mục đang mở chi tiết |
 | `/reports/checkin?view=week\|month&date=<ngày>` | Báo cáo check-in (mục 3.15) |
-| `/settings/appearance`, `/settings/data` | Chọn giao diện: Sáng, Tối, Tokyo Night, Grey Paper (nút ở header xoay vòng cùng thứ tự); hướng dẫn nạp lại dữ liệu mẫu |
+| `/settings/appearance`, `/settings/data` | Chọn giao diện: Sáng, Tối, Pastel Brown, Grey Paper (nút ở header xoay vòng cùng thứ tự); hướng dẫn nạp lại dữ liệu mẫu |
 | `/settings/holidays` | Ngày lễ, chỉ Superadmin (mục 3.19) |
 
 - URL gốc và `/projects` chuyển tới view mở gần nhất.
@@ -145,7 +145,7 @@ Quy tắc trạng thái và cờ Urgent (ST-01 đến ST-17) nằm ở [BRD_proj
 |---|---|
 | Danh sách | Bảng dạng cây, mở đến từng cấp bằng "Mở đến"; mở, đóng từng nhánh bằng cách bấm chỗ trống ở cột Công việc. Cột theo thứ tự TT, Công việc, **Trạng thái**, **Chuyển**, **Check-In**, Bắt đầu, Kết thúc, Số ngày, %, Tiến độ; tiêu đề căn giữa, viết hoa, chữ 11px, một dòng. Bấm tiêu đề Công việc, Trạng thái, Bắt đầu, Kết thúc, Số ngày, % để sort (SRT-01). Cột Trạng thái hiện tên trạng thái viết hoa, căn giữa, chỉ đậm ở mục **không có mục con** đang In Progress, Hold hoặc hiện Urgent. Cột Chuyển đổi trạng thái bằng chữ chỉ thị T, P, D, C, H có tooltip, trạng thái hiện tại có nền xám (mục cha theo ST-03, ST-04). Tên mục Done, Cancelled gạch giữa. Trên màn hình rộng: sửa ngày của mọi mục (bấm vào ô ngày là mở lịch; gõ tay thì áp dụng khi Enter hoặc rời ô); sửa **Số ngày** của mọi mục (BR-04, BR-09, BR-10): gõ số 1–3650, hoặc bấm vào ô rồi kéo thanh trượt 0–30 hiện ngay dưới (thả chuột hoặc Enter thì lưu, 0 thành 1, số lớn hơn 30 thì núm ở mức tối đa, Esc hoặc bấm ra ngoài khi đang chỉnh thanh thì bỏ). Nội dung cột Chuyển, Bắt đầu, Kết thúc, Số ngày căn giữa; chữ chỉ thị đang trỏ vào có nền đậm màu trạng thái; **%** của mục cuối nhánh hiện trong ô có viền, bấm vào là mở thanh trượt chốt 0–100 bước 10 (BR-11; chọn chốt, thả chuột hoặc Enter thì lưu, Esc hoặc bấm ra ngoài thì bỏ). Ô ngày và Số ngày trông như chữ, trỏ hoặc focus mới hiện viền. Nút khung ở đầu tên mục có cấp dưới (không mở, đóng nhánh) khoanh mục đó cùng cấp dưới đang hiện: chỉ nhóm này hiện thông tin từ cột Trạng thái và có khung màu nhấn; bấm lại nút, hoặc bấm vào một dòng ngoài khung, thì hiện đủ lại ([thiết kế](../docs/superpowers/specs/2026-12-01-key-khung-assignee-design.md)). Bảng vừa khung: tên dài xuống dòng, chỉ cuộn ngang khi khung hẹp hơn 1020px (cảm ứng 1160px); khung hẹp hơn 1000px thì ẩn nhãn cấp; điện thoại ít cột và cắt tên dài bằng `…`. Phần trống dưới bảng có đường kẻ ngang. TT đánh số theo bảng đang hiện, từ Epic trở xuống: `1`, `1.1`, `1.1.1`. Tay nắm đổi thứ tự ở góc ô TT (ORD-02) |
 | Lịch | Dạng **Tháng** (lưới tháng, chuyển tháng, **Thêm Công việc**, Hôm nay) và dạng **Tuần**; hiện công việc lặp lại bằng badge viết tắt theo từng lần xuất hiện (mục 3.14). Lịch có chú giải riêng, chỉ đọc (Đã làm, Bỏ lỡ, Hôm nay, Chưa đến ngày), không lọc |
-| Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy. Mỗi thanh tô dải đậm hơn nền theo % hoàn thành; thanh không có viền, riêng Urgent giữ viền hồng. Từ 768px kéo đường chia để đổi độ rộng cột Tên từ 160 đến 560px (bàn phím: mũi tên, Home, End; bấm đúp về 320px); trình duyệt nhớ độ rộng. Tay nắm đổi thứ tự ở cột Tên (ORD-02). Ngày thiếu: xem GAN-01…03 |
+| Gantt | Zoom Ngày, Tuần, Tháng; vạch hôm nay; kéo thanh để dời, kéo mép của mọi mục để đổi độ dài; cấp trên và cấp dưới cập nhật trong lúc kéo; Esc để hủy. Mỗi thanh tô dải đậm hơn nền theo % hoàn thành; thanh không có viền, riêng Urgent giữ viền hồng. Từ 768px cột Tên rộng cố định (mặc định 320px), không đổi theo node đang chọn; kéo đường chia để đặt từ 160 đến 560px (bàn phím: mũi tên, Home, End; bấm đúp để đặt vừa nội dung đang hiện, tối đa nửa khung); trình duyệt nhớ độ rộng đã đặt. Tay nắm đổi thứ tự ở cột Tên (ORD-02). Ngày thiếu: xem GAN-01…03 |
 | Mindmap | Mở, đóng nhánh; zoom, kéo nền; kéo nút sang cha khác đúng cấp. **+** trên Project, Epic, Task tạo ngay mục con (THEM-09) và đưa node mới vào giữa khung. Bấm chữ tên để sửa tại chỗ (Enter hoặc rời ô thì lưu; Esc hoặc để trống thì bỏ). Bấm chỗ khác trên node mở hoặc đóng cấp ngay dưới, kể cả sâu hơn mức ở **Mở đến**; mở, đóng có chuyển động 400ms (luôn chạy, kể cả khi máy giảm chuyển động); nút **Mở đến** sáng theo cấp sâu nhất đang hiện. Nút bút dưới nút đóng, mở (hiện khi trỏ vào node; cảm ứng: ở node đang chọn) mở chi tiết. **Tìm node** theo tên, không phân biệt hoa thường và dấu, tối đa 10 kết quả trong phạm vi và bộ lọc, chọn thì mở nhánh và đưa vào giữa. **Căn node** đang chọn. **Toàn màn hình**, Esc để thoát. Thả node vào khoảng giữa các node cùng cha thì đổi thứ tự (ORD-02) |
 | Kanban | Card là cấp ngay dưới phạm vi đang chọn, kéo thả đổi trạng thái (mục 3.17) |
 | Excel | Bảng phẳng sửa trực tiếp, có bản nháp và nút Save (mục 3.18) |
@@ -206,6 +206,19 @@ Gantt với mục thiếu ngày:
 | GAN-01 | Thiếu cả hai ngày: có dòng, không có thanh |
 | GAN-02 | Thiếu một ngày: huy hiệu tròn tại ngày đang có |
 | GAN-03 | Chỉ bằng chuột, mục không có con: bấm dòng trống đặt **ngày kết thúc**; kéo huy hiệu về phía còn thiếu tạo ngày còn thiếu, kéo phía kia dời ngày đang có. Kéo huy hiệu của mục cha thì dời cả nhánh |
+
+### 3.21. Dependency — Đã làm (local)
+
+Nối phụ thuộc giữa hai mục cùng cấp ([thiết kế](../docs/superpowers/specs/2026-12-13-dependency-design.md)).
+
+| Mã | Quy tắc |
+|---|---|
+| DEP-01 | Nút **Dependency** ở Danh sách và Gantt mở popup: bên trái cây thư mục kèm ô tìm (Enter tới mục khớp, không phân biệt dấu), bên phải card Node 1 (trước), Node 2 (sau), nút **Đảo thứ tự** và **Kết nối** |
+| DEP-02 | Hai mục cùng cấp (trừ Space), ở bất kỳ nhánh nào. Mỗi mục tối đa một mục trước và một mục sau (nối chuỗi A → B → C được). Không nối thành vòng, kể cả qua cấp cha |
+| DEP-03 | Ngày bắt đầu của mục sau = ngày kết thúc của mục trước, tự dời cả nhánh và cả chuỗi, giữ thời lượng; không sửa tay được. Mục trước cần có ngày kết thúc |
+| DEP-04 | Mục sau và cấp dưới chỉ chuyển In Progress, Done khi mục trước Done hoặc Cancelled; kiểm ở giao diện và API |
+| DEP-05 | Chi tiết hiện **Mục trước**, **Mục sau** và nút **Bỏ kết nối** (ngày giữ nguyên). Nối, bỏ nối cần quyền sửa cả hai mục. Xóa một mục thì mất kết nối, chuyển cha thì giữ |
+| DEP-06 | Gantt vẽ mũi tên khi cả hai dòng đang hiện |
 
 ### 3.13. Check-in công việc — Đã làm
 
@@ -299,9 +312,20 @@ thành **Recurring**, chức năng giữ nguyên.
 | CAL-02 | Dạng Tháng: mỗi mục một badge ở ngày kết thúc (quá 4 thì "+n"). Dạng Tuần (T-4 … T+10): danh sách bên trái, hình tròn ở cột ngày kết thúc. Bấm thì mở Chi tiết |
 | CAL-03 | Kéo badge (Tháng) hoặc hình tròn (Tuần) sang ngày khác để đổi ngày kết thúc, giữ ngày bắt đầu, có Hoàn tác. Từ chối khi trước ngày bắt đầu, hoặc mục cha chưa có ngày bắt đầu; mục cha co giãn ngày cấp con. Người chỉ xem không kéo được |
 | TDY-01 | Dấu **Today** riêng từng người (người chỉ xem cũng đánh dấu được), một mục một dấu, không lan xuống cấp dưới, giữ tới khi bỏ; tối đa 200 |
-| TDY-02 | Nút Today ở panel Chi tiết; view **Today** liệt kê mọi mục đã đánh dấu, chưa xong trước rồi theo ngày kết thúc |
+| TDY-02 | Nút Today ở panel Chi tiết; view **Today** liệt kê mọi mục đã đánh dấu, mỗi mục một card, theo thứ tự ưu tiên người dùng tự xếp (TDY-04) |
 | TDY-03 | Kanban có cột Today ngoài cùng bên phải, ngăn bằng đường kẻ; hiện ở mọi phạm vi; kéo card vào thì đánh dấu, trạng thái không đổi; nút × bỏ dấu |
+| TDY-04 | Kéo tay nắm (chuột, cảm ứng) hoặc dùng mũi tên để xếp thứ tự ưu tiên trong view Today; thứ tự riêng từng người, lưu ở database, cột Today ở Kanban hiện cùng thứ tự; dấu mới xuống cuối, mục Done, Cancelled ở cuối |
+| TDY-05 | Card Today có nút **Check-in**; mục có cấp dưới mở được cây ngay trong card (mỗi dòng con có check-in), mặc định đóng, nhớ trên trình duyệt |
 | NAV-02 | Màn hình rộng: ẩn, hiện cây thư mục của module Dự án bằng nút ở dòng tiêu đề và ở header; nhớ trên trình duyệt |
+| NAV-03 | Thanh bên trái (trên avatar; điện thoại: trong menu) có nút phóng to, về 100%, thu nhỏ (80–150%) và toàn màn hình; nhớ trên trình duyệt. Trình duyệt không cho tự vào toàn màn hình khi tải trang: nếu lần trước đang bật thì bật lại ở cú bấm đầu tiên. Khung vẽ Mindmap giữ cỡ riêng |
+| UIX-02 | Mọi nút dạng viên thuốc, không viền, chữ IN HOA, icon Phosphor bên phải |
+| UIX-03 | Ô nhập trong form giữ cỡ thường; ô chọn (dropdown) cùng dạng viên thuốc với nút; Mô tả là một dòng, tối đa 256 ký tự |
+| UIX-04 | Cột Today của Kanban: khung ngoài như các cột khác, khung chứa card nền đậm hơn các cột khác, ở mọi theme |
+| UIX-05 | Cây thư mục bên trái, Danh sách và Gantt có đường chấm nối cha con, mở, đóng bằng dấu `+`/`−`; Danh sách có cột khoanh riêng ngay sau cột TT (Folder mode không kẻ đường) |
+| UIX-06 | Nút chọn view trên cùng chỉ có icon, trỏ vào hiện ngay tên view; thanh dưới trên điện thoại giữ chữ |
+| UIX-01 | Nút hai bên thanh công cụ của mọi view cùng cỡ và kiểu với nút lọc trạng thái; nút đang chọn có viền và nền sáng. **Mở đến** (Danh sách, Gantt, Mindmap) sáng theo cấp đang mở; tự đóng mở riêng từng nhánh thì không nút nào sáng |
+| FOL-01 | Danh sách có nút **Folder mode** (nhớ trên trình duyệt): chỉ hiện các mục ngay dưới node đang chọn (MyPM là các Space); bấm chỗ trống của dòng thì đi vào mục đó, Subtask không vào được; bấm tên vẫn mở Chi tiết; **Lên một cấp** để quay ra; cây thư mục mở được tới Task. Ẩn "Mở đến" và nút khoanh; lọc, sort, Xuất Excel theo các dòng đang thấy |
+| GAN-04 | Cột Tên của Gantt giống Danh sách: nút khoanh nhánh ở mép trái (đang khoanh thì chỉ dòng trong khung vẽ thanh), dấu `+`/`−` hoặc bấm chỗ trống để mở, đóng cấp dưới |
 
 ### 3.14. Công việc lặp lại trên Lịch — Đã làm
 

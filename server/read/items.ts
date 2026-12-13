@@ -9,6 +9,7 @@ const FIELDS = sql`
   ) || jsonb_strip_nulls(jsonb_build_object(
     'start', start_date, 'end', end_date,
     'urgent', nullif(urgent, false), 'progress', nullif(progress, 0), 'assignee', nullif(assignee, ''),
+    'predecessorId', predecessor_id,
     'code', code, 'no', no, 'lastChildNo', last_child_no
   ))`;
 

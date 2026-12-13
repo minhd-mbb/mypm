@@ -1,14 +1,22 @@
 import type { Change, SaveResult } from '../../src/modules/projects/domain/changes';
 import type { Database } from '../db/client';
 import type { Actor } from './access';
+import { guardLinks } from './links';
 import { authorizeDelete, authorizeMove, authorizePatches, RuleError, writeDelete, writeMove, writePatches, type Patch, type Transaction } from './policy';
 
 /** Lỗi của PostgreSQL do dữ liệu trái ràng buộc: vi phạm CHECK. */
 const CHECK_VIOLATION = '23514';
+/** Ràng buộc "một mục chỉ là mục trước của một mục". */
+const PREDECESSOR_UNIQUE = 'items_predecessor_unique';
 
 const pgCode = (error: unknown): string | undefined => {
   const { code, cause } = error as { code?: string; cause?: { code?: string } };
   return cause?.code ?? code;
+};
+
+const constraintOf = (error: unknown): string | undefined => {
+  const { constraint_name, cause } = error as { constraint_name?: string; cause?: { constraint_name?: string } };
+  return cause?.constraint_name ?? constraint_name;
 };
 
 async function run(tx: Transaction, actor: Actor, changes: Change[]): Promise<SaveResult> {
@@ -42,9 +50,11 @@ async function run(tx: Transaction, actor: Actor, changes: Change[]): Promise<Sa
 /** Ghi cả gói trong một transaction: một thay đổi sai thì không gì được ghi. */
 export async function applyChanges(db: Database, actor: Actor, changes: Change[]): Promise<SaveResult> {
   try {
-    return await db.transaction((tx) => run(tx, actor, changes));
+    const linking = changes.some((change) => change.op === 'patch' && 'predecessorId' in change.fields);
+    return await db.transaction((tx) => guardLinks(tx, actor, linking, () => run(tx, actor, changes)));
   } catch (error) {
     if (pgCode(error) === CHECK_VIOLATION) throw new RuleError('Dữ liệu trái ràng buộc.');
+    if (constraintOf(error) === PREDECESSOR_UNIQUE) throw new RuleError('Mục đó đã có mục sau.');
     throw error;
   }
 }

@@ -55,10 +55,14 @@ export function useOutline(view: ViewKey, tree: Tree, defaultOpenTo: ItemType) {
   /** Các cấp có thể chọn trong "Mở đến": chỉ những cấp nằm dưới gốc của phạm vi. */
   const rootNode = tree.byId[roots[0]];
   const levels = TYPES.slice(rootNode ? depthOf(rootNode.type) + 1 : 1);
+  /** Cấp mà các dòng đang mở khớp đúng; đóng mở riêng từng nhánh thì không có. */
+  const openLevel = levels.find((level) =>
+    rows.every((r) => !r.expandable || r.open === depthOf(r.node.type) < depthOf(level)),
+  );
   /** Đang lọc mà trong phạm vi không có mục nào khớp. */
   const empty = !!found && found.matched.size === 0;
 
   const filtering = !!found;
 
-  return { roots, visibleRoots, rows, childrenOf, isContext, isOpen, toggle, openTo, levels, empty, filtering };
+  return { roots, visibleRoots, rows, childrenOf, isContext, isOpen, toggle, openTo, levels, openLevel, empty, filtering };
 }

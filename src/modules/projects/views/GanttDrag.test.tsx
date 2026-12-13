@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetStore } from '../../../test/api';
+import { useDisplay } from '../../../shared/lib/display';
 import { addDays } from '../../../shared/lib/dates';
 import { NO_FILTER } from '../domain/filter';
 import { buildTree, resizeSubtree, shiftSubtree } from '../domain/tree';
@@ -70,5 +71,16 @@ describe('kéo trên Gantt', () => {
     drag(bar(container, TASK), 3);
     expect(useData.getState().items).toEqual(shiftSubtree(before, TASK, 3));
     expect(useData.getState().undo).toBeNull();
+  });
+});
+
+describe('Gantt khi đang phóng to', () => {
+  it('quãng kéo tính theo cỡ trang: kéo 4 ngày trên màn hình 150% vẫn là 4 ngày', () => {
+    useDisplay.setState({ zoom: 1.5 });
+    const { container } = show();
+    const start = node(TASK).start!;
+    drag(bar(container, TASK), 4 * 1.5);
+    expect(node(TASK).start).toBe(addDays(start, 4));
+    useDisplay.setState({ zoom: 1 });
   });
 });

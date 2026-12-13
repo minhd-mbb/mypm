@@ -1,9 +1,9 @@
-import { Download } from 'lucide-react';
+import { Download } from '../../../shared/ui/icons';
 import { useState } from 'react';
 import type { Row } from 'write-excel-file/browser';
 import { todayIso } from '../../../shared/lib/dates';
 import { floatMessage } from '../../../shared/lib/floatMessage';
-import { Button } from '../../../shared/ui/Button';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { COLUMN_WIDTHS, FROZEN_COLUMNS, sheetRows, type ExportRow } from '../domain/exportSheet';
 import { holidayDatesForExport } from '../store/holidays';
@@ -39,9 +39,9 @@ export function ExportButton({ name, rows, gantt = false }: { name: string; rows
 
   return (
     <>
-      <Button size="sm" iconStart={<Download className="size-4" />} loading={busy} onClick={() => setAsking(rows())}>
+      <ToolbarButton icon={<Download className="size-3.5" aria-hidden />} loading={busy} onClick={() => setAsking(rows())}>
         Xuất Excel
-      </Button>
+      </ToolbarButton>
       {asking && (
         <Dialog
           open

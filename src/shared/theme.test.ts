@@ -12,8 +12,8 @@ async function load(state: unknown) {
 describe('theme', () => {
   beforeEach(() => localStorage.clear());
 
-  it('xoay vòng Sáng, Tối, Tokyo Night, Grey Paper', () => {
-    expect(THEMES.map((t) => t.label)).toEqual(['Sáng', 'Tối', 'Tokyo Night', 'Grey Paper']);
+  it('xoay vòng Sáng, Tối, Pastel Brown, Grey Paper', () => {
+    expect(THEMES.map((t) => t.label)).toEqual(['Sáng', 'Tối', 'Pastel Brown', 'Grey Paper']);
     expect(THEMES.map((t) => nextTheme(t.id))).toEqual(['dark', 'tokyo', 'grey', 'light']);
     expect(THEMES.filter((t) => t.dark).map((t) => t.id)).toEqual(['dark', 'tokyo']);
   });

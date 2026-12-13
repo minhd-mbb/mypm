@@ -10,15 +10,16 @@ export function applyToItems(items: Items, changes: readonly Change[]): Items {
     if (change.op === 'delete') return removeSubtree(current, change.id);
     const item = current[change.id];
     if (!item) return current;
-    const { start, end, ...rest } = change.fields;
+    const { start, end, predecessorId, ...rest } = change.fields;
     const next = withDates(
-      { ...item, ...rest },
+      { ...item, ...rest, ...(predecessorId !== undefined && { predecessorId: predecessorId ?? undefined }) },
       start === undefined ? item.start : (start ?? undefined),
       end === undefined ? item.end : (end ?? undefined),
     );
     if (!next.urgent) delete next.urgent;
     if (!next.progress) delete next.progress;
     if (!next.assignee) delete next.assignee;
+    if (!next.predecessorId) delete next.predecessorId;
     return { ...current, [change.id]: next };
   }, items);
 }

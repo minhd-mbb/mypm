@@ -1,12 +1,14 @@
 /** Dấu Today của người đang đăng nhập. Lưu ngay, không qua hàng chờ tự lưu và không nằm trong Hoàn tác. */
 import { create } from 'zustand';
 import { floatMessage } from '../../../shared/lib/floatMessage';
-import { fetchToday, saveToday } from '../sync/todayApi';
+import { fetchToday, saveToday, saveTodayOrder } from '../sync/todayApi';
 
 interface TodayState {
   ids: readonly string[];
   load: () => Promise<void>;
   toggle: (id: string, on: boolean) => Promise<void>;
+  /** Xếp lại thứ tự ưu tiên; dấu không có trong danh sách giữ ở cuối. */
+  reorder: (ids: readonly string[]) => Promise<void>;
 }
 
 const FAILED = 'Không lưu được dấu Today. Kiểm tra kết nối rồi thử lại.';
@@ -26,6 +28,18 @@ export const useToday = create<TodayState>((set, get) => ({
       if (changes === before) set({ ids });
     } catch (error) {
       console.warn('Không tải được dấu Today.', error);
+    }
+  },
+  reorder: async (ids) => {
+    changes++;
+    const before = get().ids;
+    set({ ids: [...ids, ...before.filter((id) => !ids.includes(id))] });
+    try {
+      await saveTodayOrder(ids);
+    } catch (error) {
+      console.warn('Không lưu được thứ tự Today.', error);
+      set({ ids: before });
+      floatMessage.show({ content: 'Không lưu được thứ tự Today. Kiểm tra kết nối rồi thử lại.', highlight: 'error', timeout: 5 });
     }
   },
   toggle: async (id, on) => {

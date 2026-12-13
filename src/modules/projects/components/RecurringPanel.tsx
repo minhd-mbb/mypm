@@ -1,4 +1,4 @@
-import { RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { RotateCcw, Save, Trash2, X } from '../../../shared/ui/icons';
 import { useEffect, useState } from 'react';
 import { formatDate, todayIso } from '../../../shared/lib/dates';
 import { floatMessage } from '../../../shared/lib/floatMessage';
@@ -310,8 +310,9 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
 
         <label className="block">
           <span className={LABEL}>Mô tả</span>
-          <textarea
-            className="field min-h-28 w-full"
+          <input
+            type="text"
+            className="field w-full"
             maxLength={MAX_DESCRIPTION_LENGTH}
             value={draft.description}
             onChange={(event) => edit({ description: event.target.value })}
@@ -326,7 +327,7 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
           size="sm"
           variant="primary"
           className={BAR_BUTTON}
-          iconStart={<Save className="size-4" />}
+          icon={<Save className="size-4" />}
           disabled={!dirty || blocked}
           loading={saving}
           onClick={() => void submit()}
@@ -337,7 +338,7 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
           size="sm"
           variant="neutral"
           className={BAR_BUTTON}
-          iconStart={<RotateCcw className="size-4" />}
+          icon={<RotateCcw className="size-4" />}
           disabled={!dirty || saving}
           onClick={() => {
             setDraft(initial);
@@ -356,7 +357,7 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
             size="sm"
             variant="danger"
             className={`${BAR_BUTTON} ml-auto`}
-            iconStart={<Trash2 className="size-4" />}
+            icon={<Trash2 className="size-4" />}
             onClick={() => setDeleting(true)}
           >
             Xóa

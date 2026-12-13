@@ -1,10 +1,10 @@
-import { CalendarHeart, Database, Palette, Users, type LucideIcon } from 'lucide-react';
+import { CalendarHeart, Database, Palette, Users, type AppIcon } from '../../../shared/ui/icons';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { useSession } from '../../../shared/auth/session';
 import { ModuleFrame } from '../../../shared/layout/ModuleFrame';
 
-const PAGES: { path: string; label: string; icon: LucideIcon; superadmin?: boolean }[] = [
+const PAGES: { path: string; label: string; icon: AppIcon; superadmin?: boolean }[] = [
   { path: 'appearance', label: 'Giao diện', icon: Palette },
   { path: 'data', label: 'Dữ liệu', icon: Database },
   { path: 'holidays', label: 'Ngày lễ', icon: CalendarHeart, superadmin: true },

@@ -74,6 +74,7 @@ function RecurringMonth({ scopeId, onOpen, onAdd }: MonthProps) {
         plugins={[dayGridPlugin, classicTheme]}
         initialView="dayGridMonth"
         locale={viLocale}
+        buttonClass="toolbar-chip"
         height="100%"
         headerToolbar={{ left: 'title', right: onAdd ? 'add today prev,next' : 'today prev,next' }}
         buttons={onAdd ? { add: { text: 'Thêm Công việc', click: onAdd } } : {}}
@@ -116,6 +117,7 @@ export default function RecurringView() {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
         <SegmentedControl<Mode>
+          variant="toolbar"
           label="Kiểu xem Recurring"
           value={mode}
           options={[

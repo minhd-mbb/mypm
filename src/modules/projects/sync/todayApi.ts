@@ -22,3 +22,13 @@ export async function saveToday(itemId: string, on: boolean): Promise<void> {
   const { error } = (await response.json().catch(() => ({}))) as { error?: unknown };
   throw new Error(typeof error === 'string' ? error : `API trả mã ${response.status}.`);
 }
+
+export async function saveTodayOrder(itemIds: readonly string[]): Promise<void> {
+  const response = await apiFetch('/api/today/order', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ itemIds }),
+    signal: timeout(),
+  });
+  if (!response.ok) throw new Error(`API trả mã ${response.status}.`);
+}

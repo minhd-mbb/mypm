@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, type LucideIcon } from 'lucide-react';
+import { CircleAlert, CircleCheck, type AppIcon } from '../../../shared/ui/icons';
 import { formatDate } from '../../../shared/lib/dates';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { occurrenceState, type OccurrenceState, type RecurringTask } from '../domain/recurrence';
@@ -6,7 +6,7 @@ import { occurrenceState, type OccurrenceState, type RecurringTask } from '../do
 /** Màu (cùng token với trạng thái), icon và chữ đọc của từng tình trạng. Không chỉ truyền đạt bằng màu. */
 /** `unknown`: chưa tải dấu của ngày này nên chưa biết đã làm hay bỏ lỡ. */
 type Look = OccurrenceState | 'unknown';
-const LOOK: Record<Look, { color: string; Icon: LucideIcon | null; label: string; extra: string; legend: string }> = {
+const LOOK: Record<Look, { color: string; Icon: AppIcon | null; label: string; extra: string; legend: string }> = {
   done: { color: 'status-done', Icon: CircleCheck, label: 'đã làm', extra: '', legend: 'Đã làm' },
   missed: { color: 'status-cancelled', Icon: CircleAlert, label: 'bỏ lỡ', extra: '', legend: 'Bỏ lỡ' },
   today: { color: 'status-in_progress', Icon: null, label: 'hôm nay, chưa làm', extra: 'ring-1 ring-(--st-border)', legend: 'Hôm nay' },

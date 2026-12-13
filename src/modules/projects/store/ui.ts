@@ -23,6 +23,8 @@ interface Remembered {
   lock: string | null;
   /** Cột đang sort ở Danh sách; `null` là theo Rank. */
   listSort: Sort | null;
+  /** Danh sách xem như thư mục: chỉ cấp ngay dưới node đang chọn. */
+  folder: boolean;
   /** Cột đang sort ở view Excel. */
   sheetSort: Sort | null;
   /** Độ rộng cột view Excel đã kéo (phần trăm); `null` là mặc định. */
@@ -38,6 +40,7 @@ interface ProjectsUiState extends Remembered {
   setLock: (id: string | null) => void;
   setListSort: (sort: Sort | null) => void;
   setSheetSort: (sort: Sort | null) => void;
+  setFolder: (folder: boolean) => void;
   setSheetWidths: (widths: number[] | null) => void;
   /** Bộ lọc dùng chung cho các view. Không lưu lại. */
   filter: StatusFilter;
@@ -48,7 +51,7 @@ interface ProjectsUiState extends Remembered {
 
 /** Số khóa nhiều nhất nhận từ bộ nhớ trình duyệt cho mỗi bảng. */
 const MAX_ENTRIES = 10000;
-const OUTLINE_KEY = /^(list|gantt|mindmap):(.+)$/;
+const OUTLINE_KEY = /^(list|gantt|mindmap|today):(.+)$/;
 
 const isSort = (value: unknown): value is Sort => {
   const sort = value as Partial<Sort> | null;
@@ -84,6 +87,7 @@ function restore(persisted: unknown): Partial<Remembered> {
     lock: isId(saved.lock) ? saved.lock : null,
     listSort: restoreSort(saved.listSort),
     sheetSort: restoreSort(saved.sheetSort),
+    folder: saved.folder === true,
     sheetWidths: isWidths(saved.sheetWidths) ? [...saved.sheetWidths] : null,
   };
 }
@@ -99,9 +103,11 @@ export const useProjectsUi = create<ProjectsUiState>()(
       lock: null,
       listSort: null,
       sheetSort: null,
+      folder: false,
       sheetWidths: null,
       setListSort: (listSort) => set({ listSort }),
       setSheetSort: (sheetSort) => set({ sheetSort }),
+      setFolder: (folder) => set({ folder }),
       setSheetWidths: (sheetWidths) => set({ sheetWidths }),
       setLock: (lock) => set({ lock }),
       setLastView: (lastView) => set({ lastView }),
@@ -131,6 +137,7 @@ export const useProjectsUi = create<ProjectsUiState>()(
         lock,
         listSort,
         sheetSort,
+        folder,
         sheetWidths,
       }): Remembered => ({
         lastView,
@@ -141,6 +148,7 @@ export const useProjectsUi = create<ProjectsUiState>()(
         lock,
         listSort,
         sheetSort,
+        folder,
         sheetWidths,
       }),
       merge: (persisted, current) => ({ ...current, ...restore(persisted) }),

@@ -1,4 +1,4 @@
-import { ClipboardCheck, RefreshCw } from 'lucide-react';
+import { ClipboardCheck, RefreshCw } from '../../shared/ui/icons';
 import { useRef, useState, type FormEvent } from 'react';
 import { useSession, type Captcha } from '../../shared/auth/session';
 import { Button } from '../../shared/ui/Button';
@@ -96,7 +96,7 @@ export function LoginPage() {
                 height={64}
                 className="rounded-md border border-line"
               />
-              <Button variant="ghost" iconStart={<RefreshCw className="size-4" />} onClick={() => void change()}>
+              <Button variant="ghost" icon={<RefreshCw className="size-4" />} onClick={() => void change()}>
                 Đổi mã
               </Button>
             </div>

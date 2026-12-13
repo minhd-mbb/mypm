@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
-import { KeyRound, LogOut } from 'lucide-react';
+import { KeyRound, LogOut } from '../../shared/ui/icons';
 import { useState } from 'react';
 import { useSession } from '../../shared/auth/session';
 import { Button } from '../../shared/ui/Button';
@@ -28,7 +28,7 @@ export function UserMenu({ layout }: { layout: 'rail' | 'list' }) {
       <Button
         variant="ghost"
         className={ITEM}
-        iconStart={<KeyRound className="size-5" />}
+        icon={<KeyRound className="size-5" />}
         onClick={() => {
           setOpen(false);
           openChange();
@@ -39,7 +39,7 @@ export function UserMenu({ layout }: { layout: 'rail' | 'list' }) {
       <Button
         variant="ghost"
         className={ITEM}
-        iconStart={<LogOut className="size-5" />}
+        icon={<LogOut className="size-5" />}
         loading={busy}
         onClick={() => {
           setOpen(false);

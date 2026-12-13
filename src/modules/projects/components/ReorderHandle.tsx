@@ -1,4 +1,4 @@
-import { GripVertical } from 'lucide-react';
+import { GripVertical } from '../../../shared/ui/icons';
 import type { ButtonHTMLAttributes, KeyboardEvent } from 'react';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 
@@ -30,7 +30,7 @@ export function ReorderHandle({ label, onMove, dragProps, className = '' }: Prop
       <button
         type="button"
         aria-label={label}
-        className={`inline-flex size-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted hover:bg-slate-200 active:cursor-grabbing pointer-coarse:hidden dark:hover:bg-slate-700 ${className}`}
+        className={`inline-flex size-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-muted hover:bg-slate-200 active:cursor-grabbing pointer-coarse:hidden dark:hover:bg-slate-700 ${className}`}
         onKeyDown={onKeyDown}
         {...dragProps}
       >

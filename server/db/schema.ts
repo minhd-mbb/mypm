@@ -48,6 +48,8 @@ export const items = pgTable(
     name: text('name').notNull(),
     description: text('description').notNull().default(''),
     assignee: text('assignee').notNull().default(''),
+    /** Mục phải xong trước; duy nhất nên mỗi mục chỉ có một mục sau. */
+    predecessorId: text('predecessor_id').references((): AnyPgColumn => items.id, { onDelete: 'set null' }),
     startDate: date('start_date', { mode: 'string' }),
     endDate: date('end_date', { mode: 'string' }),
     status: text('status').notNull(),
@@ -61,9 +63,12 @@ export const items = pgTable(
   },
   (table) => [
     unique('items_parent_no_unique').on(table.parentId, table.no),
+    unique('items_predecessor_unique').on(table.predecessorId),
+    check('items_predecessor_check', sql`${table.predecessorId} <> ${table.id}`),
     index('items_parent_sort_index').on(table.parentId, table.sortOrder),
     check('items_type_check', oneOf(table.type, TYPES)),
     check('items_status_check', oneOf(table.status, STATUSES)),
+    check('items_description_check', sql`char_length(${table.description}) <= ${sql.raw(String(MAX_DESCRIPTION_LENGTH))}`),
     check('items_assignee_check', sql`char_length(${table.assignee}) <= ${sql.raw(String(MAX_ASSIGNEE_LENGTH))}`),
     check('items_progress_check', sql`${table.progress} between 0 and 100`),
     check('items_dates_check', sql`${table.endDate} >= ${table.startDate}`),
@@ -282,6 +287,8 @@ export const todayMarks = pgTable(
       .notNull()
       .references(() => items.id, { onDelete: 'cascade' }),
     markedAt: timestamp('marked_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Thứ tự ưu tiên trong view Today, nhỏ đứng trước. */
+    position: integer('position').notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.userId, table.itemId] })],
 );

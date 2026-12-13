@@ -1,5 +1,5 @@
 /** Dấu Today của người dùng đang đăng nhập. Mục ngoài phạm vi thì như không có. */
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, eq, max, sql } from 'drizzle-orm';
 import { MAX_TODAY_MARKS } from '../../src/modules/projects/domain/today';
 import type { Database } from '../db/client';
 import { todayMarks } from '../db/schema';
@@ -16,7 +16,7 @@ export async function list(db: Database, actor: Actor): Promise<string[]> {
     .select({ itemId: todayMarks.itemId })
     .from(todayMarks)
     .where(mine(actor.id))
-    .orderBy(asc(todayMarks.markedAt))
+    .orderBy(asc(todayMarks.position), asc(todayMarks.markedAt), asc(todayMarks.itemId))
     .limit(MAX_TODAY_MARKS);
   const ids = rows.map((row) => row.itemId);
   if (actor.role === 'superadmin') return ids;
@@ -33,9 +33,24 @@ export async function mark(db: Database, actor: Actor, itemId: string): Promise<
     .from(todayMarks)
     .where(and(mine(actor.id), eq(todayMarks.itemId, itemId)));
   if (existing) return;
-  const [{ total }] = await db.select({ total: count() }).from(todayMarks).where(mine(actor.id));
+  const [{ total, last }] = await db
+    .select({ total: count(), last: max(todayMarks.position) })
+    .from(todayMarks)
+    .where(mine(actor.id));
   if (total >= MAX_TODAY_MARKS) throw new RuleError(FULL);
-  await db.insert(todayMarks).values({ userId: actor.id, itemId }).onConflictDoNothing();
+  // Dấu mới xuống cuối thứ tự ưu tiên.
+  await db.insert(todayMarks).values({ userId: actor.id, itemId, position: (last ?? 0) + 1 }).onConflictDoNothing();
+}
+
+/** Xếp lại thứ tự ưu tiên theo danh sách gửi lên; một câu lệnh. Mã không phải dấu của người này thì không đụng tới. */
+export async function reorder(db: Database, userId: string, itemIds: readonly string[]): Promise<void> {
+  const rows = sql.join(
+    itemIds.map((id, index) => sql`(${id}::text, ${index + 1}::int)`),
+    sql`, `,
+  );
+  await db.execute(sql`
+    update ${todayMarks} set position = o.n from (values ${rows}) as o(id, n)
+    where ${todayMarks.userId} = ${userId} and ${todayMarks.itemId} = o.id`);
 }
 
 export async function unmark(db: Database, userId: string, itemId: string): Promise<void> {

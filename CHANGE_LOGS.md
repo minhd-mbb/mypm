@@ -27,6 +27,22 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Module Dự án: nút ẩn, hiện cây thư mục trên màn hình rộng (REQ-20261213-13).
 - Calendar: kéo thả badge hoặc hình tròn để đổi ngày kết thúc, có Hoàn tác (REQ-20261213-14).
 - Thanh chọn view: màn hẹp hơn 1536px chỉ hiện chữ của view đang mở; thanh dưới trên điện thoại cuộn ngang.
+- Nút thanh công cụ của mọi view cùng kiểu với nút lọc trạng thái (component `ToolbarButton`); "Mở đến" sáng theo cấp đang mở (REQ-20261213-15).
+- Danh sách có **Folder mode**: xem một cấp, bấm dòng để đi vào, **Lên một cấp** để quay ra (REQ-20261213-16).
+- Gantt: cột Tên tự vừa nội dung (tối đa nửa khung), nút khoanh nhánh thay mũi tên, bấm chỗ trống để đóng mở (REQ-20261213-17).
+- Gantt: cột Tên rộng cố định, không co giãn theo node đang chọn; bấm đúp mép kéo để đặt vừa nội dung (REQ-20261213-18).
+- Mọi nút dạng viên thuốc không viền, chữ IN HOA, icon bên phải; đổi Lucide sang Phosphor (`@phosphor-icons/react`), ghi quy định vào `AGENTS.md` (REQ-20261213-19).
+- View Today: mỗi mục một card, kéo thả xếp ưu tiên riêng, mở cây cấp dưới và check-in trong card (REQ-20261213-20).
+- Nút phóng to, thu nhỏ, về 100%, toàn màn hình trên avatar; kéo thả, Mindmap, bảng nổi chỉnh theo mức zoom (REQ-20261213-21).
+- Theme Tokyo Night thành Pastel Brown (mocha); khung cột Today ở Kanban nền tối (REQ-20261213-22).
+- Ô nhập ở bảng Chi tiết to hơn 50%; mô tả một dòng, tối đa 256 ký tự. **Migration 0016 cắt mô tả cũ**, cần sao lưu trước (REQ-20261213-23).
+- Theo phản hồi: ô nhập trở về cỡ thường; ô chọn (kể cả Trạng thái) dạng viên thuốc như nút; Kanban bỏ nền tối khung ngoài cột Today, làm đậm khung chứa card (REQ-20261213-22, 23).
+- Thiết kế (chờ duyệt): nút view chỉ còn icon, đường kẻ cây thư mục, cột khoanh riêng (`docs/superpowers/specs/2026-12-13-view-icons-tree-lines-design.md`).
+- Nút chọn view chỉ còn icon, có tooltip hiện ngay (REQ-20261213-24).
+- Cây bên trái, Danh sách, Gantt: đường chấm và dấu `+`/`−` (`TreeGuides`, thay `Toggle`); nút khoanh ở cột riêng (REQ-20261213-25).
+- Nút chọn view: icon to hơn (20px), nét đậm, các nút cách nhau (REQ-20261213-24).
+- Thiết kế (chờ duyệt): Dependency giữa các mục cùng cấp (`docs/superpowers/specs/2026-12-13-dependency-design.md`).
+- Dependency: nút ở Danh sách, Gantt mở popup cây thư mục để nối hai mục cùng cấp; ngày mục sau tự theo mục trước, chặn In Progress/Done khi mục trước chưa xong, mũi tên Gantt, mục "Kết nối" ở Chi tiết (REQ-20261213-26). Migration `0017_item_predecessor`: **chạy `db:migrate` trên Supabase trước khi push**.
 
 ## 2026-12-12
 

@@ -1,5 +1,5 @@
 import * as RadixToast from '@radix-ui/react-toast';
-import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from './icons';
 import { useSyncExternalStore } from 'react';
 import { byPriority, floatMessage, useFloatMessages, type FloatItem, type FloatLocation } from '../lib/floatMessage';
 import { frostProps } from '../lib/frosted';

@@ -15,6 +15,7 @@ import { AuthGate } from './auth/AuthGate';
 import { LoginPage } from './auth/LoginPage';
 import { UserMenu } from './auth/UserMenu';
 import { FeedbackButton } from './feedback/FeedbackButton';
+import { DisplayControls } from './DisplayControls';
 import { ErrorBoundary } from './ErrorBoundary';
 import { canAccess, MODULES } from './modules';
 import { ModuleSwitcher } from './ModuleSwitcher';
@@ -23,6 +24,7 @@ const shell = {
   renderModuleMenu: (onNavigate: () => void) => (
     <>
       <ModuleSwitcher layout="list" onNavigate={onNavigate} />
+      <DisplayControls layout="list" />
       <UserMenu layout="list" />
     </>
   ),
@@ -59,7 +61,10 @@ function Shell() {
           <AuthGate login={<LoginPage />}>
             <aside className="hidden w-16 shrink-0 flex-col items-center justify-between border-r border-line bg-surface pb-2 lg:flex">
               <ModuleSwitcher layout="rail" />
-              <UserMenu layout="rail" />
+              <div className="flex flex-col items-center gap-2">
+                <DisplayControls layout="rail" />
+                <UserMenu layout="rail" />
+              </div>
             </aside>
             <ErrorBoundary key={moduleId}>
               <Suspense fallback={<div className="flex-1"><EmptyState tone="loading" title="Đang tải…" /></div>}>

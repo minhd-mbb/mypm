@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { addDays, todayIso, weekday } from '../../../shared/lib/dates';
-import { Button } from '../../../shared/ui/Button';
 import { EmptyState } from '../../../shared/ui/EmptyState';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { occurrencesBetween } from '../domain/recurrence';
 import { shownIn } from '../domain/recurringScope';
 import { useData } from '../store/data';
@@ -62,14 +62,8 @@ export function RecurringWeek({ scopeId, onOpen, onAdd }: Props) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
-        {onAdd && (
-          <Button size="sm" onClick={onAdd}>
-            Thêm Công việc
-          </Button>
-        )}
-        <Button size="sm" onClick={scrollToToday}>
-          Hôm nay
-        </Button>
+        {onAdd && <ToolbarButton onClick={onAdd}>Thêm Công việc</ToolbarButton>}
+        <ToolbarButton onClick={scrollToToday}>Hôm nay</ToolbarButton>
       </div>
       <div className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface">
         {rows.length === 0 ? (

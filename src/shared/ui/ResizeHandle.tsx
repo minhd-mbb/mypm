@@ -1,3 +1,4 @@
+import { toCssPx } from '../lib/display';
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
 
 export interface ResizeHandleProps {
@@ -13,6 +14,8 @@ export interface ResizeHandleProps {
   resetValue: number;
   /** Nơi dùng giữ giá trị trong khoảng `min`–`max`. */
   onChange: (value: number) => void;
+  /** Thay cho việc về `resetValue` khi bấm đúp. */
+  onReset?: () => void;
   /** Đặt vị trí của mép kéo. */
   className?: string;
   style?: CSSProperties;
@@ -27,6 +30,7 @@ export function ResizeHandle({
   step,
   resetValue,
   onChange,
+  onReset,
   className = '',
   style,
 }: ResizeHandleProps) {
@@ -54,7 +58,7 @@ export function ResizeHandle({
       className={`w-2 cursor-col-resize touch-none select-none hover:bg-primary/40 focus-visible:bg-primary/60 focus-visible:outline-none active:bg-primary/60 ${className}`}
       style={style}
       onKeyDown={onKeyDown}
-      onDoubleClick={() => onChange(resetValue)}
+      onDoubleClick={() => (onReset ? onReset() : onChange(resetValue))}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.preventDefault();
@@ -63,7 +67,7 @@ export function ResizeHandle({
         drag.current = { x: e.clientX, width: value };
       }}
       onPointerMove={(e) => {
-        if (drag.current) onChange(drag.current.width + e.clientX - drag.current.x);
+        if (drag.current) onChange(drag.current.width + toCssPx(e.clientX - drag.current.x));
       }}
       onPointerUp={stop}
       onPointerCancel={stop}

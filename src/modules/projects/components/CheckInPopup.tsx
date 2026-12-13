@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
-import { CircleCheck, ScrollText, X } from 'lucide-react';
+import { CircleCheck, ScrollText, X } from '../../../shared/ui/icons';
 import { useRef, useState, type FormEvent, type ReactElement } from 'react';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { Button } from '../../../shared/ui/Button';

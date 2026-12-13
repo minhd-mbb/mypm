@@ -1,4 +1,4 @@
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen } from '../ui/icons';
 import { useContext, useState, type ReactNode } from 'react';
 import { nextTheme, themeOf, useTheme } from '../theme';
 import { Button } from '../ui/Button';

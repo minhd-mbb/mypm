@@ -1,3 +1,4 @@
+import { toCssPx } from '../../../shared/lib/display';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin from '@fullcalendar/react/interaction';
@@ -65,6 +66,7 @@ export default function CalendarView({ tree }: { tree: Tree }) {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
         <SegmentedControl<Mode>
+          variant="toolbar"
           label="Kiểu xem Calendar"
           value={mode}
           options={[
@@ -114,6 +116,7 @@ function Month({ due, onOpen }: Props) {
         }}
         initialView="dayGridMonth"
         locale={viLocale}
+        buttonClass="toolbar-chip"
         height="100%"
         headerToolbar={{ left: 'title', right: 'today prev,next' }}
         events={events}
@@ -256,7 +259,7 @@ function Week({ due, onOpen }: Props) {
                         className={`status-${node.status} inline-block size-4 rounded-full bg-(--st-border) align-middle ${FOCUS} ${
                           rightsOf(node.id).edit ? 'cursor-grab' : 'cursor-pointer'
                         } ${drag?.id === node.id ? 'relative z-20 cursor-grabbing! shadow-lg' : 'transition-transform duration-200'}`}
-                        style={drag?.id === node.id ? { transform: `translateX(${drag.dx}px) scale(1.25)` } : undefined}
+                        style={drag?.id === node.id ? { transform: `translateX(${toCssPx(drag.dx)}px) scale(1.25)` } : undefined}
                         {...dragProps(node)}
                       />
                     )}

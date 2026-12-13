@@ -1,7 +1,10 @@
-import { ArrowDown, ArrowUp, SquareDashed } from 'lucide-react';
+import { ArrowDown, ArrowUp, CornerLeftUp, Folder, SquareDashed } from '../../../shared/ui/icons';
+import { treeGuides } from '../../../shared/lib/treeGuides';
+import { TreeGuides } from '../../../shared/ui/TreeGuides';
 import { useEffect, useMemo, useState } from 'react';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { PercentSlider } from '../../../shared/ui/PercentSlider';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { AddButton } from '../components/AddButton';
 import { DaysInput } from '../components/DaysInput';
@@ -22,6 +25,8 @@ import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
 import { useProjectRoute } from '../routing';
 import { ExportButton } from '../components/ExportButton';
+import { DependencyButton } from '../components/DependencyButton';
+import { useLock } from '../store/useLock';
 import { OpenToButtons } from './OpenToButtons';
 import { useOutline } from './useOutline';
 import { REORDER_AREA, REORDER_ROW, useReorder } from './useReorder';
@@ -33,13 +38,28 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
   const sort = useProjectsUi((s) => s.listSort);
   const setSort = useProjectsUi((s) => s.setListSort);
   const tree = useMemo(() => sortTree(ranked, sort), [ranked, sort]);
-  const { rows, toggle, openTo, levels, empty, filtering } = useOutline('list', tree, 'epic');
-  const { openDetail, scopeId } = useProjectRoute();
+  const { rows: outlineRows, toggle, openTo, levels, empty, filtering, openLevel, visibleRoots, childrenOf, isContext } = useOutline('list', tree, 'epic');
+  const { openDetail, scopeId, setScope } = useProjectRoute();
+  const folder = useProjectsUi((s) => s.folder);
+  const setFolder = useProjectsUi((s) => s.setFolder);
+  const lockId = useLock();
+  const current = scopeId ? tree.byId[scopeId] : undefined;
+  // Folder mode: một cấp ngay dưới node đang đứng, không đóng mở.
+  const rows = folder
+    ? (current ? childrenOf(current.id) : visibleRoots).map((id) => ({
+        node: tree.byId[id],
+        depth: 0,
+        open: false,
+        expandable: false,
+        context: isContext(id),
+      }))
+    : outlineRows;
   const setDates = useData((s) => s.setDates);
   const setStart = useData((s) => s.setStart);
   const setProgress = useData((s) => s.setProgress);
   const setDuration = useData((s) => s.setDuration);
   const numbers = rowNumbers(rows.map((r) => r.node));
+  const guides = treeGuides(rows.map((r) => r.depth));
   const reorder = useReorder(tree, rows);
   const rights = useRightsOf();
   useCheckinToday();
@@ -55,10 +75,12 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
   const focusId = useProjectsUi((s) => s.focus[focusKey] ?? null);
   const setFocus = useProjectsUi((s) => s.setFocus);
   const setFocusId = (id: string | null) => setFocus(focusKey, id);
-  const range = branchRange(
-    rows.map(({ node, depth, expandable }) => ({ id: node.id, depth, expandable })),
-    focusId,
-  );
+  const range = folder
+    ? null
+    : branchRange(
+        rows.map(({ node, depth, expandable }) => ({ id: node.id, depth, expandable })),
+        focusId,
+      );
 
   /** Tiêu đề cột bấm để sort: tăng → giảm → bỏ. */
   const sortHead = (key: SortKey, label: string, className: string) => {
@@ -82,17 +104,39 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
-          <OpenToButtons
-            levels={levels}
-            onPick={(level) => {
-              setFocusId(null);
-              openTo(level);
-            }}
-          />
+          {folder ? (
+            <>
+              <ToolbarButton
+                icon={<CornerLeftUp className="size-3.5" aria-hidden />}
+                disabled={!current || current.id === lockId}
+                onClick={() => setScope(current?.parentId ?? null)}
+              >
+                Lên một cấp
+              </ToolbarButton>
+              {current && <AddButton node={current} className="opacity-100!" />}
+            </>
+          ) : (
+            <OpenToButtons
+              levels={levels}
+              active={openLevel}
+              onPick={(level) => {
+                setFocusId(null);
+                openTo(level);
+              }}
+            />
+          )}
           <ExportButton
             name="danh-sach"
             rows={() => rows.map(({ node, depth }) => ({ node, depth, no: numbers[node.id] ?? '' }))}
           />
+          <DependencyButton />
+          <ToolbarButton
+            icon={<Folder className="size-3.5" aria-hidden />}
+            aria-pressed={folder}
+            onClick={() => setFolder(!folder)}
+          >
+            Folder mode
+          </ToolbarButton>
         </div>
         <StatusLegend />
       </div>
@@ -106,6 +150,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
             <thead className="sticky top-0 z-10 bg-slate-100 text-[11px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
               <tr className="text-center whitespace-nowrap uppercase [&>th]:px-2 [&>th]:py-2 [&>th]:font-medium">
                 <th className="w-14 px-1.5! md:w-11">TT</th>
+                {!folder && <th aria-label="Khoanh nhánh" className="w-8 px-0!" />}
                 {sortHead('name', 'Công việc', '')}
                 {sortHead('status', 'Trạng thái', 'hidden w-25 md:table-cell')}
                 <th className="hidden w-32 md:table-cell pointer-coarse:w-59">Chuyển</th>
@@ -118,10 +163,12 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ node, depth, expandable, context }, index) => {
+              {rows.map(({ node, open, expandable, context }, index) => {
                 const { dropLine, draggedRows } = reorder;
                 const dropEdge = dropLine?.index === index ? dropLine.edge : null;
                 const beingDragged = !!draggedRows && index >= draggedRows.from && index <= draggedRows.to;
+                // Folder mode: bấm chỗ trống là đi vào trong; Subtask không có cấp dưới.
+                const enterable = folder && node.type !== 'subtask';
                 // Đang khoanh nhánh thì chỉ nhóm của nó hiện thông tin từ cột Trạng thái, có khung bao.
                 const inGroup = !!range && index >= range.from && index <= range.to;
                 const detailed = !range || inGroup;
@@ -178,7 +225,13 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                     onClickCapture={() => {
                       if (range && !inGroup) setFocusId(null);
                     }}
-                    className={`group h-(--row-h) border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''} ${beingDragged ? 'opacity-50' : ''} ${dropEdge === 'top' ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-primary)]' : ''} ${dropEdge === 'bottom' ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-primary)]' : ''}`}
+                    // Folder mode: bấm chỗ trống ở cột nào cũng đi vào. Bỏ qua ô nhập, nút và bảng nổi mở từ dòng.
+                    onClick={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (!enterable || !e.currentTarget.contains(target)) return;
+                      if (!target.closest('button, input, select, textarea, a, label')) setScope(node.id);
+                    }}
+                    className={`group h-(--row-h) ${enterable ? 'cursor-pointer' : ''} border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''} ${beingDragged ? 'opacity-50' : ''} ${dropEdge === 'top' ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-primary)]' : ''} ${dropEdge === 'bottom' ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-primary)]' : ''}`}
                   >
                     <td className={`relative px-1.5 py-1 text-xs text-muted tabular-nums md:px-2 ${tone.row} ${frame('border-l border-l-primary')}`}>
                       {/* Tay nắm nổi ở mép trái ô, hiện khi trỏ vào dòng hoặc khi được chọn bằng bàn phím. */}
@@ -192,6 +245,23 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                       )}
                       {numbers[node.id]}
                     </td>
+                    {!folder && (
+                      <td className={`py-1 text-center ${tone.row} ${frame()}`}>
+                        {expandable && (
+                          <Tooltip content="Khoanh nhánh">
+                            <button
+                              type="button"
+                              aria-label="Khoanh nhánh"
+                              aria-pressed={framed}
+                              className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 ${framed ? 'bg-selected text-selected-ink' : 'text-muted'}`}
+                              onClick={() => setFocusId(framed ? null : node.id)}
+                            >
+                              <SquareDashed className="size-4" aria-hidden />
+                            </button>
+                          </Tooltip>
+                        )}
+                      </td>
+                    )}
                     {/* Bấm chỗ trống để mở, đóng nhánh; bàn phím dùng nút mũi tên. */}
                     <td
                       className={`relative py-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame()}`}
@@ -199,22 +269,17 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                         if (expandable && !(e.target as HTMLElement).closest('button')) toggle(node);
                       }}
                     >
-                      <div className="flex items-center gap-1.5" style={{ paddingLeft: depth * 14 + 4 }}>
-                        {expandable ? (
-                          <Tooltip content="Khoanh nhánh">
-                            <button
-                              type="button"
-                              aria-label="Khoanh nhánh"
-                              aria-pressed={framed}
-                              className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-slate-200 dark:hover:bg-slate-700 ${framed ? 'bg-selected text-selected-ink' : 'text-muted'}`}
-                              onClick={() => setFocusId(framed ? null : node.id)}
-                            >
-                              <SquareDashed className="size-4" aria-hidden />
-                            </button>
-                          </Tooltip>
+                      <div className="flex items-center gap-1.5 pl-1">
+                        {folder ? (
+                          <Folder className="mx-1 size-4 shrink-0 text-muted" aria-hidden />
                         ) : (
-                          // Giữ chỗ để tên các dòng thẳng cột.
-                          <span aria-hidden className="size-6 shrink-0" />
+                          <TreeGuides
+                            {...guides[index]}
+                            open={expandable ? open : undefined}
+                            onToggle={() => toggle(node)}
+                            label={node.name}
+                            offset={4}
+                          />
                         )}
                         {/* Bảng hẹp thì bỏ nhãn cấp để tên còn đủ chỗ. */}
                         <span className="hidden sm:inline-flex md:@max-[999px]:hidden">
@@ -225,6 +290,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                         </span>
                         <button
                           type="button"
+                          data-row-name
                           className={`min-w-0 cursor-pointer py-1 text-left max-md:truncate md:wrap-break-word hover:text-indigo-600 ${struck ? 'line-through' : 'hover:underline'} ${isParent ? 'font-medium' : ''} ${tone.name}`}
                           onClick={() => openDetail(node.id)}
                         >

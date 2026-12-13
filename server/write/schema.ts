@@ -24,6 +24,7 @@ const fields = z
     name: name.optional(),
     description: text(MAX_DESCRIPTION_LENGTH).optional(),
     assignee: text(MAX_ASSIGNEE_LENGTH).optional(),
+    predecessorId: id.nullable().optional(),
     status: z.enum(STATUSES as [string, ...string[]]).optional(),
     urgent: z.boolean().optional(),
     progress: z.int().min(0).max(100).optional(),

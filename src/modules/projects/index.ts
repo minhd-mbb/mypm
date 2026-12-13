@@ -1,5 +1,5 @@
 /** Cửa công khai của module Dự án: bên ngoài chỉ được import từ file này. */
-import { FolderKanban } from 'lucide-react';
+import { FolderKanban } from '../../shared/ui/icons';
 import { lazy } from 'react';
 import type { ModuleDefinition } from '../../shared/module';
 export { SaveStatus as ProjectsStatus } from './sync/SaveStatus';

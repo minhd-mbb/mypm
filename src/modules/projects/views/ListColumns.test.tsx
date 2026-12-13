@@ -48,6 +48,7 @@ describe('Danh sách: cột', () => {
     show();
     expect(heads().map((th) => th.textContent)).toEqual([
       'TT',
+      '',
       'Công việc',
       'Trạng thái',
       'Chuyển',

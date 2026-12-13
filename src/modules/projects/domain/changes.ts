@@ -8,6 +8,8 @@ export type PatchFields = Partial<
   /** `null`: xóa ngày. */
   start?: string | null;
   end?: string | null;
+  /** `null`: bỏ kết nối với mục trước. */
+  predecessorId?: string | null;
 };
 
 export type Change =
@@ -49,5 +51,5 @@ export interface SaveResult {
 
 export const MAX_CHANGES = 500;
 export const MAX_NAME_LENGTH = 200;
-export const MAX_DESCRIPTION_LENGTH = 10000;
+export const MAX_DESCRIPTION_LENGTH = 256;
 export const MAX_ASSIGNEE_LENGTH = 100;

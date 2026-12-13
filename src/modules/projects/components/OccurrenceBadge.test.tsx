@@ -23,8 +23,8 @@ describe('OccurrenceLegend', () => {
       'status-in_progress',
       'status-todo',
     ]);
-    expect(items[0].querySelector('.lucide-circle-check')).not.toBeNull();
-    expect(items[1].querySelector('.lucide-circle-alert')).not.toBeNull();
+    expect(items[0].querySelector('[data-icon=\"circle-check\"]')).not.toBeNull();
+    expect(items[1].querySelector('[data-icon=\"circle-alert\"]')).not.toBeNull();
     expect(within(list).queryByRole('button')).toBeNull();
   });
 });
@@ -39,8 +39,8 @@ describe('OccurrenceBadge', () => {
   });
 
   it.each([
-    ['đã làm', addDays(TODAY, -2), true, 'status-done', '.lucide-circle-check'],
-    ['bỏ lỡ', addDays(TODAY, -2), false, 'status-cancelled', '.lucide-circle-alert'],
+    ['đã làm', addDays(TODAY, -2), true, 'status-done', '[data-icon=\"circle-check\"]'],
+    ['bỏ lỡ', addDays(TODAY, -2), false, 'status-cancelled', '[data-icon=\"circle-alert\"]'],
     ['hôm nay, chưa làm', TODAY, false, 'status-in_progress', null],
     ['chưa đến ngày', addDays(TODAY, 2), false, 'status-todo', null],
   ])('trạng thái %s: màu, icon và tên đọc', (label, date, marked, color, icon) => {
