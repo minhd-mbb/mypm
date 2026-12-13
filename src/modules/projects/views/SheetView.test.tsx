@@ -40,6 +40,8 @@ const rename = async (id: string, name: string) => {
 
 beforeEach(() => {
   resetStore();
+  // jsdom không có; bấm vào tay kéo đổi độ rộng cột sẽ gọi tới.
+  HTMLElement.prototype.setPointerCapture = () => {};
   useSheetDraft.getState().clear();
   useProjectsUi.setState({ expanded: {}, focus: {}, filter: NO_FILTER, lock: null, sheetSort: null, sheetWidths: null });
 });

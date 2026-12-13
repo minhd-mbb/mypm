@@ -280,3 +280,10 @@ export function moveItem(items: Items, id: string, newParentId: string): Items {
   }
   return next;
 }
+
+/** Vì sao không đổi được hạn chót sang `end`; rỗng là đổi được. */
+export function endMoveProblem(node: Pick<Computed, 'childIds' | 'start'>, end: string): string {
+  if (node.childIds.length > 0 && !node.start) return 'Mục cha chưa có ngày bắt đầu nên không co giãn được. Sửa ở panel Chi tiết.';
+  if (node.start && end < node.start) return 'Không thể đặt hạn trước ngày bắt đầu.';
+  return '';
+}

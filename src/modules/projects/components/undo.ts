@@ -8,5 +8,5 @@ export const undoMessage = (undo: Undo): string => {
   if (undo.kind === 'delete') return `Đã xóa “${undo.name}”.`;
   return undo.kind === 'status'
     ? `Đã chuyển ${undo.changed} mục sang ${STATUS_LABEL[undo.status]}.`
-    : `Đã co giãn ngày của ${undo.changed} mục cấp dưới.`;
+    : (undo.message ?? `Đã co giãn ngày của ${undo.changed} mục cấp dưới.`);
 };

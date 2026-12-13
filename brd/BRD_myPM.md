@@ -297,9 +297,11 @@ thành **Recurring**, chức năng giữ nguyên.
 |---|---|
 | CAL-01 | View **Calendar**: ngày kết thúc của node đang chọn và mọi cấp dưới; cây bên trái mở tới Task; lọc và lock như các view khác |
 | CAL-02 | Dạng Tháng: mỗi mục một badge ở ngày kết thúc (quá 4 thì "+n"). Dạng Tuần (T-4 … T+10): danh sách bên trái, hình tròn ở cột ngày kết thúc. Bấm thì mở Chi tiết |
+| CAL-03 | Kéo badge (Tháng) hoặc hình tròn (Tuần) sang ngày khác để đổi ngày kết thúc, giữ ngày bắt đầu, có Hoàn tác. Từ chối khi trước ngày bắt đầu, hoặc mục cha chưa có ngày bắt đầu; mục cha co giãn ngày cấp con. Người chỉ xem không kéo được |
 | TDY-01 | Dấu **Today** riêng từng người (người chỉ xem cũng đánh dấu được), một mục một dấu, không lan xuống cấp dưới, giữ tới khi bỏ; tối đa 200 |
 | TDY-02 | Nút Today ở panel Chi tiết; view **Today** liệt kê mọi mục đã đánh dấu, chưa xong trước rồi theo ngày kết thúc |
 | TDY-03 | Kanban có cột Today ngoài cùng bên phải, ngăn bằng đường kẻ; hiện ở mọi phạm vi; kéo card vào thì đánh dấu, trạng thái không đổi; nút × bỏ dấu |
+| NAV-02 | Màn hình rộng: ẩn, hiện cây thư mục của module Dự án bằng nút ở dòng tiêu đề và ở header; nhớ trên trình duyệt |
 
 ### 3.14. Công việc lặp lại trên Lịch — Đã làm
 

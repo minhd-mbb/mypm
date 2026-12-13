@@ -1,4 +1,6 @@
-/** Độ rộng thanh bên người dùng đã chọn, nhớ trên trình duyệt. */
+/** Độ rộng và trạng thái ẩn của thanh bên người dùng đã chọn, nhớ trên trình duyệt. */
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { createStoredWidth } from '../lib/storedWidth';
 
 /** Đủ thấy từ đầu tiên của tên ở cấp sâu nhất trong cây. */
@@ -12,3 +14,14 @@ export const useSidebarWidth = createStoredWidth('mypm-sidebar-width', {
   max: SIDEBAR_MAX,
   initial: SIDEBAR_MAX,
 });
+
+export const useSidebarCollapsed = create<{ collapsed: boolean; setCollapsed: (collapsed: boolean) => void }>()(
+  persist((set) => ({ collapsed: false, setCollapsed: (collapsed) => set({ collapsed }) }), {
+    name: 'mypm-sidebar-collapsed',
+    // Giá trị đã lưu là dữ liệu không tin cậy.
+    merge: (persisted, current) => ({
+      ...current,
+      collapsed: (persisted as { collapsed?: unknown } | undefined)?.collapsed === true,
+    }),
+  }),
+);

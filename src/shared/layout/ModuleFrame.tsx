@@ -1,4 +1,4 @@
-import { Menu } from 'lucide-react';
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useContext, useState, type ReactNode } from 'react';
 import { nextTheme, themeOf, useTheme } from '../theme';
 import { Button } from '../ui/Button';
@@ -7,14 +7,14 @@ import { THEME_ICONS } from '../ui/themeIcons';
 import { Tooltip } from '../ui/Tooltip';
 import { ShellContext } from './ShellContext';
 import { SidebarHandle } from './SidebarHandle';
-import { SIDEBAR_MAX, useSidebarWidth } from './sidebarWidth';
+import { SIDEBAR_MAX, useSidebarCollapsed, useSidebarWidth } from './sidebarWidth';
 
 export interface ModuleFrameProps {
   /** Tên module, hiển thị đầu sidebar. */
   title: string;
   /** Nội dung sidebar; gọi `onNavigate` sau khi chọn để đóng menu trượt. */
   sidebar?: (onNavigate: () => void) => ReactNode;
-  /** Cho kéo mép phải để thu nhỏ thanh bên trên màn hình rộng. */
+  /** Cho kéo mép phải để thu nhỏ, hoặc ẩn hẳn thanh bên trên màn hình rộng. */
   sidebarResizable?: boolean;
   /** Phần bên trái header (đường dẫn, tiêu đề). */
   heading: ReactNode;
@@ -45,16 +45,31 @@ export function ModuleFrame({
   const close = () => setMenuOpen(false);
   const chosenWidth = useSidebarWidth((s) => s.width);
   const sidebarWidth = sidebarResizable ? chosenWidth : SIDEBAR_MAX;
-  const heading2 = <div className="flex h-14 shrink-0 items-center border-b border-line px-4 font-semibold">{title}</div>;
+  const stored = useSidebarCollapsed((s) => s.collapsed);
+  const setCollapsed = useSidebarCollapsed((s) => s.setCollapsed);
+  const collapsed = sidebarResizable && stored;
 
   return (
-    <div className="flex min-w-0 flex-1">
+    <div className="flex min-w-0 flex-1 overflow-hidden">
       {sidebar && (
         <aside
-          className="relative hidden shrink-0 flex-col border-r border-line bg-surface lg:flex"
-          style={{ width: sidebarWidth }}
+          data-collapsed={collapsed}
+          // Trượt bằng margin (không phải width) để kéo đổi độ rộng không bị trễ.
+          className={`relative hidden shrink-0 flex-col border-r border-line bg-surface transition-[margin,visibility] duration-200 lg:flex ${
+            collapsed ? 'invisible' : ''
+          }`}
+          style={{ width: sidebarWidth, marginLeft: collapsed ? -sidebarWidth : 0 }}
         >
-          {heading2}
+          <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line pr-2 pl-4 font-semibold">
+            <span className="truncate">{title}</span>
+            {sidebarResizable && (
+              <Tooltip content="Ẩn cây thư mục">
+                <Button variant="icon" size="sm" aria-label="Ẩn cây thư mục" onClick={() => setCollapsed(true)}>
+                  <PanelLeftClose className="size-5" aria-hidden />
+                </Button>
+              </Tooltip>
+            )}
+          </div>
           <div className="min-h-0 flex-1 overflow-y-auto">{sidebar(close)}</div>
           {sidebarResizable && <SidebarHandle />}
         </aside>
@@ -74,6 +89,19 @@ export function ModuleFrame({
           <Button variant="icon" size="sm" className="lg:hidden" aria-label="Mở menu" onClick={() => setMenuOpen(true)}>
             <Menu className="size-5" />
           </Button>
+          {sidebar && collapsed && (
+            <Tooltip content="Hiện cây thư mục">
+              <Button
+                variant="icon"
+                size="sm"
+                className="hidden lg:inline-flex"
+                aria-label="Hiện cây thư mục"
+                onClick={() => setCollapsed(false)}
+              >
+                <PanelLeftOpen className="size-5" aria-hidden />
+              </Button>
+            </Tooltip>
+          )}
           <div className="flex min-w-0 flex-1 items-center">{heading}</div>
           {actions}
           <Tooltip content={switchLabel}>

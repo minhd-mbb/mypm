@@ -23,6 +23,9 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - **Cài đặt → Ngày lễ** (Superadmin) và API `/api/holidays`; file xuất Gantt đánh dấu ngày lễ. Migration 0014 thêm bảng `holidays`, cần `npm run db:migrate` trước khi phát hành (REQ-20261213-10).
 - View **Lịch** đổi tên thành **Recurring**; thêm view **Calendar** hiện ngày kết thúc của node đang chọn và cấp dưới (REQ-20261213-11). Liên kết cũ `view=calendar` nay mở Calendar mới.
 - Thêm dấu **Today** riêng từng người, view Today và cột Today ở Kanban. Migration 0015 thêm bảng `today_marks`, cần `npm run db:migrate` trước khi phát hành (REQ-20261213-12).
+- Sửa build Cloudflare bị dừng: test đổi độ rộng cột ở view Excel ném lỗi `setPointerCapture` (jsdom không có) nên `vitest` trả lỗi dù mọi test đều qua.
+- Module Dự án: nút ẩn, hiện cây thư mục trên màn hình rộng (REQ-20261213-13).
+- Calendar: kéo thả badge hoặc hình tròn để đổi ngày kết thúc, có Hoàn tác (REQ-20261213-14).
 - Thanh chọn view: màn hẹp hơn 1536px chỉ hiện chữ của view đang mở; thanh dưới trên điện thoại cuộn ngang.
 
 ## 2026-12-12

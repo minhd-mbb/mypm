@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ModuleFrame } from './ModuleFrame';
-import { SIDEBAR_MAX, SIDEBAR_MIN, useSidebarWidth } from './sidebarWidth';
+import { SIDEBAR_MAX, SIDEBAR_MIN, useSidebarCollapsed, useSidebarWidth } from './sidebarWidth';
 
 const KEY = 'mypm-sidebar-width';
 
@@ -104,5 +104,27 @@ describe('thanh bên co giãn', () => {
     const { container } = show(false);
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     expect(container.querySelector('aside')!.style.width).toBe('256px');
+  });
+});
+
+describe('ẩn hiện thanh bên', () => {
+  beforeEach(() => useSidebarCollapsed.setState({ collapsed: false }));
+  const aside = () => document.querySelector('aside')!;
+
+  it('nút ở dòng tiêu đề ẩn đi, nút ở header mở lại; lựa chọn được nhớ', () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Ẩn cây thư mục' }));
+    expect(aside()).toHaveAttribute('data-collapsed', 'true');
+    expect(localStorage.getItem('mypm-sidebar-collapsed')).toContain('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Hiện cây thư mục' }));
+    expect(aside()).toHaveAttribute('data-collapsed', 'false');
+    expect(screen.queryByRole('button', { name: 'Hiện cây thư mục' })).not.toBeInTheDocument();
+  });
+
+  it('module không co giãn được thì không có nút và không bị ẩn', () => {
+    useSidebarCollapsed.setState({ collapsed: true });
+    show(false);
+    expect(screen.queryByRole('button', { name: /cây thư mục/ })).not.toBeInTheDocument();
+    expect(aside()).toHaveAttribute('data-collapsed', 'false');
   });
 });

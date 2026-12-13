@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { logoutGuard, registerLogoutGuard } from '../../../shared/auth/logout';
 import { Unauthorized, useSession } from '../../../shared/auth/session';
-import { dayCount } from '../../../shared/lib/dates';
+import { dayCount, formatShort } from '../../../shared/lib/dates';
 import type { Change, NewBatch, NewItem, SaveResult } from '../domain/changes';
 import { setLeafProgress, storeProgress, withStatus } from '../domain/progress';
 import { rankItems } from '../domain/order';
@@ -37,6 +37,8 @@ export interface StatusUndo {
 export interface DatesUndo {
   kind: 'dates';
   id: number;
+  /** Câu báo riêng khi không phải co giãn cấp dưới. */
+  message?: string;
   /** Số mục cấp dưới bị đổi ngày. */
   changed: number;
   previous: Record<string, Pick<Item, 'start' | 'end'>>;
@@ -86,6 +88,8 @@ interface DataState {
   /** Đổi số ngày, giữ ngày bắt đầu. */
   setDuration: (id: string, days: number) => void;
   shift: (id: string, days: number) => void;
+  /** Đổi ngày kết thúc khi kéo trên Calendar: luôn có Hoàn tác. */
+  moveEnd: (id: string, end: string) => void;
   move: (id: string, newParentId: string) => void;
   /** Đổi Rank: đặt các mục cùng cha theo thứ tự `ids`. */
   reorder: (ids: readonly string[]) => void;
@@ -161,7 +165,7 @@ export const useData = create<DataState>()((set, get) => {
   };
 
   /** Đổi ngày. Chỉ co giãn cấp dưới mới đặt Hoàn tác; dời cả nhánh thì đảo lại được bằng cách dời về. */
-  const changeDates = (id: string, change: (items: Items) => Items) => {
+  const changeDates = (id: string, change: (items: Items) => Items, undoLeaf?: string) => {
     const before = get().items;
     const after = change(before);
     if (after === before) return;
@@ -175,9 +179,10 @@ export const useData = create<DataState>()((set, get) => {
     const previous = Object.fromEntries(
       changed.map((key) => [key, { start: before[key].start, end: before[key].end }]),
     );
+    const message = isParent ? undefined : undoLeaf;
     void commit(
       () => after,
-      resized ? { kind: 'dates', id: ++undoSequence, changed: changed.length, previous } : null,
+      resized || message ? { kind: 'dates', id: ++undoSequence, changed: changed.length, previous, message } : null,
     );
   };
 
@@ -240,6 +245,11 @@ export const useData = create<DataState>()((set, get) => {
     setStart: (id, start) => changeDates(id, (items) => changeStart(items, id, start)),
     setDuration: (id, days) => changeDates(id, (items) => changeDuration(items, id, days)),
     shift: (id, days) => void commit((items) => shiftSubtree(items, id, days)),
+    moveEnd: (id, end) => {
+      const node = buildTree(get().items).byId[id];
+      if (!node) return;
+      changeDates(id, (items) => setRange(items, id, node.start, end), `Đã dời hạn “${node.name}” sang ${formatShort(end)}.`);
+    },
     move: (id, newParentId) => void commit((items) => moveItem(items, id, newParentId)),
     reorder: (ids) => void commit((items) => rankItems(items, ids)),
     applyEdits: (edits) => {

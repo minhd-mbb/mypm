@@ -1,19 +1,24 @@
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
+import interactionPlugin from '@fullcalendar/react/interaction';
 import viLocale from '@fullcalendar/react/locales/vi';
 import classicTheme from '@fullcalendar/react/themes/classic';
-import { useMemo, useState } from 'react';
-import { formatDate, formatShort, todayIso, weekday } from '../../../shared/lib/dates';
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { formatDate, formatShort, isoOfLocalDate, todayIso, weekday } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
+import { floatMessage } from '../../../shared/lib/floatMessage';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
 import { rowTone, StatusLegend, TypeBadge } from '../components/common';
 import { weekWindow } from '../components/RecurringWeek';
 import { isFiltering, matchesFilter } from '../domain/filter';
-import { subtreeIds, type Tree } from '../domain/tree';
+import { endMoveProblem, subtreeIds, type Tree } from '../domain/tree';
 import { STATUS_LABEL, TYPE_LABEL, type Computed } from '../domain/types';
 import { useProjectRoute } from '../routing';
+import { useData } from '../store/data';
+import { useRightsOf } from '../store/rights';
 import { useProjectsUi } from '../store/ui';
+import { useFlip } from './useFlip';
 
 type Mode = 'month' | 'week';
 
@@ -27,7 +32,21 @@ const summary = (node: Due) => `${TYPE_LABEL[node.type]} ${node.name}, ${STATUS_
 const FOCUS =
   'focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none';
 
-/** Lịch hạn chót: ngày kết thúc của node đang chọn và mọi cấp dưới. Chỉ xem, bấm thì mở Chi tiết. */
+/** Con trỏ đi quá khoảng này mới coi là kéo. */
+const DRAG_START = 5;
+
+/** Đổi hạn do kéo thả; trả `false` và báo khi không đổi được. */
+function useMoveEnd() {
+  const moveEnd = useData((s) => s.moveEnd);
+  return (node: Due, end: string): boolean => {
+    const problem = endMoveProblem(node, end);
+    if (problem) floatMessage.show({ content: problem, highlight: 'warning', timeout: 5 });
+    else if (end !== node.end) moveEnd(node.id, end);
+    return !problem;
+  };
+}
+
+/** Lịch hạn chót: ngày kết thúc của node đang chọn và mọi cấp dưới. Bấm thì mở Chi tiết, kéo thì đổi hạn. */
 export default function CalendarView({ tree }: { tree: Tree }) {
   const [mode, setMode] = useState<Mode>('month');
   const { scopeId, openDetail } = useProjectRoute();
@@ -67,16 +86,32 @@ interface Props {
 }
 
 function Month({ due, onOpen }: Props) {
+  const rightsOf = useRightsOf();
+  const move = useMoveEnd();
   const events = useMemo(
-    () => due.map((node) => ({ id: node.id, title: node.name, start: node.end, allDay: true })),
-    [due],
+    () =>
+      due.map((node) => ({
+        id: node.id,
+        title: node.name,
+        start: node.end,
+        allDay: true,
+        editable: rightsOf(node.id).edit,
+      })),
+    [due, rightsOf],
   );
   const byId = useMemo(() => new Map(due.map((node) => [node.id, node])), [due]);
 
   return (
     <div className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface p-2 md:p-3">
       <FullCalendar
-        plugins={[dayGridPlugin, classicTheme]}
+        plugins={[dayGridPlugin, interactionPlugin, classicTheme]}
+        // Chỉ dời ngày, không kéo dài: hạn chót là một ngày.
+        eventDurationEditable={false}
+        dragRevertDuration={300}
+        eventDrop={({ event, revert }) => {
+          const node = byId.get(event.id);
+          if (!node || !event.start || !move(node, isoOfLocalDate(event.start))) revert();
+        }}
         initialView="dayGridMonth"
         locale={viLocale}
         height="100%"
@@ -117,6 +152,59 @@ function Week({ due, onOpen }: Props) {
         .sort((a, b) => a.end.localeCompare(b.end) || a.name.localeCompare(b.name, 'vi') || a.id.localeCompare(b.id)),
     [due, days],
   );
+  const rightsOf = useRightsOf();
+  const move = useMoveEnd();
+  const table = useRef<HTMLTableElement>(null);
+  const press = useRef<{ id: string; x: number; moved: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; dx: number; over: string | null } | null>(null);
+  /** Kéo xong thì trình duyệt còn phát một lần bấm: bỏ qua. */
+  const dragged = useRef(false);
+  // Đổi hạn thì hàng đổi chỗ theo thứ tự ngày: cho trượt thay vì nhảy.
+  useFlip(table, null);
+
+  const dayAt = (x: number): string | null => {
+    for (const el of table.current?.querySelectorAll<HTMLElement>('th[data-day]') ?? []) {
+      const { left, right } = el.getBoundingClientRect();
+      if (x >= left && x < right) return el.dataset.day!;
+    }
+    return null;
+  };
+  const cancel = () => {
+    press.current = null;
+    setDrag(null);
+  };
+  const dragProps = (node: Due) => ({
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+      dragged.current = false;
+      // Cảm ứng để trình duyệt cuộn bình thường.
+      if (e.pointerType === 'touch' || e.button !== 0 || !rightsOf(node.id).edit) return;
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      press.current = { id: node.id, x: e.clientX, moved: false };
+    },
+    onPointerMove: (e: PointerEvent) => {
+      const start = press.current;
+      if (start?.id !== node.id) return;
+      const dx = e.clientX - start.x;
+      if (!start.moved && Math.abs(dx) < DRAG_START) return;
+      start.moved = true;
+      setDrag({ id: node.id, dx, over: dayAt(e.clientX) });
+    },
+    onPointerUp: (e: PointerEvent) => {
+      const start = press.current;
+      if (start?.id !== node.id) return;
+      const day = dayAt(e.clientX);
+      cancel();
+      if (!start.moved) return;
+      dragged.current = true;
+      if (day) move(node, day);
+    },
+    onPointerCancel: cancel,
+    onClick: () => {
+      if (!dragged.current) onOpen(node.id);
+      dragged.current = false;
+    },
+  });
   const cellTone = (day: string) =>
     day < today ? 'bg-page' : day === today ? 'bg-surface border-x border-x-primary' : 'bg-surface border-x border-x-line';
 
@@ -125,7 +213,7 @@ function Week({ due, onOpen }: Props) {
       {rows.length === 0 ? (
         <EmptyState title="Không có mục nào đến hạn" description={`Từ ${formatShort(days[0])} tới ${formatShort(days[days.length - 1])}.`} />
       ) : (
-        <table className="w-max min-w-full table-fixed border-collapse text-sm">
+        <table ref={table} className="w-max min-w-full table-fixed border-collapse text-sm">
           <thead className="sticky top-0 z-20">
             <tr className="text-center text-[11px] text-secondary">
               <th scope="col" className="sticky left-0 z-30 w-56 bg-surface px-3 py-2 text-left font-medium uppercase">
@@ -141,7 +229,7 @@ function Week({ due, onOpen }: Props) {
           </thead>
           <tbody>
             {rows.map((node) => (
-              <tr key={node.id} className="h-10 border-t border-line">
+              <tr key={node.id} data-card={node.id} className="h-10 border-t border-line">
                 <th scope="row" className={`sticky left-0 z-10 bg-surface px-2 text-left font-normal ${rowTone(node).row}`}>
                   <Button
                     variant="ghost"
@@ -154,15 +242,22 @@ function Week({ due, onOpen }: Props) {
                   </Button>
                 </th>
                 {days.map((day) => (
-                  <td key={day} data-day={day} className={`text-center ${cellTone(day)}`}>
+                  <td
+                    key={day}
+                    data-day={day}
+                    className={`text-center ${cellTone(day)} ${drag?.id === node.id && drag.over === day ? 'bg-selected!' : ''}`}
+                  >
                     {node.end === day && (
                       <button
                         type="button"
                         data-end={node.id}
                         aria-label={summary(node)}
                         title={summary(node)}
-                        className={`status-${node.status} inline-block size-4 cursor-pointer rounded-full bg-(--st-border) align-middle ${FOCUS}`}
-                        onClick={() => onOpen(node.id)}
+                        className={`status-${node.status} inline-block size-4 rounded-full bg-(--st-border) align-middle ${FOCUS} ${
+                          rightsOf(node.id).edit ? 'cursor-grab' : 'cursor-pointer'
+                        } ${drag?.id === node.id ? 'relative z-20 cursor-grabbing! shadow-lg' : 'transition-transform duration-200'}`}
+                        style={drag?.id === node.id ? { transform: `translateX(${drag.dx}px) scale(1.25)` } : undefined}
+                        {...dragProps(node)}
                       />
                     )}
                   </td>

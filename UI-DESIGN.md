@@ -147,6 +147,7 @@ Chỉ dùng **Lucide** (`lucide-react`).
 | Ngày lễ | `CalendarHeart` |
 | Today | `Sun` |
 | Recurring | `Repeat` |
+| Ẩn / hiện cây thư mục | `PanelLeftClose` / `PanelLeftOpen` |
 | To Do / In Progress / Done | `Circle` / `CircleDashed` / `CircleCheck` |
 | Cancelled / Hold / Urgent | `CircleX` / `CirclePause` / `Flame` |
 | Mở, đóng nhánh | `ChevronRight` |
