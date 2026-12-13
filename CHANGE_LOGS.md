@@ -3,6 +3,11 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2026-12-14
+
+- Thiết kế báo cáo Hạn công việc (10 tiêu chí, ngưỡng 1 tuần), chờ duyệt: `docs/superpowers/specs/2026-12-14-due-report-design.md`.
+- Trang **Hạn công việc** (`/reports/due`) và hai tab trong Báo cáo; menu Báo cáo nay mở trang này trước. Không đổi API, database (REQ-20261214-01).
+
 ## 2026-12-13
 
 - Tokyo Night sáng hơn (nền `#24283b`) để không lẫn với theme Tối (REQ-20261212-07).

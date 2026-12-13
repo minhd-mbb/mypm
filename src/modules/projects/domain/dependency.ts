@@ -18,7 +18,7 @@ function linksOf(items: Items): [string, string][] {
 }
 
 /** Mục trước chưa xong đang giữ `id` (hoặc cấp trên của nó) lại. */
-function blocker(tree: Tree, id: string): Item | undefined {
+export function blockerOf(tree: Tree, id: string): Item | undefined {
   for (let current: Item | undefined = tree.byId[id]; current; current = tree.byId[current.parentId ?? '']) {
     const before = tree.byId[current.predecessorId ?? ''];
     if (before && !isClosed(before.status)) return before;
@@ -26,7 +26,7 @@ function blocker(tree: Tree, id: string): Item | undefined {
   return undefined;
 }
 
-export const blockedBy = (items: Items, id: string): Item | undefined => blocker(buildTree(items), id);
+export const blockedBy = (items: Items, id: string): Item | undefined => blockerOf(buildTree(items), id);
 
 /** Nối `fromId` → `toId` có tạo vòng không, tính cả việc mục con phải đợi theo cấp cha. */
 function loops(tree: Tree, items: Items, fromId: string, toId: string): boolean {
@@ -143,8 +143,8 @@ function statusProblem(before: Items, after: Items, old: Tree, tree: Tree): stri
     const same = before[node.id]?.status === node.status;
     // Mục trước mở lại không kéo trạng thái mục sau, nên giữ nguyên trạng thái chỉ bị xét khi vừa chuyển cha.
     if (same && !moved(before, after, node.id)) continue;
-    const holder = blocker(tree, node.id);
-    if (holder && same && blocker(old, node.id)) continue;
+    const holder = blockerOf(tree, node.id);
+    if (holder && same && blockerOf(old, node.id)) continue;
     if (holder) return `Chưa thực hiện được “${after[node.id].name}”: hãy hoàn thành “${holder.name}” trước.`;
   }
   return null;
@@ -194,7 +194,7 @@ export function createProblem(
   if (!parent || !linksOf(items).length) return null;
   const tree = built ?? buildTree(items);
   if (input.status === 'in_progress' || input.status === 'done') {
-    const holder = blocker(tree, parentId);
+    const holder = blockerOf(tree, parentId);
     if (holder) return `Chưa thực hiện được: hãy hoàn thành “${holder.name}” trước.`;
   }
   for (let current: Item | undefined = tree.byId[parentId]; current; current = tree.byId[current.parentId ?? '']) {

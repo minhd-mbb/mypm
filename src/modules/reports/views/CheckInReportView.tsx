@@ -9,6 +9,7 @@ import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
 import { REPORT_LIMIT, ScopeTree, useLockedScope, useProjectTree } from '../../projects';
 import { CheckInGrid } from '../components/CheckInGrid';
 import { CheckInJournal } from '../components/CheckInJournal';
+import { ReportTabs } from '../components/ReportTabs';
 import { periodDays, periodLabel, readPeriod, shiftPeriod, type Period, type ReportView } from '../domain/period';
 import { buildReport, type JournalFilter } from '../domain/report';
 import { useCheckInRows } from '../store/useCheckInRows';
@@ -137,6 +138,7 @@ export default function CheckInReportView() {
       heading={<h1 className="truncate text-sm font-semibold">Báo cáo check-in</h1>}
     >
       <div className="flex h-full flex-col">
+        <ReportTabs active="checkin" scope={wanted} />
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-contrast bg-surface px-3 py-2">
           <SegmentedControl label="Kỳ xem" value={view} options={VIEWS} onChange={(next) => go({ view: next, anchor })} />
           <Button variant="icon" size="sm" aria-label="Kỳ trước" onClick={() => go(shiftPeriod(period, -1))}>

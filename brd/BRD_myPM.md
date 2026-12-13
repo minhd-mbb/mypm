@@ -261,6 +261,17 @@ Xem lại theo tuần hoặc tháng đã check-in công việc nào, bao nhiêu 
 | RPT-08 | Cây bên trái như ở Danh sách (MyPM → Space → Project → Epic), không có nút thêm Space; node đang chọn nằm trên URL; bảng, ba con số, hàng Tổng và nhật ký chỉ tính node đó và cấp dưới |
 | RPT-09 | Ô có check-in trực tiếp của mục: số trong hình tròn không viền; ô chỉ cộng từ cấp dưới: số không có hình bao |
 
+### 3.21. Báo cáo Hạn công việc — Đã làm (local)
+
+[Thiết kế](../docs/superpowers/specs/2026-12-14-due-report-design.md).
+
+| Mã | Yêu cầu |
+|---|---|
+| DUE-01 | `/reports/due`, tab **Hạn công việc** cạnh tab **Check-in**, là trang mặc định của module Báo cáo; cây bên trái, chọn node và vùng khóa như báo cáo check-in |
+| DUE-02 | Chỉ Epic, Task, Subtask không có cấp dưới, chưa Done, Cancelled; không gồm công việc lặp lại |
+| DUE-03 | 10 tiêu chí: Quá hạn, Hôm nay, Tuần này (hôm nay đến Chủ nhật), Tuần sau, Trễ bắt đầu (To Do đã qua ngày bắt đầu), Chưa có hạn, Nguy cơ trễ (hạn trong 7 ngày, dưới 50%), Hold, Đang chờ (mục trước chưa xong), Lâu không check-in (In Progress đã bắt đầu từ 7 ngày trước, 7 ngày gần nhất không check-in; chỉ mục có quyền sửa) |
+| DUE-04 | Mỗi tiêu chí một ô kèm số lượng, chọn một, mặc định Quá hạn, nằm trên URL; dòng có đường dẫn, trạng thái, %, ngày kết thúc, số ngày làm việc còn lại hoặc trễ; bấm tên mở Chi tiết; chỉ xem |
+
 ### 3.17. Kanban và xuất Excel — Đã làm (local)
 
 [Thiết kế](../docs/superpowers/specs/2026-12-13-excel-kanban-export-design.md).

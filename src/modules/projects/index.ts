@@ -8,6 +8,14 @@ export { isRole, ROLE_LABEL, ROLES, type Role } from './domain/access';
 // Cho báo cáo check-in.
 export { isCheckInRow, REPORT_LIMIT, type CheckInRow } from './domain/checkin';
 export { buildTree, type Tree } from './domain/tree';
+// Cho báo cáo hạn công việc.
+export { blockerOf } from './domain/dependency';
+export { workingDaysLeft } from './domain/holidays';
+export { leafProgress } from './domain/progress';
+export { isClosed, type Computed } from './domain/types';
+export { StatusPill, TypeBadge, UrgentFlag } from './components/common';
+export { useHolidayDates } from './store/holidays';
+export { useRightsOf } from './store/rights';
 // Cho màn Ngày lễ ở Cài đặt.
 export { holidayDates, isHoliday, MAX_HOLIDAY_NAME, MAX_HOLIDAY_RANGE, type Holiday } from './domain/holidays';
 export type { Items, ItemType } from './domain/types';
