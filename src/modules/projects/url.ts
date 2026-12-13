@@ -19,6 +19,8 @@ export interface ProjectQuery {
   itemId: string | null;
   /** Mục cha đang được thêm cấp dưới, hoặc `ROOT_PARENT`. */
   newParentId?: string;
+  /** Tab đang mở của view Today; không có là tab Today. */
+  tab?: 'urgent';
 }
 
 /** Trả về id nếu đúng dạng và đang tồn tại; `Object.hasOwn` chặn "constructor", "__proto__"… */
@@ -38,15 +40,17 @@ export function parseQuery(search: string, items: Items): ProjectQuery {
     scopeId: existingId(params.get('scope'), items),
     itemId,
     ...(newParentId ? { newParentId } : {}),
+    ...(params.get('tab') === 'urgent' ? { tab: 'urgent' as const } : {}),
   };
 }
 
 /** Chuỗi query chuẩn; tham số lạ không được giữ lại. */
-export function buildSearch({ scopeId, itemId, newParentId }: ProjectQuery): string {
+export function buildSearch({ scopeId, itemId, newParentId, tab }: ProjectQuery): string {
   const params = new URLSearchParams();
   if (scopeId) params.set('scope', scopeId);
   if (itemId) params.set('item', itemId);
   if (newParentId) params.set('new', newParentId);
+  if (tab) params.set('tab', tab);
   const text = params.toString();
   return text ? `?${text}` : '';
 }

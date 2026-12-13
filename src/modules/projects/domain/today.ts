@@ -9,3 +9,11 @@ export function todayOrder(ids: readonly string[], byId: Record<string, { status
   const closed = (id: string) => isClosed(byId[id]!.status);
   return [...seen.filter((id) => !closed(id)), ...seen.filter(closed)];
 }
+
+/** Thứ tự của tab Urgent: mục đang bật cờ và chưa đóng, ngày kết thúc gần trước, chưa có ngày xuống cuối. */
+export function urgentOrder(nodes: readonly { id: string; name: string; end?: string; urgentShown: boolean }[]): string[] {
+  return nodes
+    .filter((node) => node.urgentShown)
+    .sort((a, b) => (a.end ?? '9999').localeCompare(b.end ?? '9999') || a.name.localeCompare(b.name, 'vi'))
+    .map((node) => node.id);
+}

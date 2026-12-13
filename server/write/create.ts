@@ -149,7 +149,7 @@ export const createItem = (db: Database, actor: Actor, input: NewItem): Promise<
   inTransaction(db, async (tx) => {
     // Quyền kiểm trong `insert`; lỗi luật kiểm sau để người không có quyền không dò được mục khác.
     const made = await insert(tx, actor, input);
-    await guardCreate(tx, input.parentId, [input]);
+    await guardCreate(tx, actor, input.parentId, [input]);
     return made;
   });
 
@@ -157,6 +157,6 @@ export const createItem = (db: Database, actor: Actor, input: NewItem): Promise<
 export const createBatch = (db: Database, actor: Actor, batch: NewBatch): Promise<Item[]> =>
   inTransaction(db, async (tx) => {
     const made = await insertBatch(tx, actor, batch);
-    await guardCreate(tx, batch.parentId, batch.items);
+    await guardCreate(tx, actor, batch.parentId, batch.items);
     return made;
   });

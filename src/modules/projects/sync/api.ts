@@ -39,6 +39,7 @@ export async function sendChanges(changes: Change[], { keepalive = false }: Send
     keepalive: keepalive && new TextEncoder().encode(body).length <= KEEPALIVE_MAX_BYTES,
     signal: timeout(),
   });
+  await rejectIfRefused(response);
   const result = (await readJson(response)) as { moved?: unknown };
   if (!Array.isArray(result.moved) || !result.moved.every(isMoved)) throw new Error('Phản hồi ghi không hợp lệ.');
   return result as SaveResult;
@@ -46,6 +47,12 @@ export async function sendChanges(changes: Change[], { keepalive = false }: Send
 
 /** Lý do API từ chối, dùng được để hiển thị cho người dùng. */
 export class Rejected extends Error {}
+
+async function rejectIfRefused(response: Response): Promise<void> {
+  if (response.status !== 409) return;
+  const { error } = (await response.json()) as { error?: unknown };
+  if (typeof error === 'string') throw new Rejected(error);
+}
 
 /** Gửi yêu cầu tạo; API từ chối kèm lý do thì ném `Rejected`. */
 async function postNew(url: string, body: NewItem | NewBatch): Promise<unknown> {
@@ -55,10 +62,7 @@ async function postNew(url: string, body: NewItem | NewBatch): Promise<unknown> 
     body: JSON.stringify(body),
     signal: timeout(),
   });
-  if (response.status === 409) {
-    const { error } = (await response.json()) as { error?: unknown };
-    if (typeof error === 'string') throw new Rejected(error);
-  }
+  await rejectIfRefused(response);
   return readJson(response);
 }
 

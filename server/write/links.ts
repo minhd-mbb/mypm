@@ -1,6 +1,7 @@
 /** Kiểm Dependency ở API: so dữ liệu trước và sau khi ghi, trong cùng transaction. Luật ở `domain/dependency.ts`. */
 import { sql } from 'drizzle-orm';
 import { createProblem, savedProblem } from '../../src/modules/projects/domain/dependency';
+import { buildTree } from '../../src/modules/projects/domain/tree';
 import type { Item, Items } from '../../src/modules/projects/domain/types';
 import { NO_RIGHT, scopesOf, type Actor } from './access';
 import { RuleError } from './errors';
@@ -39,6 +40,33 @@ async function hasLinks(tx: Transaction): Promise<boolean> {
   return found;
 }
 
+/** Khóa chung của các lượt ghi có kết nối, giữ tới hết transaction. */
+const LINK_LOCK = 4_012_026;
+
+/** Hai lượt cùng lúc không thấy thay đổi của nhau nên có thể cùng qua được kiểm vòng: xếp hàng chúng. */
+const serialize = (tx: Transaction) => tx.execute(sql`select pg_advisory_xact_lock(${LINK_LOCK})`);
+
+const HIDDEN = 'một mục bạn không được xem';
+
+/** Lời từ chối không được nêu tên mục người gửi không xem được: che tên các mục có kết nối ngoài tầm nhìn. */
+async function hideNames(tx: Transaction, actor: Actor, sets: Items[]): Promise<Items[]> {
+  if (actor.role === 'superadmin') return sets;
+  const ids = new Set(
+    sets.flatMap((items) =>
+      Object.values(items).flatMap((item) => (item.predecessorId ? [item.id, item.predecessorId] : [])),
+    ),
+  );
+  const scopes = await scopesOf(tx, actor, [...ids]);
+  return sets.map((items) =>
+    Object.fromEntries(
+      Object.entries(items).map(([id, item]) => [
+        id,
+        ids.has(id) && !scopes.get(id)?.visible ? { ...item, name: HIDDEN } : item,
+      ]),
+    ),
+  );
+}
+
 /** Nối, bỏ nối cần sửa được cả hai mục (mục được ghi đã kiểm ở `authorizePatches`). */
 async function authorizeLinks(tx: Transaction, actor: Actor, before: Items, after: Items): Promise<void> {
   if (actor.role === 'superadmin') return;
@@ -56,28 +84,35 @@ async function authorizeLinks(tx: Transaction, actor: Actor, before: Items, afte
 /** Trước khi tạo mục dưới `parentId`: cùng luật với giao diện (`createProblem`). */
 export async function guardCreate(
   tx: Transaction,
+  actor: Actor,
   parentId: string | null,
   entries: readonly { start?: string | null; status?: string }[],
 ): Promise<void> {
   if (parentId === null || !(await hasLinks(tx))) return;
+  await serialize(tx);
   const items = await load(tx);
+  const tree = buildTree(items);
   for (const entry of entries) {
-    const problem = createProblem(items, parentId, entry);
-    if (problem) throw new RuleError(problem);
+    if (!createProblem(items, parentId, entry, tree)) continue;
+    const [seen] = await hideNames(tx, actor, [items]);
+    throw new RuleError(createProblem(seen, parentId, entry)!);
   }
 }
 
 /**
  * Chạy `write` rồi từ chối cả gói nếu kết quả trái luật. `linking`: gói có đổi kết nối; không có và chưa có kết nối
- * nào thì không đọc thêm gì.
+ * nào thì không đọc thêm gì. Gói không đụng cha, ngày, trạng thái hay kết nối thì người gọi không cần qua đây.
  */
 export async function guardLinks<T>(tx: Transaction, actor: Actor, linking: boolean, write: () => Promise<T>): Promise<T> {
   if (!linking && !(await hasLinks(tx))) return write();
+  await serialize(tx);
   const before = await load(tx);
   const result = await write();
   const after = await load(tx);
   await authorizeLinks(tx, actor, before, after);
-  const problem = savedProblem(before, after);
-  if (problem) throw new RuleError(problem);
+  if (savedProblem(before, after)) {
+    const [seenBefore, seenAfter] = await hideNames(tx, actor, [before, after]);
+    throw new RuleError(savedProblem(seenBefore, seenAfter)!);
+  }
   return result;
 }

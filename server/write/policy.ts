@@ -78,6 +78,13 @@ export async function authorizeCreate(
 
 /** Ghi nhiều mục bằng một câu lệnh; chỉ trường được gửi lên bị ghi đè. Mỗi `id` xuất hiện một lần. */
 export async function writePatches(tx: Transaction, patches: Patch[]): Promise<void> {
+  // Ràng buộc "một mục một mục sau" kiểm theo từng dòng: gỡ kết nối cũ trước, để đổi kết nối trong một gói được.
+  const relinked = patches.filter((patch) => 'predecessorId' in patch.fields).map((patch) => patch.id);
+  if (relinked.length) {
+    await tx.execute(sql`
+      update items set predecessor_id = null
+      where id in (select value from jsonb_array_elements_text(${JSON.stringify(relinked)}::text::jsonb))`);
+  }
   const updated = await tx.execute(sql`
     update items set
       name = case when c.fields ? 'name' then c.fields ->> 'name' else items.name end,

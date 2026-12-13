@@ -59,10 +59,12 @@ export function DependencyDialog({ onClose }: { onClose: () => void }) {
         : linkProblem(items, first.id, second.id, tree)
       : null;
   /** Ngày của Node 2 sau khi nối. */
-  const preview =
-    first && second && !problem
-      ? buildTree(schedule({ ...items, [second.id]: { ...items[second.id], predecessorId: first.id } })).byId[second.id]
-      : undefined;
+  const [fromId, toId] = first && second && !problem ? [first.id, second.id] : [];
+  const preview = useMemo(
+    () =>
+      toId ? buildTree(schedule({ ...items, [toId]: { ...items[toId], predecessorId: fromId } })).byId[toId] : undefined,
+    [items, fromId, toId],
+  );
 
   const connect = () => {
     if (!first || !second) return;

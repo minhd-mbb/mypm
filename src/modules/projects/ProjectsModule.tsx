@@ -70,7 +70,7 @@ function ViewLinks({ placement }: { placement: 'header' | 'bottom' }) {
           </NavLink>
         );
         return header ? (
-          <Tooltip key={key} content={label} side="bottom">
+          <Tooltip key={key} content={label} side="left">
             {link}
           </Tooltip>
         ) : (
@@ -87,7 +87,7 @@ function ViewPage() {
   const items = useData((s) => s.items);
   // Cây đã sắp: mọi nơi đọc thứ tự các mục con từ đây nên cùng một thứ tự.
   const tree = useMemo(() => buildTree(items), [items]);
-  const { scopeId, itemId, newParentId, setScope } = useProjectRoute();
+  const { scopeId, itemId, newParentId, tab, setScope } = useProjectRoute();
   const setLastView = useProjectsUi((s) => s.setLastView);
   const setLastScope = useProjectsUi((s) => s.setLastScope);
   const role = useRole();
@@ -128,6 +128,7 @@ function ViewPage() {
     // Mục đánh dấu Today mở được dù ngoài vùng khóa (cột Today ở Kanban).
     itemId: itemId && (inside(itemId) || todayIds.includes(itemId)) ? itemId : null,
     newParentId: newParentId && inside(newParentId) ? newParentId : undefined,
+    tab: view === 'today' ? tab : undefined,
   });
   if (location.search !== search) {
     return <Navigate to={{ pathname: location.pathname, search }} replace state={location.state} />;

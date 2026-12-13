@@ -43,6 +43,9 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Nút chọn view: icon to hơn (20px), nét đậm, các nút cách nhau (REQ-20261213-24).
 - Thiết kế (chờ duyệt): Dependency giữa các mục cùng cấp (`docs/superpowers/specs/2026-12-13-dependency-design.md`).
 - Dependency: nút ở Danh sách, Gantt mở popup cây thư mục để nối hai mục cùng cấp; ngày mục sau tự theo mục trước, chặn In Progress/Done khi mục trước chưa xong, mũi tên Gantt, mục "Kết nối" ở Chi tiết (REQ-20261213-26). Migration `0017_item_predecessor`: **chạy `db:migrate` trên Supabase trước khi push**.
+- Sửa Dependency sau review độc lập (REQ-20261213-26): lời từ chối không còn lộ tên mục người dùng không được xem; chặn kết nối hai cấp mâu thuẫn và chuyển cha tạo vòng; đổi kết nối trong một gói lưu được; Excel bị chặn thì giữ bản nháp; hiện lý do API từ chối; xếp hàng các lượt ghi có kết nối; đổi tên không còn đọc cả cây.
+- Today: card rộng thêm 20%, ngày bắt đầu/kết thúc ở hai đầu ngoài card, số ngày làm việc còn lại, ô trạng thái gọn bằng nút Check-in, icon xem trong Danh sách; tooltip nút đổi view chuyển sang bên trái (REQ-20261213-27).
+- View Today chia hai tab Today và Urgent, dùng chung card; `Tabs` nhận thêm `active` cho các tab chỉ khác query (REQ-20261213-27).
 
 ## 2026-12-12
 

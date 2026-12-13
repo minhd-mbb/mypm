@@ -138,3 +138,28 @@ describe('dependency: chặn', () => {
     expect(savedProblem(before, schedule({ ...before, b: { ...before.b, predecessorId: 'a' } }))).toBeNull();
   });
 });
+
+describe('dependency: sau review', () => {
+  /** x → y khớp lịch: y bắt đầu ngày x kết thúc. */
+  const epics = () => schedule(base({ y: { predecessorId: 'x' } }));
+  const move = (items: Items, id: string, parentId: string): Items => ({ ...items, [id]: { ...items[id], parentId } });
+
+  it('không nối khi mâu thuẫn với kết nối ở cấp cha', () => {
+    expect(linkProblem(epics(), 'a', 'c')).toMatch(/mâu thuẫn/i);
+  });
+
+  it('không chuyển cha nếu làm các kết nối thành vòng', () => {
+    const items = schedule(base({ y: { predecessorId: 'x' }, b: { predecessorId: 'a' } }));
+    items.m = item('m', 'task', 'x');
+    const linked = { ...items, b: { ...items.b, predecessorId: 'm' } };
+    const moved = move(linked, 'm', 'y');
+    expect(changeProblem(linked, moved)).toMatch(/vòng/);
+    expect(savedProblem(linked, moved)).toMatch(/vòng/);
+  });
+
+  it('không chuyển mục đang làm vào dưới mục bị giữ', () => {
+    const items = epics();
+    items.n = item('n', 'task', 'x', { status: 'in_progress', ...days('12', '12') });
+    expect(savedProblem(items, move(items, 'n', 'y'))).toMatch(/hoàn thành/);
+  });
+});

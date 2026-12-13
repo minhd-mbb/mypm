@@ -14,6 +14,9 @@ const pgCode = (error: unknown): string | undefined => {
   return cause?.code ?? code;
 };
 
+/** Trường có thể làm trái luật Dependency. */
+const LINK_FIELDS = ['predecessorId', 'status', 'start', 'end'] as const;
+
 const constraintOf = (error: unknown): string | undefined => {
   const { constraint_name, cause } = error as { constraint_name?: string; cause?: { constraint_name?: string } };
   return cause?.constraint_name ?? constraint_name;
@@ -51,7 +54,11 @@ async function run(tx: Transaction, actor: Actor, changes: Change[]): Promise<Sa
 export async function applyChanges(db: Database, actor: Actor, changes: Change[]): Promise<SaveResult> {
   try {
     const linking = changes.some((change) => change.op === 'patch' && 'predecessorId' in change.fields);
-    return await db.transaction((tx) => guardLinks(tx, actor, linking, () => run(tx, actor, changes)));
+    // Đổi tên, mô tả… không đụng luật Dependency: khỏi đọc cả cây (giới hạn CPU của Workers).
+    const relevant = changes.some((change) => change.op !== 'patch' || LINK_FIELDS.some((field) => field in change.fields));
+    return await db.transaction((tx) =>
+      relevant ? guardLinks(tx, actor, linking, () => run(tx, actor, changes)) : run(tx, actor, changes),
+    );
   } catch (error) {
     if (pgCode(error) === CHECK_VIOLATION) throw new RuleError('Dữ liệu trái ràng buộc.');
     if (constraintOf(error) === PREDECESSOR_UNIQUE) throw new RuleError('Mục đó đã có mục sau.');

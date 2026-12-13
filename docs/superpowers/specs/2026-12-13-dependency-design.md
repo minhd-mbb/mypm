@@ -17,7 +17,8 @@ mục sau đi theo ngày kết thúc của mục trước.
 
 1. **Nối được:** hai mục cùng cấp (Project–Project, Epic–Epic, Task–Task, Subtask–Subtask; Space không nối), kể cả
    khác cha. Không nối thành vòng, kể cả vòng đi qua cấp cha (Epic X → Epic Y thì một Task của Y không nối ngược
-   về Task của X).
+   về Task của X). Cũng không nối, không sửa ngày nếu kết quả làm hai kết nối ở hai cấp đòi hai ngày bắt đầu khác
+   nhau, và không chuyển cha nếu làm các kết nối thành vòng (bổ sung sau review).
 2. **Ngày:** ngày bắt đầu mục sau = ngày kết thúc mục trước. Mỗi khi ngày kết thúc mục trước đổi (sửa, kéo trên
    Gantt, đổi từ cấp con), mục sau **dời cả nhánh, giữ số ngày**, rồi lan tiếp theo chuỗi. Hoàn tác trả lại cả nhánh.
 3. **Lúc nối:** mục sau dời ngay. Mục trước phải có ngày kết thúc; mục sau chưa có ngày thì nhận một ngày.
@@ -31,7 +32,7 @@ mục sau đi theo ngày kết thúc của mục trước.
 7. Mục trước mở lại sau khi mục sau đã làm: giữ nguyên mục sau, chỉ chặn lần chuyển trạng thái tiếp theo.
 8. **Bỏ kết nối** ở màn Chi tiết; ngày giữ nguyên. Xóa một mục thì kết nối của nó mất. Chuyển cha thì kết nối giữ.
 9. **Quyền:** nối, bỏ nối cần quyền sửa cả hai mục. Đổi ngày mục trước mà không có quyền sửa mục sau thì thay đổi bị
-   từ chối, có báo lý do (giữ nguyên mô hình quyền hiện nay).
+   từ chối, có báo lý do (giữ nguyên mô hình quyền hiện nay). Lý do không nêu tên mục người gửi không được xem.
 
 ## Giao diện
 
@@ -82,8 +83,11 @@ thay đổi; API kiểm lại sau khi ghi, trong cùng transaction, sai thì t�
 
 - Migration 0017: thêm `predecessor_id` (khóa ngoại, xóa mục thì về `null`, duy nhất). Chủ dự án migrate Supabase
   trước khi push.
-- Không thêm thư viện. Mỗi lần ghi thêm một truy vấn kiểm các mục có kết nối, không thêm subrequest ngoài database,
-  nằm trong giới hạn CPU của gói Free; dữ liệu trang tải thêm một trường mỗi mục.
+- Không thêm thư viện, không thêm subrequest ngoài database; dữ liệu trang tải thêm một trường mỗi mục.
+- Gói đổi cha, ngày, trạng thái hoặc kết nối: thêm một truy vấn kiểm có kết nối; khi đã có kết nối thì khóa
+  (`pg_advisory_xact_lock`) và đọc cả bảng `items` trước và sau khi ghi. Đổi tên, mô tả không đọc thêm.
+- **Rủi ro:** việc đọc cả bảng tốn CPU theo số mục, chưa đo trên Workers gói Free (10 ms). Nhiều nghìn mục có thể gây
+  lỗi 1102; khi đó chuyển sang chỉ tải các nhánh có kết nối.
 
 ## Ngoài phạm vi
 

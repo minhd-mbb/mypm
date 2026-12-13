@@ -214,7 +214,7 @@ Nối phụ thuộc giữa hai mục cùng cấp ([thiết kế](../docs/superpo
 | Mã | Quy tắc |
 |---|---|
 | DEP-01 | Nút **Dependency** ở Danh sách và Gantt mở popup: bên trái cây thư mục kèm ô tìm (Enter tới mục khớp, không phân biệt dấu), bên phải card Node 1 (trước), Node 2 (sau), nút **Đảo thứ tự** và **Kết nối** |
-| DEP-02 | Hai mục cùng cấp (trừ Space), ở bất kỳ nhánh nào. Mỗi mục tối đa một mục trước và một mục sau (nối chuỗi A → B → C được). Không nối thành vòng, kể cả qua cấp cha |
+| DEP-02 | Hai mục cùng cấp (trừ Space), ở bất kỳ nhánh nào. Mỗi mục tối đa một mục trước và một mục sau (nối chuỗi A → B → C được). Không nối, không chuyển cha thành vòng (kể cả qua cấp cha); không để hai kết nối ở hai cấp đòi hai ngày khác nhau |
 | DEP-03 | Ngày bắt đầu của mục sau = ngày kết thúc của mục trước, tự dời cả nhánh và cả chuỗi, giữ thời lượng; không sửa tay được. Mục trước cần có ngày kết thúc |
 | DEP-04 | Mục sau và cấp dưới chỉ chuyển In Progress, Done khi mục trước Done hoặc Cancelled; kiểm ở giao diện và API |
 | DEP-05 | Chi tiết hiện **Mục trước**, **Mục sau** và nút **Bỏ kết nối** (ngày giữ nguyên). Nối, bỏ nối cần quyền sửa cả hai mục. Xóa một mục thì mất kết nối, chuyển cha thì giữ |
@@ -316,13 +316,16 @@ thành **Recurring**, chức năng giữ nguyên.
 | TDY-03 | Kanban có cột Today ngoài cùng bên phải, ngăn bằng đường kẻ; hiện ở mọi phạm vi; kéo card vào thì đánh dấu, trạng thái không đổi; nút × bỏ dấu |
 | TDY-04 | Kéo tay nắm (chuột, cảm ứng) hoặc dùng mũi tên để xếp thứ tự ưu tiên trong view Today; thứ tự riêng từng người, lưu ở database, cột Today ở Kanban hiện cùng thứ tự; dấu mới xuống cuối, mục Done, Cancelled ở cuối |
 | TDY-05 | Card Today có nút **Check-in**; mục có cấp dưới mở được cây ngay trong card (mỗi dòng con có check-in), mặc định đóng, nhớ trên trình duyệt |
+| TDY-06 | Card Today hiện ngày bắt đầu, ngày kết thúc ở ngoài hai đầu card và số ngày làm việc còn lại (trừ thứ Bảy, Chủ nhật, ngày lễ; quá hạn thì âm; mục Done, Cancelled không hiện); card rộng thêm 20%, ô trạng thái cùng cỡ nút Check-in |
+| TDY-07 | Icon cạnh tên việc trên card mở Danh sách tại dòng đó (mở nhánh cha, bỏ lọc và khoanh, tô sáng vài giây); mục ngoài vùng khóa thì ở lại và báo |
+| TDY-08 | View Today có hai tab: **Today** (mặc định) và **Urgent** (mọi mục xem được đang bật Urgent, chưa Done, Cancelled; không theo phạm vi hay vùng khóa; hạn gần trước, chưa có ngày xuống cuối). Card giống nhau; ở tab Urgent nút bỏ khỏi Today thay bằng nút bật tắt Today |
 | NAV-02 | Màn hình rộng: ẩn, hiện cây thư mục của module Dự án bằng nút ở dòng tiêu đề và ở header; nhớ trên trình duyệt |
 | NAV-03 | Thanh bên trái (trên avatar; điện thoại: trong menu) có nút phóng to, về 100%, thu nhỏ (80–150%) và toàn màn hình; nhớ trên trình duyệt. Trình duyệt không cho tự vào toàn màn hình khi tải trang: nếu lần trước đang bật thì bật lại ở cú bấm đầu tiên. Khung vẽ Mindmap giữ cỡ riêng |
 | UIX-02 | Mọi nút dạng viên thuốc, không viền, chữ IN HOA, icon Phosphor bên phải |
 | UIX-03 | Ô nhập trong form giữ cỡ thường; ô chọn (dropdown) cùng dạng viên thuốc với nút; Mô tả là một dòng, tối đa 256 ký tự |
 | UIX-04 | Cột Today của Kanban: khung ngoài như các cột khác, khung chứa card nền đậm hơn các cột khác, ở mọi theme |
 | UIX-05 | Cây thư mục bên trái, Danh sách và Gantt có đường chấm nối cha con, mở, đóng bằng dấu `+`/`−`; Danh sách có cột khoanh riêng ngay sau cột TT (Folder mode không kẻ đường) |
-| UIX-06 | Nút chọn view trên cùng chỉ có icon, trỏ vào hiện ngay tên view; thanh dưới trên điện thoại giữ chữ |
+| UIX-06 | Nút chọn view trên cùng chỉ có icon, trỏ vào hiện ngay tên view ở bên trái icon; thanh dưới trên điện thoại giữ chữ |
 | UIX-01 | Nút hai bên thanh công cụ của mọi view cùng cỡ và kiểu với nút lọc trạng thái; nút đang chọn có viền và nền sáng. **Mở đến** (Danh sách, Gantt, Mindmap) sáng theo cấp đang mở; tự đóng mở riêng từng nhánh thì không nút nào sáng |
 | FOL-01 | Danh sách có nút **Folder mode** (nhớ trên trình duyệt): chỉ hiện các mục ngay dưới node đang chọn (MyPM là các Space); bấm chỗ trống của dòng thì đi vào mục đó, Subtask không vào được; bấm tên vẫn mở Chi tiết; **Lên một cấp** để quay ra; cây thư mục mở được tới Task. Ẩn "Mở đến" và nút khoanh; lọc, sort, Xuất Excel theo các dòng đang thấy |
 | GAN-04 | Cột Tên của Gantt giống Danh sách: nút khoanh nhánh ở mép trái (đang khoanh thì chỉ dòng trong khung vẽ thanh), dấu `+`/`−` hoặc bấm chỗ trống để mở, đóng cấp dưới |

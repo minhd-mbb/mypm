@@ -35,13 +35,13 @@ afterAll(async () => {
   await connection.close();
 });
 
-async function as(role: string, grants: string[] = [], name = `nguoi-${role}`) {
+async function as(role: string, grants: string[] = [], name = `nguoi-${role}`, on = app) {
   const [{ id }] = await sql`
     insert into auth_app.users (username, password_hash, role) values (${name}, 'x', ${role}) returning id`;
   for (const item of grants) await sql`insert into auth_app.grants (user_id, item_id) values (${id}, ${item})`;
   const cookie = `${SESSION_COOKIE}=${await createSession(db, id as string)}`;
   const call = (method: string, path: string, body?: unknown) =>
-    app.request(path, {
+    on.request(path, {
       method,
       headers: { cookie, origin: TEST_ORIGIN, 'content-type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -143,5 +143,57 @@ describe('Dependency qua API', () => {
     expect((await boss.items())[other]).not.toHaveProperty('predecessorId');
     const both = await as('admin', PROJECTS, 'hai-project');
     expect((await both.changes([link(other, FIRST)])).status).toBe(200);
+  });
+});
+
+describe('Dependency qua API: sau review', () => {
+  it('bỏ nối rồi nối lại trong cùng một gói', async () => {
+    const boss = await linked();
+    const third = 's1-p1-e1-t1-u3';
+    await boss.changes([patch(third, { start: '2026-03-05', end: '2026-03-06', status: 'todo', progress: 0 })]);
+    expect((await boss.changes([link(third, FIRST), link(SECOND, null)])).status).toBe(200);
+  });
+
+  it('không lộ tên mục người gửi không xem được', async () => {
+    const boss = await as('superadmin');
+    const other = 's1-p2-e1-t1-u1';
+    await boss.changes([DATES[0], patch(other, { start: '2026-03-05', end: '2026-03-06', status: 'todo', progress: 0 })]);
+    expect((await boss.changes([link(other, FIRST)])).status).toBe(200);
+    const hidden = (await boss.items())[FIRST].name;
+    const half = await as('admin', ['s1-p2']);
+    const reason = await error(await half.changes([patch(other, { status: 'in_progress' })]));
+    expect(reason).toMatch(/không được xem/);
+    expect(reason).not.toContain(hidden);
+  });
+
+  it('không chuyển cha thành vòng', async () => {
+    const boss = await as('superadmin');
+    const [x, y] = ['s1-p1-e1-t1', 's1-p1-e1-t2'];
+    const day = { start: '2026-03-01', end: '2026-03-01', status: 'todo', progress: 0 };
+    const all: Items = await boss.items();
+    const leaves = Object.values(all).filter((i) => i.parentId === x || i.parentId === y);
+    expect((await boss.changes(leaves.map((leaf) => patch(leaf.id, day)))).status).toBe(200);
+    const moving = `${x}-u1`;
+    expect((await boss.changes([link(y, x), link(`${x}-u2`, moving)])).status).toBe(200);
+    expect(await error(await boss.changes([{ op: 'move', id: moving, parentId: y }]))).toMatch(/vòng/);
+  });
+
+  it('hai lượt nối cùng lúc không tạo được vòng', async () => {
+    const boss = await as('superadmin');
+    // Mỗi `createDb` giữ một kết nối: cần kết nối thứ hai để hai transaction thật sự chạy song song.
+    const second = createDb(requireTestDatabaseUrl(process.env));
+    const twin = createApp({ target: 'local', withDb: (run) => run(second.db), origin: TEST_ORIGIN, clientIp: () => '192.0.2.2' });
+    const other = await as('superadmin', [], 'nguoi-hai', twin);
+    const [x, y] = ['s1-p1-e1-t1', 's1-p1-e1-t2'];
+    const day = { start: '2026-03-01', end: '2026-03-01', status: 'todo', progress: 0 };
+    const all: Items = await boss.items();
+    const leaves = Object.values(all).filter((i) => i.parentId === x || i.parentId === y);
+    await boss.changes(leaves.map((leaf) => patch(leaf.id, day)));
+    for (let turn = 0; turn < 5; turn++) {
+      const both = await Promise.all([boss.changes([link(y, x)]), other.changes([link(`${x}-u1`, `${y}-u1`)])]);
+      expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+      await sql`update items set predecessor_id = null`;
+    }
+    await second.close();
   });
 });

@@ -3,6 +3,7 @@ import { resetStore } from '../../../test/api';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { buildTree } from '../domain/tree';
 import { queue, useData } from './data';
+import { useSheetDraft } from './sheetDraft';
 
 const A = 's1-p1-e1-t1-u1';
 const B = 's1-p1-e1-t1-u2';
@@ -81,5 +82,33 @@ describe('store: dependency', () => {
     expect(node('s1-p1-e1-t2').predecessorId).toBe('s1-p1-e1-t1');
     expect(await make('in_progress')).toMatchObject({ ok: false });
     expect(await make('todo', '2000-01-01')).toMatchObject({ ok: false, error: expect.stringMatching(/Ngày bắt đầu/) });
+  });
+});
+
+describe('store: sau review', () => {
+  it('đổi ngày làm kết nối hai cấp mâu thuẫn thì bị chặn', () => {
+    const [x, y] = ['s1-p1-e1-t1', 's1-p1-e1-t2'];
+    const state = () => useData.getState();
+    state().setSubtreeStatus(x, 'todo');
+    state().setSubtreeStatus(y, 'todo');
+    expect(state().link(x, y)).toBeNull();
+    const child = Object.values(items()).find((entry) => entry.parentId === y)!.id;
+    expect(state().link(A, child)).toMatch(/mâu thuẫn/i);
+  });
+
+  it('Excel: Save bị chặn thì giữ nguyên bản nháp', () => {
+    link();
+    useSheetDraft.getState().push([{ id: B, field: 'status', value: 'in_progress' }]);
+    useSheetDraft.getState().save();
+    expect(useSheetDraft.getState().edits).toHaveLength(1);
+    useSheetDraft.getState().clear();
+  });
+
+  it('API từ chối thì hiện lý do của API', async () => {
+    await queue.flush();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(JSON.stringify({ error: 'Lý do từ API' }), { status: 409 }));
+    useData.getState().update(A, { name: 'Đổi tên' });
+    await queue.flush();
+    expect(floatMessage.show).toHaveBeenCalledWith(expect.objectContaining({ content: 'Lý do từ API' }));
   });
 });

@@ -207,7 +207,7 @@ Còn lại là thuộc tính của `<button>`.
 | Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|
 | `label` | `string` | bắt buộc | Tên nhóm cho trình đọc màn hình |
-| `items` | `{ to, label }[]` | bắt buộc | Mỗi tab một URL; tab của URL đang mở được nhấn |
+| `items` | `{ to, label, active? }[]` | bắt buộc | Mỗi tab một URL; tab của URL đang mở được nhấn. Các tab chỉ khác query thì truyền `active` |
 | `onSelect?` | `(to, event) => void` | | Gọi trước khi chuyển; `event.preventDefault()` để ở lại |
 
 ## TreeGuides

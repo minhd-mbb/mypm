@@ -47,6 +47,17 @@ function loops(tree: Tree, items: Items, fromId: string, toId: string): boolean 
   return false;
 }
 
+const CONFLICT = 'Mâu thuẫn với kết nối ở cấp khác: hai kết nối đòi hai ngày bắt đầu khác nhau.';
+
+/** Còn cặp nào lệch ngày: hai kết nối ở hai cấp đòi hai ngày khác nhau nên dời mãi không khớp. */
+function misaligned(items: Items): boolean {
+  const tree = buildTree(items);
+  return linksOf(items).some(([fromId, toId]) => {
+    const { end } = tree.byId[fromId];
+    return !!end && tree.byId[toId].start !== end;
+  });
+}
+
 /** Lý do không nối được `fromId` (trước) → `toId` (sau); `null` khi nối được. */
 export function linkProblem(items: Items, fromId: string, toId: string, tree = buildTree(items)): string | null {
   const from = tree.byId[fromId];
@@ -65,6 +76,8 @@ export function linkProblem(items: Items, fromId: string, toId: string, tree = b
     return node.childIds.length === 0 && (node.status === 'in_progress' || node.status === 'done');
   });
   if (active && !isClosed(from.status)) return `“${to.name}” đang làm hoặc đã xong trong khi “${from.name}” chưa xong.`;
+  const linked = { ...items, [toId]: { ...items[toId], predecessorId: fromId } };
+  if (misaligned(schedule(linked)) && !misaligned(schedule(items))) return CONFLICT;
   return null;
 }
 
@@ -74,12 +87,14 @@ export function linkProblem(items: Items, fromId: string, toId: string, tree = b
  */
 export function schedule(items: Items): Items {
   const links = linksOf(items);
+  if (!links.length) return items;
   let current = items;
+  // Dựng cây một lần, chỉ dựng lại sau khi có mục bị dời.
+  let tree = buildTree(current);
   // Chuỗi dài nhất bằng số kết nối: mỗi lượt đẩy thêm ít nhất một mắt.
   for (let pass = 0; pass <= links.length; pass++) {
     let moved = false;
     for (const [fromId, toId] of links) {
-      const tree = buildTree(current);
       const end = tree.byId[fromId].end;
       const start = tree.byId[toId].start;
       if (!end || start === end) continue;
@@ -92,6 +107,7 @@ export function schedule(items: Items): Items {
           current[id] = withDates(leaf, end, leaf.end && leaf.end > end ? leaf.end : end);
         }
       }
+      tree = buildTree(current);
       moved = true;
     }
     if (!moved) break;
@@ -99,12 +115,36 @@ export function schedule(items: Items): Items {
   return current;
 }
 
-/** Mục cuối nhánh mới chuyển sang In Progress, Done trong khi còn bị giữ. */
-function statusProblem(before: Items, after: Items, tree: Tree): string | null {
+/** Mục hoặc một cấp trên của nó vừa chuyển cha. */
+function moved(before: Items, after: Items, id: string): boolean {
+  for (let current: Item | undefined = after[id]; current; current = after[current.parentId ?? '']) {
+    if (before[current.id] && before[current.id].parentId !== current.parentId) return true;
+  }
+  return false;
+}
+
+/** Chuyển cha làm một kết nối sẵn có thành vòng. */
+function moveLoops(before: Items, after: Items, old: Tree, next: Tree): boolean {
+  if (!Object.values(after).some((item) => before[item.id] && before[item.id].parentId !== item.parentId)) return false;
+  const looped = (tree: Tree, items: Items) =>
+    linksOf(items).some(([fromId, toId]) => {
+      const { predecessorId: _own, ...alone } = items[toId];
+      return loops(tree, { ...items, [toId]: alone }, fromId, toId);
+    });
+  return looped(next, after) && !looped(old, before);
+}
+
+const LOOP_AFTER_MOVE = 'Không chuyển được: các kết nối sẽ tạo thành vòng.';
+
+/** Mục cuối nhánh mới chuyển sang In Progress, Done (hoặc mới bị chuyển vào chỗ bị giữ) trong khi còn bị giữ. */
+function statusProblem(before: Items, after: Items, old: Tree, tree: Tree): string | null {
   for (const node of Object.values(tree.byId)) {
     if (node.childIds.length || (node.status !== 'in_progress' && node.status !== 'done')) continue;
-    if (before[node.id]?.status === node.status) continue;
+    const same = before[node.id]?.status === node.status;
+    // Mục trước mở lại không kéo trạng thái mục sau, nên giữ nguyên trạng thái chỉ bị xét khi vừa chuyển cha.
+    if (same && !moved(before, after, node.id)) continue;
     const holder = blocker(tree, node.id);
+    if (holder && same && blocker(old, node.id)) continue;
     if (holder) return `Chưa thực hiện được “${after[node.id].name}”: hãy hoàn thành “${holder.name}” trước.`;
   }
   return null;
@@ -129,14 +169,30 @@ export function changeProblem(before: Items, after: Items): string | null {
       return dateMessage(after[fromId].name);
     }
   }
-  return statusProblem(before, after, next);
+  if (moveLoops(before, after, old, next)) return LOOP_AFTER_MOVE;
+  return statusProblem(before, after, old, next);
+}
+
+/** Kiểm thao tác rồi dời lịch: trả dữ liệu đã dời, hoặc lý do thao tác bị chặn. */
+export function applyRules(before: Items, wanted: Items): { items: Items } | { problem: string } {
+  const problem = changeProblem(before, wanted);
+  if (problem) return { problem };
+  const items = schedule(wanted);
+  if (linksOf(items).length && misaligned(items) && !misaligned(before)) return { problem: CONFLICT };
+  return { items };
 }
 
 /** Thêm mục dưới `parentId`: không tạo mục đang làm dưới mục bị giữ, không bắt đầu trước mục trước của cấp trên. */
-export function createProblem(items: Items, parentId: string, input: { start?: string | null; status?: string }): string | null {
+export function createProblem(
+  items: Items,
+  parentId: string,
+  input: { start?: string | null; status?: string },
+  /** Cây dựng sẵn khi kiểm nhiều mục một lần. */
+  built?: Tree,
+): string | null {
   const parent = items[parentId];
   if (!parent || !linksOf(items).length) return null;
-  const tree = buildTree(items);
+  const tree = built ?? buildTree(items);
   if (input.status === 'in_progress' || input.status === 'done') {
     const holder = blocker(tree, parentId);
     if (holder) return `Chưa thực hiện được: hãy hoàn thành “${holder.name}” trước.`;
@@ -158,7 +214,7 @@ export function savedProblem(before: Items, after: Items): string | null {
     const added = before[toId]?.predecessorId !== fromId;
     if (added) {
       const { predecessorId: _new, ...alone } = after[toId];
-      const problem = linkProblem({ ...after, [toId]: alone }, fromId, toId);
+      const problem = linkProblem({ ...after, [toId]: alone }, fromId, toId, next);
       if (problem) return problem;
     }
     const { end } = next.byId[fromId];
@@ -166,5 +222,6 @@ export function savedProblem(before: Items, after: Items): string | null {
     if (!end || start === end) continue;
     if (added || old.byId[fromId]?.end !== end || old.byId[toId]?.start !== start) return dateMessage(after[fromId].name);
   }
-  return statusProblem(before, after, next);
+  if (moveLoops(before, after, old, next)) return LOOP_AFTER_MOVE;
+  return statusProblem(before, after, old, next);
 }

@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, CornerLeftUp, Folder, SquareDashed } from '../../..
 import { treeGuides } from '../../../shared/lib/treeGuides';
 import { TreeGuides } from '../../../shared/ui/TreeGuides';
 import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { PercentSlider } from '../../../shared/ui/PercentSlider';
 import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
@@ -28,8 +29,12 @@ import { ExportButton } from '../components/ExportButton';
 import { DependencyButton } from '../components/DependencyButton';
 import { useLock } from '../store/useLock';
 import { OpenToButtons } from './OpenToButtons';
+import type { LocateState } from './useShowInList';
 import { useOutline } from './useOutline';
 import { REORDER_AREA, REORDER_ROW, useReorder } from './useReorder';
+
+/** Thời gian tô sáng dòng vừa được đưa tới. */
+const LOCATE_MS = 3000;
 
 /** Trạng thái cần chú ý: chữ ở cột Trạng thái của mục cuối nhánh in đậm. */
 const ACTIVE: readonly Status[] = ['in_progress', 'pending'];
@@ -63,6 +68,15 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
   const reorder = useReorder(tree, rows);
   const rights = useRightsOf();
   useCheckinToday();
+  const wanted = (useLocation().state as LocateState | null)?.locate ?? null;
+  /** Dòng được đưa tới từ màn hình khác, tô sáng một lúc. */
+  const [located, setLocated] = useState(wanted);
+  useEffect(() => {
+    if (!located) return;
+    document.querySelector(`tr[${REORDER_ROW}="${CSS.escape(located)}"]`)?.scrollIntoView?.({ block: 'center' });
+    const timer = setTimeout(() => setLocated(null), LOCATE_MS);
+    return () => clearTimeout(timer);
+  }, [located]);
   /** Mục đang xem lịch sử check-in (panel bên phải). */
   const [historyFor, setHistoryFor] = useState<string | null>(null);
   const historyNode = historyFor ? tree.byId[historyFor] : undefined;
@@ -221,6 +235,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                     key={node.id}
                     {...{ [REORDER_ROW]: node.id }}
                     data-drop={dropEdge ?? undefined}
+                    data-located={node.id === located ? '' : undefined}
                     // Bấm bất cứ đâu trên dòng ngoài khung thì bỏ khung; thao tác của cú bấm vẫn chạy sau đó.
                     onClickCapture={() => {
                       if (range && !inGroup) setFocusId(null);
@@ -231,7 +246,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                       if (!enterable || !e.currentTarget.contains(target)) return;
                       if (!target.closest('button, input, select, textarea, a, label')) setScope(node.id);
                     }}
-                    className={`group h-(--row-h) ${enterable ? 'cursor-pointer' : ''} border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''} ${beingDragged ? 'opacity-50' : ''} ${dropEdge === 'top' ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-primary)]' : ''} ${dropEdge === 'bottom' ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-primary)]' : ''}`}
+                    className={`group h-(--row-h) ${enterable ? 'cursor-pointer' : ''} border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 ${tone.row} ${context ? 'row-context' : ''} ${beingDragged ? 'opacity-50' : ''} ${node.id === located ? '[&>td]:bg-selected!' : ''} ${dropEdge === 'top' ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-primary)]' : ''} ${dropEdge === 'bottom' ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-primary)]' : ''}`}
                   >
                     <td className={`relative px-1.5 py-1 text-xs text-muted tabular-nums md:px-2 ${tone.row} ${frame('border-l border-l-primary')}`}>
                       {/* Tay nắm nổi ở mép trái ô, hiện khi trỏ vào dòng hoặc khi được chọn bằng bàn phím. */}

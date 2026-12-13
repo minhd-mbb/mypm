@@ -1,5 +1,5 @@
 import { floatMessage } from '../../../shared/lib/floatMessage';
-import { changeProblem, createProblem, linkProblem, schedule } from '../domain/dependency';
+import { applyRules, createProblem, linkProblem, schedule } from '../domain/dependency';
 import { create } from 'zustand';
 import { logoutGuard, registerLogoutGuard } from '../../../shared/auth/logout';
 import { Unauthorized, useSession } from '../../../shared/auth/session';
@@ -143,6 +143,8 @@ export const queue = createQueue({
   },
   onFailed: (error) => {
     console.warn('Không lưu được thay đổi.', error);
+    // API từ chối kèm lý do (ví dụ luật của mục người dùng không thấy): nói lý do đó.
+    if (error instanceof Rejected) floatMessage.show({ content: error.message, highlight: 'error', timeout: 5 });
     useData.setState({ items: confirmed, undo: null });
     void useData.getState().load();
   },
@@ -162,9 +164,9 @@ export const useData = create<DataState>()((set, get) => {
   /** Kiểm Dependency rồi dời các mục sau theo mục trước; `null` khi thao tác bị chặn (đã báo lý do). */
   const resolve = (before: Items, wanted: Items): Items | null => {
     if (wanted === before) return before;
-    const problem = changeProblem(before, wanted);
-    if (!problem) return schedule(wanted);
-    floatMessage.show({ content: problem, highlight: 'error', timeout: 5 });
+    const outcome = applyRules(before, wanted);
+    if ('items' in outcome) return outcome.items;
+    floatMessage.show({ content: outcome.problem, highlight: 'error', timeout: 5 });
     return null;
   };
 
@@ -200,7 +202,9 @@ export const useData = create<DataState>()((set, get) => {
       changed.map((key) => [key, { start: before[key].start, end: before[key].end }]),
     );
     let message = isParent ? undefined : undoLeaf;
-    if (cascaded && !resized) message ??= `Đã dời ${changed.length} mục theo kết nối.`;
+    if (cascaded && !resized) {
+      message ??= `Đã dời ${changed.filter((key) => after[key] !== wanted[key]).length} mục theo kết nối.`;
+    }
     void commit(
       () => after,
       resized || message ? { kind: 'dates', id: ++undoSequence, changed: changed.length, previous, message } : null,
@@ -333,7 +337,8 @@ export const useData = create<DataState>()((set, get) => {
       return problem ? { ok: false, error: problem } : add([input.id], async () => [await createItem(input)]);
     },
     createMany: async (batch) => {
-      const problem = batch.items.map((entry) => createProblem(get().items, batch.parentId, entry)).find(Boolean);
+      const tree = buildTree(get().items);
+      const problem = batch.items.map((entry) => createProblem(get().items, batch.parentId, entry, tree)).find(Boolean);
       return problem
         ? { ok: false, error: problem }
         : add(batch.items.map((item) => item.id), () => createItems(batch));

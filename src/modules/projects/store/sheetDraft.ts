@@ -1,7 +1,9 @@
 /** Bản nháp của view Excel: sửa đổi chờ bấm Save hoặc hết giờ tự lưu. Giữ ngoài view để còn khi rời view. */
 import { useMemo } from 'react';
 import { create } from 'zustand';
+import { floatMessage } from '../../../shared/lib/floatMessage';
 import { useNotice } from '../../../shared/lib/notice';
+import { applyRules } from '../domain/dependency';
 import { diffItems } from '../sync/diff';
 import { addEdit, applyEdits, type Edit } from '../domain/edits';
 import { useData } from './data';
@@ -32,9 +34,15 @@ export const useSheetDraft = create<SheetDraft>()((set, get) => ({
   clear: () => set({ edits: [], since: null }),
   save: () => {
     const { edits } = get();
-    const dirty = changesData(edits);
+    if (!changesData(edits)) return get().clear();
+    const { items } = useData.getState();
+    const outcome = applyRules(items, applyEdits(items, edits));
+    // Bị luật Dependency chặn: giữ bản nháp để sửa ô sai, không mất các ô khác.
+    if ('problem' in outcome) {
+      floatMessage.show({ content: outcome.problem, highlight: 'error', timeout: 5 });
+      return;
+    }
     get().clear();
-    if (!dirty) return;
     void useData
       .getState()
       .applyEdits(edits)
