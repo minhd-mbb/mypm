@@ -12,6 +12,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Chủ dự án chốt giữ mật khẩu tối thiểu 8 ký tự (2026-12-14).
 - Thiết kế báo cáo Hạn công việc đã được duyệt (2026-12-14), theo đúng file thiết kế; dòng "chờ duyệt" ở trên là bản ghi lúc viết.
 - Sửa tài liệu theo review: mục Báo cáo Hạn công việc trong BRD đổi từ `3.21` (trùng Dependency) thành `3.22`; dòng `REQ-20261214-01` xuống cuối `TRACEABILITY.md`; các dòng "Chưa commit" của `REQ-20261205-01` đến `REQ-20261214-01` ghi mã commit và trạng thái Đã push; chuyển các ngày tháng 11/2026 sang `docs/changelog/CHANGE_LOGS_2026-11.md` vì file quá 300 dòng.
+- Sửa build Cloudflare bị dừng: `npm test` là lệnh build, máy build chậm gấp ba nên một test dựng cả `<App/>` (`Auth.test.tsx`, "đăng nhập đúng thì quay lại đúng địa chỉ") quá 1 giây chờ của `findByRole` dù mã đúng. Nâng `asyncUtilTimeout` lên 10 giây (`src/test/setup.ts`), `testTimeout` và `hookTimeout` lên 30 giây (`vitest.config.ts`).
 
 ## 2026-12-13
 

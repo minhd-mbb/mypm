@@ -1,8 +1,11 @@
 /** Cấu hình chung cho mọi test. */
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { floatMessage } from '../shared/lib/floatMessage';
+
+// Mặc định findBy*, waitFor chờ 1 giây: không đủ khi máy build chậm hoặc đang chạy nhiều file song song.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();
