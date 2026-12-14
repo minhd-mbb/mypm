@@ -70,6 +70,7 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 |---|---|
 | `/projects/list`, `/projects/calendar`, `/projects/gantt`, `/projects/mindmap` | Bốn view dự án |
 | `?scope=<id>`, `?item=<id>` | Phạm vi đang xem, mục đang mở chi tiết |
+| `/mindmaps`, `/mindmaps/<id>` | Free mindmap (mục 3.20); `/mindmaps` mở bản vẽ sửa gần nhất |
 | `/reports/checkin?view=week\|month&date=<ngày>` | Báo cáo check-in (mục 3.15) |
 | `/settings/appearance`, `/settings/data` | Chọn giao diện: Sáng, Tối, Pastel Brown, Grey Paper (nút ở header xoay vòng cùng thứ tự); hướng dẫn nạp lại dữ liệu mẫu |
 | `/settings/holidays` | Ngày lễ, chỉ Superadmin (mục 3.19) |
@@ -251,7 +252,7 @@ Xem lại theo tuần hoặc tháng đã check-in công việc nào, bao nhiêu 
 
 | Mã | Yêu cầu |
 |---|---|
-| RPT-01 | Module **Báo cáo** ở menu bên trái, giữa Dự án và Cài đặt; địa chỉ `/reports/checkin` |
+| RPT-01 | Module **Báo cáo** ở menu bên trái, giữa Free mindmap và Cài đặt; địa chỉ `/reports/checkin` |
 | RPT-02 | Kỳ xem: Tuần (mặc định, Thứ Hai đến Chủ nhật) hoặc Tháng; lùi, tiến, Hôm nay; kỳ nằm trên URL; ngày giờ theo giờ máy |
 | RPT-03 | Ba con số của kỳ, theo node đang chọn (RPT-08): tổng lần check-in, số ngày có check-in, số công việc |
 | RPT-04 | Bảng cây công việc × ngày, bắt đầu từ node đang chọn: node là Epic thì hiện tới Subtask (mở sẵn), chọn Project, Space hoặc tất cả thì chỉ tới Task; đóng mở được từng nhánh; số của mỗi hàng gồm của mục và mọi cấp dưới; mỗi cấp lùi 2 ký tự, có đường chấm nối cha con; có tổng theo hàng và theo ngày. Ba con số và hàng Tổng đếm mỗi lần check-in một lần |
@@ -378,7 +379,7 @@ Thêm Space và thêm nhiều ([thiết kế](../docs/superpowers/specs/2026-11-
 | THEM-05 | Epic, Task, Subtask thêm nhiều bằng chữ: số dấu `-` là độ sâu (tối đa 3 cấp), không nhảy cấp |
 | THEM-06 | Mỗi dòng `tiêu đề, bắt đầu, kết thúc, số ngày`; chỉ tiêu đề bắt buộc, thiếu ngày lấy theo cha; tối đa 50 dòng |
 | THEM-07 | Xem bảng phân tích trước khi tạo; còn lỗi thì không tạo; tạo tất cả hoặc không gì |
-| THEM-09 | Mindmap: **+** trên Project, Epic, Task tạo ngay `Epic mới`, `Task mới`, `Subtask mới` (ngày bằng cha, To Do), coi như đã Save: chỉ hiện sau khi database nhận, lỗi báo bằng float message. **+** trên Space vẫn mở bảng thêm vì Project cần key |
+| THEM-09 | Mindmap: **+** trên Project, Epic, Task hiện ngay `Epic mới`, `Task mới`, `Subtask mới` (ngày để trống, To Do), ô tên mở sẵn; chưa gọi database. Lưu sau 15 giây không thao tác thêm (tối đa 60 giây), và ngay khi mở bảng chi tiết hoặc rời view. API từ chối thì node biến mất kèm lý do; mất mạng thì giữ và gửi khi có mạng. **+** trên Space vẫn mở bảng thêm vì Project cần key |
 | THEM-08 | Save ở bảng thêm, sửa: database nhận thì đóng bảng, báo kết quả ở thanh trạng thái; lỗi thì bảng ở lại |
 
 Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-28-them-xoa-object-design.md).
@@ -424,6 +425,20 @@ Chi tiết: [đặc tả đăng nhập](mypm-auth-spec.md). Chạy trên Cloudfl
 | FB-03 | Không tải được bản cũ thì không cho lưu; lưu lỗi thì giữ nội dung đang gõ |
 
 Gỡ khi phát hành rộng. Chi tiết: [thiết kế](../docs/superpowers/specs/2026-11-29-feedback-beta-design.md).
+
+### 3.20. Free mindmap — Đã làm (local)
+
+Sơ đồ cây tự do, không gắn với Space, Project hay công việc. Chi tiết:
+[thiết kế](../docs/superpowers/specs/2026-12-14-free-mindmap-design.md).
+
+| ID | Yêu cầu |
+|---|---|
+| FMM-01 | Module **Free mindmap** ở menu bên trái, dưới Dự án. Cột phải menu là danh sách bản vẽ của người đăng nhập, mới sửa trước: tạo, đổi tên, xóa (có xác nhận). Tối đa 100 bản vẽ mỗi người |
+| FMM-02 | Bản vẽ của ai người đó thấy, kể cả Superadmin cũng không xem được của người khác; người chỉ xem (viewer) vẫn dùng được cho bản vẽ của mình |
+| FMM-03 | Node gốc là bản vẽ. **+** thêm `Ý mới` và mở sẵn ô tên; bấm chữ tên để sửa; kéo sang node khác để đổi cha, thả giữa các node cùng cha để đổi thứ tự. Tối đa 500 node mỗi bản vẽ |
+| FMM-04 | Bảng node (nút bút): tên, ghi chú tối đa 500 ký tự, một trong sáu màu hoặc không màu; áp dụng ngay, không có nút Save. Xóa node xóa cả nhánh, có **Hoàn tác** |
+| FMM-05 | **Mở đến** 1, 2, 3, Tất cả; đóng mở nhánh nhớ trên trình duyệt; **Tìm node**; **Căn node**; **Toàn màn hình** |
+| FMM-06 | Tự lưu sau 15 giây không sửa (tối đa 60 giây), và ngay khi đổi bản vẽ, ẩn hoặc đóng trang, đăng xuất. Bản vẽ đã bị sửa hoặc xóa ở nơi khác thì không ghi đè: báo và cho **Tải lại** |
 
 ---
 

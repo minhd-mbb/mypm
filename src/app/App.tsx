@@ -4,6 +4,7 @@ import { NotFoundPage } from '../shared/layout/NotFoundPage';
 import { ShellContext } from '../shared/layout/ShellContext';
 import { themeOf, useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
+import { MindmapsStatus } from '../modules/mindmaps';
 import { ProjectsDbTarget, ProjectsLockBadge, ProjectsSheetGuard, ProjectsStatus } from '../modules/projects';
 import { useSession } from '../shared/auth/session';
 import { floatMessage } from '../shared/lib/floatMessage';
@@ -85,7 +86,7 @@ function Shell() {
           action={signedIn ? <FeedbackButton /> : undefined}
           badge={signedIn ? <ProjectsLockBadge /> : undefined}
           notice={signedIn ? <FooterNotice /> : undefined}
-          status={<ProjectsStatus />}
+          status={moduleId === 'mindmaps' ? signedIn && <MindmapsStatus /> : <ProjectsStatus />}
         />
         <Account />
         <FloatMessages />

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSeed } from '../domain/seed';
-import { fetchItems, fetchTarget, sendChanges } from './api';
+import { fetchItems, fetchTarget, Rejected, sendChanges, Unreachable } from './api';
 
 const seed = createSeed();
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -68,5 +68,23 @@ describe('fetchTarget', () => {
   it('không đọc được thì null', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('mạng')));
     expect(await fetchTarget()).toBeNull();
+  });
+});
+
+describe('sendChanges: phân loại lỗi', () => {
+  const changes = [{ op: 'patch', id: 's1', fields: { name: 'x' } }] as const;
+
+  it('mất mạng hoặc máy chủ lỗi là Unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await expect(sendChanges([...changes])).rejects.toBeInstanceOf(Unreachable);
+    stub(reply({}, 503));
+    await expect(sendChanges([...changes])).rejects.toBeInstanceOf(Unreachable);
+  });
+
+  it('API từ chối thì không phải Unreachable', async () => {
+    stub(reply({ error: 'Không được.' }, 409));
+    await expect(sendChanges([...changes])).rejects.toBeInstanceOf(Rejected);
+    stub(reply({ error: 'sai' }, 400));
+    await expect(sendChanges([...changes])).rejects.not.toBeInstanceOf(Unreachable);
   });
 });

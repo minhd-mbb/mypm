@@ -240,3 +240,25 @@ describe('hết phiên', () => {
     expect(logoutGuard.hasUnsaved()).toBe(false);
   });
 });
+
+describe('thêm nhanh (create)', () => {
+  it('tải lại khi create còn chờ thì node vẫn còn', async () => {
+    const id = state().createQuick(TASK)!;
+    await state().load();
+    expect(state().items[id]).toMatchObject({ parentId: TASK, type: 'subtask', name: 'Subtask mới' });
+  });
+
+  it('lưu lỗi mạng thì giữ node; có mạng lại thì gửi đúng gói', async () => {
+    api.down = true;
+    const id = state().createQuick(TASK)!;
+    await wait(15000);
+    expect(queue.status()).toMatchObject({ state: 'error', count: 1 });
+    expect(state().items[id]).toBeDefined();
+    api.down = false;
+    window.dispatchEvent(new Event('online'));
+    await wait(0);
+    expect(api.sent).toHaveLength(1);
+    expect(api.sent[0][0]).toMatchObject({ op: 'create', id });
+    expect(state().items[id]).toMatchObject({ uid: 9000, no: 90 });
+  });
+});

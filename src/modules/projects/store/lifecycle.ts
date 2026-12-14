@@ -39,4 +39,6 @@ export function guardPage(queue: Queue, refresh: () => void, commitPending: () =
     }
   });
   window.addEventListener('pagehide', flush);
+  // Có mạng lại: gửi phần bị giữ vì mất mạng.
+  window.addEventListener('online', () => void queue.flush());
 }

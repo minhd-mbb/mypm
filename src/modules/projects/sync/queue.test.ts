@@ -193,7 +193,7 @@ describe('tạm dừng khi hết phiên', () => {
   const setup = () => {
     const send = vi.fn<QueueDeps['send']>().mockRejectedValueOnce(expired).mockResolvedValue({ moved: [] });
     const onFailed = vi.fn();
-    const queue = createQueue({ send, onSaved: () => {}, onFailed, shouldPause: (e) => e === expired });
+    const queue = createQueue({ send, onSaved: () => {}, onFailed, shouldPause: (e) => (e === expired ? 'auth' : false) });
     return { send, onFailed, queue };
   };
   beforeEach(() => vi.useFakeTimers());
@@ -249,5 +249,111 @@ describe('tạm dừng khi hết phiên', () => {
     queue.resume();
     await vi.advanceTimersByTimeAsync(60000);
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+const create = (id: string, parentId = 'p', rank = 1): Change => ({ op: 'create', id, parentId, name: 'Mới', rank });
+const slow = { slow: true };
+
+describe('thay đổi chờ lâu (Mindmap)', () => {
+  it('gửi sau 15 giây, tên không gửi ngay', async () => {
+    const { queue, calls } = setup();
+    void queue.push([create('n1')], slow);
+    void queue.push([name('n1', 'Ý')], slow);
+    await wait(14999);
+    expect(calls).toHaveLength(0);
+    await wait(1);
+    expect(calls[0].changes).toHaveLength(2);
+  });
+
+  it('sửa liên tục vẫn gửi sau 60 giây', async () => {
+    const { queue, calls } = setup();
+    for (let i = 0; i < 6; i++) {
+      void queue.push([name('a', `t${i}`)], slow);
+      await wait(9999);
+    }
+    expect(calls).toHaveLength(0);
+    await wait(60000 - 6 * 9999);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('có cả thay đổi thường thì gửi theo hạn sớm hơn, cùng một gói', async () => {
+    const { queue, calls } = setup();
+    void queue.push([create('n1')], slow);
+    void queue.push([status('a')]);
+    await wait(5000);
+    expect(calls[0].changes).toHaveLength(2);
+  });
+
+  it('create đứng trước move rồi mới tới patch, cha trước con', async () => {
+    const { queue, calls } = setup();
+    void queue.push([status('a')], slow);
+    void queue.push([{ op: 'move', id: 'a', parentId: 'n1' }], slow);
+    void queue.push([create('n1'), create('n2', 'n1')], slow);
+    void queue.flush();
+    expect(calls[0].changes.map((c) => `${c.op}:${c.id}`)).toEqual(['create:n1', 'create:n2', 'move:a', 'patch:a']);
+  });
+
+  it('xóa mục chưa gửi: bỏ cả nhánh chưa gửi, không gửi delete', async () => {
+    const { queue, calls } = setup();
+    const made = queue.push([create('n1'), create('n2', 'n1')], slow);
+    void queue.push([name('n2', 'x'), { op: 'move', id: 'n2', parentId: 'n1' }], slow);
+    void queue.push([{ op: 'delete', id: 'n1' }]);
+    expect(queue.status()).toEqual({ state: 'saved', count: 0, dueAt: null });
+    await expect(made).resolves.toBe(true);
+    await wait(60000);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('mục có sẵn đã chuyển vào node bị xóa trước khi gửi thì gửi delete cho mục đó', async () => {
+    const { queue, calls } = setup();
+    void queue.push([create('n1')], slow);
+    void queue.push([status('cu'), { op: 'move', id: 'cu', parentId: 'n1' }], slow);
+    void queue.push([{ op: 'delete', id: 'n1' }]);
+    void queue.flush();
+    expect(calls[0].changes).toEqual([{ op: 'delete', id: 'cu' }]);
+  });
+});
+
+describe('mất mạng khi có node mới', () => {
+  const offline = new Error('mạng');
+  const setup = () => {
+    const send = vi.fn<QueueDeps['send']>().mockRejectedValueOnce(offline).mockResolvedValue({ moved: [] });
+    const onFailed = vi.fn();
+    const queue = createQueue({ send, onSaved: () => {}, onFailed, shouldPause: (e) => (e === offline ? 'offline' : false) });
+    return { send, onFailed, queue };
+  };
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('giữ thay đổi, báo lỗi; thay đổi kế tiếp thì gửi lại', async () => {
+    const { send, onFailed, queue } = setup();
+    void queue.push([create('n1')], slow);
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(queue.status()).toMatchObject({ state: 'error', count: 1 });
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(send).toHaveBeenCalledTimes(1);
+    void queue.push([name('n1', 'x')], slow);
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(send.mock.calls[1][0].map((c) => c.op)).toEqual(['create', 'patch']);
+    expect(onFailed).not.toHaveBeenCalled();
+    expect(queue.status().state).toBe('saved');
+  });
+
+  it('flush thì gửi lại ngay', async () => {
+    const { send, queue } = setup();
+    void queue.push([create('n1')], slow);
+    await vi.advanceTimersByTimeAsync(15000);
+    await expect(queue.flush()).resolves.toBe(true);
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('create đã từng gửi mà bị xóa thì vẫn gửi cả create và delete (server có thể đã nhận)', async () => {
+    const { send, queue } = setup();
+    void queue.push([create('n1')], slow);
+    await vi.advanceTimersByTimeAsync(15000);
+    void queue.push([{ op: 'delete', id: 'n1' }]);
+    await queue.flush();
+    expect(send.mock.calls[1][0].map((c) => c.op)).toEqual(['create', 'delete']);
   });
 });

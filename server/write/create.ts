@@ -1,6 +1,6 @@
 /** Tạo mục. API quyết định cấp, ID, số và thứ tự. */
 import { inArray, sql } from 'drizzle-orm';
-import type { NewBatch, NewItem } from '../../src/modules/projects/domain/changes';
+import type { Change, Created, NewBatch, NewItem } from '../../src/modules/projects/domain/changes';
 import { canBulk } from '../../src/modules/projects/domain/bulk';
 import { childTypeOf } from '../../src/modules/projects/domain/remove';
 import type { Item, ItemType } from '../../src/modules/projects/domain/types';
@@ -16,7 +16,8 @@ const UNIQUE_VIOLATION = '23505';
 const NO_CHILD = 'Không thêm được mục dưới mục này.';
 const NO_BATCH = 'Không thêm nhiều mục dưới mục này được.';
 
-async function insert(tx: Transaction, actor: Actor, input: NewItem): Promise<Item> {
+/** `rank`: chỗ đứng do giao diện đặt sẵn; không có thì xuống cuối. */
+async function insert(tx: Transaction, actor: Actor, input: NewItem, rank?: number): Promise<Item> {
   // Không có cha là tạo Space.
   const parent = input.parentId === null ? null : await lock(tx, input.parentId);
   const type = parent === null ? 'space' : parent && childTypeOf(parent.type);
@@ -43,13 +44,13 @@ async function insert(tx: Transaction, actor: Actor, input: NewItem): Promise<It
     no = (await usedChildNo(tx, parent)) + 1;
     await tx.execute(sql`update items set last_child_no = ${no}, updated_at = now() where id = ${parent.id}`);
   }
-  const [{ uid, rank }] = await tx
+  const [made] = await tx
     .insert(items)
     .values({
       id: input.id,
       type,
       parentId: input.parentId,
-      sortOrder: sql`(select coalesce(max(sort_order), 0) + 1 from items)`,
+      sortOrder: rank ?? sql`(select coalesce(max(sort_order), 0) + 1 from items)`,
       name: input.name,
       description: input.description,
       startDate: input.start || null,
@@ -63,8 +64,8 @@ async function insert(tx: Transaction, actor: Actor, input: NewItem): Promise<It
 
   const { id, parentId, name, description, start, end, status, urgent } = input;
   return {
-    uid,
-    rank,
+    uid: made.uid,
+    rank: made.rank,
     id,
     type,
     parentId,
@@ -77,6 +78,26 @@ async function insert(tx: Transaction, actor: Actor, input: NewItem): Promise<It
     ...(code !== undefined ? { code } : {}),
     ...(no !== null ? { no } : {}),
   };
+}
+
+type CreateChange = Extract<Change, { op: 'create' }>;
+
+/**
+ * Thêm nhanh trong `POST /api/changes`. Mã đã có dưới đúng cha đó là lượt gửi lại (phản hồi trước bị mất): chỉ ghi
+ * lại tên và chỗ đứng.
+ */
+export async function createFromChange(tx: Transaction, actor: Actor, change: CreateChange): Promise<Created> {
+  const { id, parentId, name, rank } = change;
+  const [existing] = await tx.execute<{ uid: string; type: ItemType; parent_id: string | null; no: number | null }>(
+    sql`select uid, type, parent_id, no from items where id = ${id}`,
+  );
+  if (existing?.parent_id === parentId) {
+    await authorizeCreate(tx, actor, parentId, existing.type, NO_CHILD);
+    await tx.execute(sql`update items set name = ${name}, sort_order = ${rank}, updated_at = now() where id = ${id}`);
+    return { id, uid: Number(existing.uid), no: existing.no, rank };
+  }
+  const made = await insert(tx, actor, { id, parentId, name, description: '', status: 'todo', urgent: false }, rank);
+  return { id, uid: made.uid!, no: made.no ?? null, rank };
 }
 
 async function insertBatch(tx: Transaction, actor: Actor, { parentId, items: entries }: NewBatch): Promise<Item[]> {

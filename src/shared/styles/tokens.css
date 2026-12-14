@@ -53,6 +53,13 @@
   /* Badge khóa phạm vi: nền cam, chữ tối, giống nhau ở hai chế độ. */
   --color-bg-lock: #f97316;
   --color-text-lock: #0f172a;
+  /* Màu node Free mindmap. */
+  --color-mind-red-border: #dc2626;
+  --color-mind-orange-border: #c2410c;
+  --color-mind-yellow-border: #a16207;
+  --color-mind-green-border: #15803d;
+  --color-mind-blue-border: #2563eb;
+  --color-mind-purple-border: #7c3aed;
 }
 
 :root.dark {
@@ -97,6 +104,13 @@
   --color-flag-urgent-text: #fbcfe8;
   --color-flag-urgent-border: #f472b6;
   --color-flag-urgent-tint: #2a1228;
+  /* Màu node Free mindmap. */
+  --color-mind-red-border: #f87171;
+  --color-mind-orange-border: #fb923c;
+  --color-mind-yellow-border: #facc15;
+  --color-mind-green-border: #4ade80;
+  --color-mind-blue-border: #60a5fa;
+  --color-mind-purple-border: #a78bfa;
 }
 
 /* Pastel Brown (id `tokyo`, giữ để lựa chọn đã lưu còn đúng): chồng lên bộ Tối, tông mocha. Ngoài token còn đè
@@ -279,4 +293,10 @@
   --color-letter: var(--color-bg-letter);
   --color-lock: var(--color-bg-lock);
   --color-lock-ink: var(--color-text-lock);
+  --color-mind-red: var(--color-mind-red-border);
+  --color-mind-orange: var(--color-mind-orange-border);
+  --color-mind-yellow: var(--color-mind-yellow-border);
+  --color-mind-green: var(--color-mind-green-border);
+  --color-mind-blue: var(--color-mind-blue-border);
+  --color-mind-purple: var(--color-mind-purple-border);
 }

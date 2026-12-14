@@ -54,6 +54,14 @@ Giá trị màu (hex)  →  token ngữ nghĩa (CSS variable, :root và :root.da
 | `--color-bg-danger` | `#B91C1C` | `#B91C1C` |
 | `--color-bg-letter` | `#E5E7EB` | `#334155` |
 
+Màu node Free mindmap (viền và chấm chọn màu), token `--color-mind-<màu>-border`, lớp `border-mind-<màu>`, `bg-mind-<màu>`.
+Grey Paper dùng bộ sáng, Pastel Brown dùng bộ tối.
+
+| Màu | Sáng | Tối |
+|---|---|---|
+| red, orange, yellow | `#DC2626`, `#C2410C`, `#A16207` | `#F87171`, `#FB923C`, `#FACC15` |
+| green, blue, purple | `#15803D`, `#2563EB`, `#7C3AED` | `#4ADE80`, `#60A5FA`, `#A78BFA` |
+
 ### 1.4. Trạng thái
 
 Pill và thanh Gantt dùng chung: nền pastel, chữ tối (chế độ tối thì ngược lại) và

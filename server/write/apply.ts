@@ -1,6 +1,7 @@
 import type { Change, SaveResult } from '../../src/modules/projects/domain/changes';
 import type { Database } from '../db/client';
 import type { Actor } from './access';
+import { createFromChange } from './create';
 import { guardLinks } from './links';
 import { authorizeDelete, authorizeMove, authorizePatches, RuleError, writeDelete, writeMove, writePatches, type Patch, type Transaction } from './policy';
 
@@ -33,7 +34,10 @@ async function run(tx: Transaction, actor: Actor, changes: Change[]): Promise<Sa
     waiting.clear();
   };
   for (const change of changes) {
-    if (change.op === 'patch') {
+    if (change.op === 'create') {
+      await writeWaiting();
+      (result.created ??= []).push(await createFromChange(tx, actor, change));
+    } else if (change.op === 'patch') {
       const previous = waiting.get(change.id)?.fields;
       waiting.set(change.id, { id: change.id, fields: { ...previous, ...change.fields } });
     } else {

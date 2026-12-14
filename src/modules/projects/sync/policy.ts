@@ -8,6 +8,10 @@ import type { Change } from '../domain/changes';
 export const SAVE_IDLE_MS = 5000;
 /** …nhưng thay đổi cũ nhất không chờ quá khoảng này. */
 export const SAVE_MAX_MS = 30000;
+/** Thao tác trên Mindmap chờ lâu hơn để gõ xong node mới rồi gửi một lần… */
+export const MINDMAP_IDLE_MS = 15000;
+/** …nhưng thay đổi cũ nhất không chờ quá khoảng này. */
+export const MINDMAP_MAX_MS = 60000;
 /** View Excel giữ bản nháp: tự lưu sau khoảng này kể từ thay đổi đầu tiên chưa lưu, nếu chưa bấm Save. */
 export const SHEET_AUTOSAVE_MS = 60000;
 /** Hết giờ chờ một lượt gọi API. */

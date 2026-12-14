@@ -125,3 +125,21 @@ describe('POST /api/changes: chặn trước khi chạm database', () => {
     expect((await post('x'.repeat(2_000_001))).status).toBe(413);
   });
 });
+
+describe('parseChangeSet: create', () => {
+  const create = { op: 'create', id: 'n-1', parentId: 's1-p1-e1', name: 'Task mới', rank: 3 };
+
+  it('nhận đúng dạng', () => {
+    expect(parseChangeSet(one(create))).toEqual([create]);
+  });
+
+  it.each([
+    ['tên trống', { name: ' ' }],
+    ['tên quá 200 ký tự', { name: 'a'.repeat(201) }],
+    ['không có cha', { parentId: null }],
+    ['rank âm', { rank: -1 }],
+    ['trường lạ', { code: 'ABC' }],
+  ])('từ chối %s', (_, over) => {
+    expect(parseChangeSet(one({ ...create, ...over }))).toBeNull();
+  });
+});

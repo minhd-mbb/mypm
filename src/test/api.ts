@@ -4,6 +4,8 @@ import { vi } from 'vitest';
 import { useSession } from '../shared/auth/session';
 import type { Change, NewBatch, NewItem, SaveResult } from '../modules/projects/domain/changes';
 import type { RecurringTask } from '../modules/projects/domain/recurrence';
+import type { MindNode } from '../modules/mindmaps/domain/doc';
+import { resetMaps } from '../modules/mindmaps/store/maps';
 import { createSeed } from '../modules/projects/domain/seed';
 import { childTypeOf } from '../modules/projects/domain/remove';
 import type { Items } from '../modules/projects/domain/types';
@@ -81,6 +83,10 @@ export interface FakeApi {
   holidays: { date: string; name: string }[];
   today: string[];
   todayFails: boolean;
+  /** Bản vẽ Free mindmap, theo mã. */
+  maps: Record<string, { id: string; name: string; nodes: MindNode[]; version: number }>;
+  /** Mã bản vẽ của mỗi lần ghi (`PUT`). */
+  mapSaves: string[];
   /** Quyền đã gán, theo mã user. */
   grants: Record<string, string[]>;
   /** Mật khẩu Superadmin đã cấp, theo mã user. */
@@ -145,6 +151,8 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     holidays: [],
     today: [],
     todayFails: false,
+    maps: {},
+    mapSaves: [],
     grants: {},
     userPasswords: {},
     userCalls: [],
@@ -187,6 +195,32 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       return new Response(null, { status: 204 });
     }
     if (url === '/api/health') return json({ ok: true, target: 'local' });
+    if (url.startsWith('/api/mindmaps')) {
+      const method = init?.method ?? 'GET';
+      const id = url.split('/')[3];
+      const body = (init?.body ? JSON.parse(init.body as string) : {}) as { id: string; name: string; nodes: MindNode[]; version: number };
+      if (method === 'GET') {
+        if (api.failReads) return json({}, 500);
+        if (!id) return json({ maps: Object.values(api.maps).map((m) => ({ id: m.id, name: m.name, updatedAt: '2026-12-14T00:00:00.000Z' })) });
+        return api.maps[id] ? json({ map: api.maps[id] }) : json({}, 404);
+      }
+      if (api.failWrites) return json({}, 500);
+      if (api.createError) return json({ error: api.createError }, 409);
+      if (method === 'DELETE') {
+        delete api.maps[id];
+        return new Response(null, { status: 204 });
+      }
+      if (method === 'POST') {
+        const map = (api.maps[body.id] ??= { id: body.id, name: body.name, nodes: [], version: 1 });
+        return json({ map }, 201);
+      }
+      api.mapSaves.push(id);
+      if (new TextEncoder().encode(init!.body as string).length > 600_000) return json({}, 413);
+      if (!api.maps[id]) return json({}, 404);
+      if (api.maps[id].version !== body.version) return json({ error: 'Bản vẽ đã được sửa ở nơi khác.' }, 409);
+      api.maps[id] = { id, name: body.name, nodes: body.nodes, version: body.version + 1 };
+      return json({ version: body.version + 1 });
+    }
     if (url.startsWith('/api/today')) {
       const method = init?.method ?? 'GET';
       if (method === 'GET') return json({ itemIds: api.today });
@@ -384,12 +418,19 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       return api.failReads ? json({}, 500) : json({ items: Object.values(api.items) });
     }
     if (url === '/api/changes') {
-      api.sent.push((JSON.parse(init!.body as string) as { changes: Change[] }).changes);
-      return api.failWrites ? json({}, 500) : json({ moved: api.moved });
+      const { changes } = JSON.parse(init!.body as string) as { changes: Change[] };
+      api.sent.push(changes);
+      if (api.failWrites) return json({}, 500);
+      const creates = changes.filter((change) => change.op === 'create');
+      if (creates.length === 0) return json({ moved: api.moved });
+      if (api.createError) return json({ error: api.createError }, 409);
+      const created = creates.map(({ id, rank }, index) => ({ id, uid: 9000 + index, no: 90 + index, rank }));
+      return json({ moved: api.moved, created });
     }
     return json({}, 404);
   });
   queue.clear();
+  resetMaps();
   useSession.setState({ status: 'in', user: FAKE_USER, relogin: false, passwordChanging: false });
   useData.setState({ items, undo: null, loadState: 'ready' });
   useToday.setState({ ids: [] });

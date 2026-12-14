@@ -5,8 +5,13 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 
 ## 2026-12-14
 
+- Thiết kế Free mindmap và tạo node tức thì trên Mindmap, chờ duyệt: `docs/superpowers/specs/2026-12-14-free-mindmap-design.md`.
+- Chủ dự án duyệt thiết kế trên; viết kế hoạch thực hiện: `docs/superpowers/plans/2026-12-14-free-mindmap.md`.
 - Thiết kế báo cáo Hạn công việc (10 tiêu chí, ngưỡng 1 tuần), chờ duyệt: `docs/superpowers/specs/2026-12-14-due-report-design.md`.
 - Trang **Hạn công việc** (`/reports/due`) và hai tab trong Báo cáo; menu Báo cáo nay mở trang này trước. Không đổi API, database (REQ-20261214-01).
+- Mindmap công việc: bấm **+** hiện node ngay với ô tên mở sẵn, lưu sau 15 giây không thao tác; API nhận thay đổi `create` (REQ-20261214-02).
+- **Free mindmap** (`/mindmaps`): bản vẽ tự do của từng người, ghi chú, màu, tự lưu 15 giây, khung vẽ dùng chung với Mindmap công việc. Migration `0018_mindmaps`: **chạy `db:migrate` trên Supabase trước khi push** (REQ-20261214-03).
+
 
 ## 2026-12-13
 

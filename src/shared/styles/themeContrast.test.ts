@@ -56,3 +56,16 @@ describe.each(Object.entries(themes))('tương phản của theme %s', (name, v)
     expect(contrast(v['--color-slate-500'], surface)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+// Viền màu của node Free mindmap phải thấy được trên nền bảng ở mọi theme.
+describe.each(Object.entries({ light: block(':root'), dark: { ...block(':root'), ...block(':root.dark') }, ...themes }))(
+  'màu node của theme %s',
+  (_, v) => {
+    it('viền đạt 3:1 trên nền bảng', () => {
+      const low = ['red', 'orange', 'yellow', 'green', 'blue', 'purple'].filter(
+        (color) => contrast(v[`--color-mind-${color}-border`], v['--color-bg-surface']) < 3,
+      );
+      expect(low).toEqual([]);
+    });
+  },
+);

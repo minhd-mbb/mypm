@@ -19,6 +19,9 @@ const date = z.string().refine(isDate);
 const text = (max: number) => z.string().max(max).refine((value) => !value.includes('\u0000'));
 const name = text(MAX_NAME_LENGTH).refine(isFilledName);
 
+/** Cột `sort_order` là số nguyên 32 bit. */
+const rank = z.int().min(0).max(2147483647);
+
 const fields = z
   .strictObject({
     name: name.optional(),
@@ -31,8 +34,7 @@ const fields = z
     // `null`: xóa ngày.
     start: date.nullable().optional(),
     end: date.nullable().optional(),
-    // Cột `sort_order` là số nguyên 32 bit.
-    rank: z.int().min(0).max(2147483647).optional(),
+    rank: rank.optional(),
   })
   .refine((value) => Object.keys(value).length > 0);
 
@@ -43,6 +45,7 @@ const changeSet = z.strictObject({
         z.strictObject({ op: z.literal('patch'), id, fields }),
         z.strictObject({ op: z.literal('move'), id, parentId: id }),
         z.strictObject({ op: z.literal('delete'), id }),
+        z.strictObject({ op: z.literal('create'), id, parentId: id, name, rank }),
       ]),
     )
     .min(1)

@@ -234,6 +234,30 @@ popup Dependency dùng chung; phần tử chứa phải `relative`. `OutlineTree
 `shared/ui/EmptyState.tsx`: `title`, `tone?` `'empty'` \| `'loading'` \| `'error'` (mặc định `'empty'`),
 `description?`, `action?`.
 
+## ColorSwatches
+
+`shared/ui/ColorSwatches.tsx`: chọn một màu hoặc **Không màu** (radio, dùng được bằng phím).
+
+| Thuộc tính | Kiểu | Ý nghĩa |
+|---|---|---|
+| `label` | `string` | Tên nhóm |
+| `value` | `string \| null` | Màu đang chọn |
+| `options` | `{ id, label, className }[]` | `className` là lớp nền của chấm, ví dụ `bg-mind-red` |
+| `onChange` | `(id \| null) => void` | |
+
+## PlusButton
+
+`shared/ui/PlusButton.tsx`: nút **+** hiện khi trỏ vào vùng `group`; `tip`, `label`, `onClick`, `className?`.
+
+## Khung Mindmap
+
+`shared/mindmap/`, dùng chung cho Mindmap công việc và Free mindmap.
+
+- `MindmapCanvas.tsx`: khung vẽ (bố cục cây, chuyển động, kéo thả, Căn node, Toàn màn hình). Module đưa vào dữ liệu qua
+  `roots`, `childrenOf`, `content` và vẽ node bằng `card`; chi tiết ở kiểu `MindmapCanvasProps`. `rootDroppable`: node gốc cũng nhận thả.
+- `nodeParts.tsx`: `NodeTitle` (sửa tên tại chỗ), `BranchToggle`, `DetailButton`, `nodeBorder`.
+- `SearchBox.tsx`: ô **Tìm node**; `search(query)` trả `{ id, name, detail?, badge? }[]`, `onPick(id)`.
+
 ## VersionFooter
 
 `shared/ui/VersionFooter.tsx`, thanh trạng thái ở đáy: `info?`, `action?`, `badge?`, `notice?`, `status?` (đều `ReactNode`; `badge` là trạng thái đang bật, ví dụ khóa phạm vi).

@@ -8,7 +8,7 @@ import { useFloatMessages } from '../../../shared/lib/floatMessage';
 import { useNotice } from '../../../shared/lib/notice';
 import { NO_FILTER } from '../domain/filter';
 import { buildTree } from '../domain/tree';
-import { useData } from '../store/data';
+import { queue, useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
 import MindmapView from './MindmapView';
 
@@ -64,23 +64,28 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Mindmap: thêm node', () => {
-  it('bấm + tạo ngay mục mới, mở nhánh cha và đánh dấu chọn, không mở bảng', async () => {
+  const add = (parent = TASK) => fireEvent.click(button(`Thêm Subtask vào ${name(parent)}`));
+  const added = () => queue.changes().flatMap((c) => (c.op === 'create' ? [c.id] : []));
+  const flush = () => act(async () => void (await queue.flush()));
+
+  it('bấm + hiện node ngay, chưa gọi API, ô tên mở sẵn và chọn hết chữ', async () => {
     const { container } = show();
-    fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
-    await waitFor(() => expect(api.created).toHaveLength(1));
-    const [made] = api.created;
-    const parent = buildTree(useData.getState().items).byId[TASK];
-    expect(made).toMatchObject({ parentId: TASK, name: 'Subtask mới', status: 'todo', urgent: false });
-    expect(parent.childIds).toContain(made.id);
-    await waitFor(() => expect(card(container, made.id)).toHaveAttribute('data-selected', 'true'));
+    add();
+    const [id] = added();
+    expect(buildTree(useData.getState().items).byId[TASK].childIds).toContain(id);
+    expect(card(container, id)).toHaveAttribute('data-selected', 'true');
+    const field = input()!;
+    await waitFor(() => expect(field).toHaveFocus());
+    expect([field.value, field.selectionStart, field.selectionEnd]).toEqual(['Subtask mới', 0, 'Subtask mới'.length]);
+    expect(api.sent).toEqual([]);
+    expect(api.attempts).toEqual([]);
     expect(search).toBe(`?scope=${EPIC}`);
   });
 
   it('đưa mục mới vào giữa khung', async () => {
     const { container } = show();
-    fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
-    await waitFor(() => expect(api.created).toHaveLength(1));
-    const { id } = api.created[0];
+    add();
+    const [id] = added();
     const view = () => container.querySelector<HTMLElement>('.react-flow__viewport')!.style.transform;
     await waitFor(() => {
       const node = card(container, id).closest<HTMLElement>('.react-flow__node')!;
@@ -90,45 +95,95 @@ describe('Mindmap: thêm node', () => {
     });
   });
 
-  it('bấm liên tiếp trong lúc chờ chỉ tạo một', async () => {
+  it('bấm + hai lần tạo hai node', () => {
     show();
-    const add = button(`Thêm Subtask vào ${name(TASK)}`);
-    fireEvent.click(add);
-    fireEvent.click(add);
-    await waitFor(() => expect(api.created).toHaveLength(1));
-    await act(() => new Promise((done) => setTimeout(done, 20)));
-    expect(api.attempts).toHaveLength(1);
-    await waitFor(() => expect(button(`Thêm Subtask vào ${name(TASK)}`)).toBeEnabled());
+    add();
+    add();
+    expect(new Set(added()).size).toBe(2);
   });
 
-  it('API từ chối thì báo lý do, không thêm node', async () => {
+  it('gõ tên rồi Enter: chờ 15 giây, gửi một gói gồm create và patch tên', async () => {
+    show();
+    add();
+    const [id] = added();
+    await userEvent.clear(input()!);
+    await userEvent.type(input()!, 'Khảo sát{Enter}');
+    expect(name(id)).toBe('Khảo sát');
+    expect(api.sent).toEqual([]);
+    const wait = queue.status().dueAt! - Date.now();
+    expect(wait).toBeGreaterThan(14000);
+    expect(wait).toBeLessThanOrEqual(15000);
+    await flush();
+    expect(api.sent).toHaveLength(1);
+    expect(api.sent[0]).toEqual([
+      expect.objectContaining({ op: 'create', id, parentId: TASK }),
+      { op: 'patch', id, fields: { name: 'Khảo sát' } },
+    ]);
+  });
+
+  it('mở chi tiết thì lưu ngay', async () => {
+    show();
+    add();
+    fireEvent.click(button(`Mở chi tiết ${name(TASK)}`));
+    await waitFor(() => expect(api.sent).toHaveLength(1));
+  });
+
+  it('rời view thì lưu ngay', async () => {
+    const { unmount } = show();
+    add();
+    unmount();
+    await waitFor(() => expect(api.sent).toHaveLength(1));
+  });
+
+  it('API từ chối thì node biến mất, báo lý do', async () => {
     show();
     api.createError = 'Mã mục đã tồn tại.';
     const before = Object.keys(useData.getState().items).length;
-    fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
-    await waitFor(() => expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ content: 'Mã mục đã tồn tại.', highlight: 'error', timeout: 5 }));
-    expect(Object.keys(useData.getState().items)).toHaveLength(before);
+    add();
+    await flush();
+    await waitFor(() => expect(Object.keys(useData.getState().items)).toHaveLength(before));
+    expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ content: 'Mã mục đã tồn tại.', highlight: 'error', timeout: 5 });
   });
 
-  it('đang lọc làm mục mới bị ẩn thì báo', async () => {
+  it('phản hồi lưu về khi đang gõ: ô giữ chữ và focus, mục nhận số', async () => {
+    show();
+    add();
+    const [id] = added();
+    const field = input()!;
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Đang gõ dở');
+    await flush();
+    await waitFor(() => expect(useData.getState().items[id].no).toBe(90));
+    expect(input()).toBe(field);
+    expect(field).toHaveFocus();
+    expect(field.value).toBe('Đang gõ dở');
+  });
+
+  it('Enter khi bộ gõ đang ghép chữ không đóng ô', () => {
+    show();
+    add();
+    fireEvent.keyDown(input()!, { key: 'Enter', isComposing: true });
+    expect(input()).toBeInTheDocument();
+  });
+
+  it('đang lọc làm mục mới bị ẩn thì báo', () => {
     useData.getState().update(`${TASK}-u1`, { status: 'done' });
     useProjectsUi.setState({ filter: { statuses: ['done'], urgent: false } });
     show();
-    fireEvent.click(button(`Thêm Subtask vào ${name(TASK)}`));
-    await waitFor(() =>
-      expect(useFloatMessages.getState().items.at(-1)).toMatchObject({
-        content: 'Đã thêm Subtask “Subtask mới”, đang bị bộ lọc ẩn',
-        highlight: 'warning',
-        timeout: 5,
-      }),
-    );
+    add();
+    expect(useFloatMessages.getState().items.at(-1)).toMatchObject({
+      content: 'Đã thêm Subtask “Subtask mới”, đang bị bộ lọc ẩn',
+      highlight: 'warning',
+      timeout: 5,
+    });
   });
 
   it('node Space vẫn mở bảng thêm vì Project cần key', () => {
     show('s1');
     fireEvent.click(button(`Thêm Project vào ${name('s1')}`));
     expect(search).toContain('new=s1');
-    expect(api.attempts).toEqual([]);
+    expect(queue.changes()).toEqual([]);
   });
 });
 

@@ -7,7 +7,9 @@ import { dayCount, formatShort } from '../../../shared/lib/dates';
 import type { Change, NewBatch, NewItem, SaveResult } from '../domain/changes';
 import { setLeafProgress, storeProgress, withStatus } from '../domain/progress';
 import { rankItems } from '../domain/order';
-import { addItem, isLastSpace, removeSubtree } from '../domain/remove';
+import { addItem, childTypeOf, isLastSpace, removeSubtree } from '../domain/remove';
+import { quickChild } from '../domain/quick';
+import { newId } from './newId';
 import { applyEdits, type Edit } from '../domain/edits';
 import { restoreStatuses, setSubtreeStatus, setUrgent, type StatusSnapshot } from '../domain/status';
 import {
@@ -15,15 +17,16 @@ import {
   changeDuration,
   changeStart,
   moveItem,
+  ranksOf,
   restoreDates,
   setRange,
   shiftSubtree,
 } from '../domain/tree';
 import type { Item, Items, ParentStatus } from '../domain/types';
-import { createItem, createItems, fetchItems, Rejected, sendChanges } from '../sync/api';
+import { createItem, createItems, fetchItems, Rejected, sendChanges, Unreachable } from '../sync/api';
 import { applyToItems } from '../sync/apply';
 import { diffItems } from '../sync/diff';
-import { createQueue } from '../sync/queue';
+import { createQueue, type PushOptions } from '../sync/queue';
 import { discardUnsaved, guardPage, hasUnsaved } from './lifecycle';
 
 /** Thao tác đổi trạng thái cả nhánh gần nhất còn hoàn tác được. */
@@ -80,7 +83,11 @@ interface DataState {
   load: () => Promise<void>;
   update: (id: string, patch: Partial<Pick<Item, 'name' | 'description' | 'status'>>) => void;
   /** Lưu tên, mô tả, Assignee ngay. Kết quả `true` khi database đã nhận. */
-  updateText: (id: string, patch: TextPatch) => Promise<boolean>;
+  updateText: (id: string, patch: TextPatch, options?: PushOptions) => Promise<boolean>;
+  /** Thêm nhanh cấp dưới: hiện ngay, lưu sau. Trả mã mục mới; `null` khi không tạo được (đã báo lý do). */
+  createQuick: (parentId: string) => string | null;
+  /** Gửi ngay mọi thay đổi đang chờ. */
+  flushNow: () => void;
   /** Đặt % hoàn thành của mục không có con; trạng thái đổi theo. */
   setProgress: (id: string, progress: number) => void;
   /** Đặt khoảng ngày; mục cha thì co giãn cấp dưới. */
@@ -92,9 +99,9 @@ interface DataState {
   shift: (id: string, days: number) => void;
   /** Đổi ngày kết thúc khi kéo trên Calendar: luôn có Hoàn tác. */
   moveEnd: (id: string, end: string) => void;
-  move: (id: string, newParentId: string) => void;
+  move: (id: string, newParentId: string, options?: PushOptions) => void;
   /** Đổi Rank: đặt các mục cùng cha theo thứ tự `ids`. */
-  reorder: (ids: readonly string[]) => void;
+  reorder: (ids: readonly string[], options?: PushOptions) => void;
   /** Ghi bản nháp của view Excel và gửi ngay. Kết quả `true` khi database đã nhận. */
   applyEdits: (edits: readonly Edit[]) => Promise<boolean>;
   setSubtreeStatus: (id: string, status: ParentStatus) => void;
@@ -120,12 +127,15 @@ let undoSequence = 0;
 /** Dữ liệu database đã xác nhận gần nhất, dùng khi lưu lỗi mà không tải lại được. */
 let confirmed: Items = {};
 
-/** Ghi số API vừa cấp cho các mục đã chuyển cha. */
-function withNumbers(items: Items, moved: SaveResult['moved']): Items {
+/** Ghi số API vừa cấp cho các mục đã chuyển cha, và `uid`, số của mục vừa tạo. */
+function withNumbers(items: Items, { moved, created = [] }: SaveResult): Items {
   const next = { ...items };
-  for (const { id, no } of moved) {
-    const item = next[id];
-    if (!item || no === null) continue;
+  const given: { id: string; no: number | null; uid?: number }[] = [...moved, ...created];
+  for (const { id, no, uid } of given) {
+    let item = next[id];
+    if (!item) continue;
+    if (uid !== undefined) item = next[id] = { ...item, uid };
+    if (no === null) continue;
     next[id] = { ...item, no };
     const parent = item.parentId ? next[item.parentId] : undefined;
     if (parent) next[parent.id] = { ...parent, lastChildNo: Math.max(parent.lastChildNo ?? 0, no) };
@@ -135,11 +145,14 @@ function withNumbers(items: Items, moved: SaveResult['moved']): Items {
 
 export const queue = createQueue({
   send: sendChanges,
-  // Hết phiên: giữ thay đổi, đăng nhập lại thì gửi tiếp.
-  shouldPause: (error) => error instanceof Unauthorized,
+  // Hết phiên: giữ thay đổi, đăng nhập lại thì gửi tiếp. Mất mạng khi có node mới: giữ để không mất node đã gõ.
+  shouldPause: (error, changes) =>
+    error instanceof Unauthorized
+      ? 'auth'
+      : error instanceof Unreachable && changes.some((change) => change.op === 'create') && 'offline',
   onSaved: (result: SaveResult, changes: Change[]) => {
-    confirmed = withNumbers(applyToItems(confirmed, changes), result.moved);
-    useData.setState((s) => ({ items: withNumbers(s.items, result.moved) }));
+    confirmed = withNumbers(applyToItems(confirmed, changes), result);
+    useData.setState((s) => ({ items: withNumbers(s.items, result) }));
   },
   onFailed: (error) => {
     console.warn('Không lưu được thay đổi.', error);
@@ -171,7 +184,11 @@ export const useData = create<DataState>()((set, get) => {
   };
 
   /** Đổi dữ liệu trên màn hình rồi đưa phần khác biệt vào hàng đợi. */
-  const commit = (change: (items: Items) => Items, undo: Undo | null = null): Promise<boolean> => {
+  const commit = (
+    change: (items: Items) => Items,
+    undo: Undo | null = null,
+    options?: PushOptions,
+  ): Promise<boolean> => {
     commitPending();
     const before = get().items;
     // Lần ghi đầu sau khi tải: dữ liệu trước thao tác là bản đã xác nhận.
@@ -179,7 +196,7 @@ export const useData = create<DataState>()((set, get) => {
     const after = resolve(before, change(before));
     if (!after) return Promise.resolve(false);
     set({ items: after, undo });
-    return queue.push(diffItems(before, after));
+    return queue.push(diffItems(before, after), options);
   };
 
   /** Đổi ngày. Chỉ co giãn cấp dưới mới đặt Hoàn tác; dời cả nhánh thì đảo lại được bằng cách dời về. */
@@ -267,7 +284,27 @@ export const useData = create<DataState>()((set, get) => {
         return { ...items, [id]: status && !isParent ? withStatus(item, status) : item };
       });
     },
-    updateText: (id, patch) => commit((items) => ({ ...items, [id]: { ...items[id], ...patch } })),
+    updateText: (id, patch, options) => commit((items) => ({ ...items, [id]: { ...items[id], ...patch } }), null, options),
+    createQuick: (parentId) => {
+      commitPending();
+      const before = get().items;
+      const input = before[parentId] && quickChild(before[parentId], newId());
+      if (!input) return null;
+      const problem = createProblem(before, parentId, input);
+      if (problem) {
+        floatMessage.show({ content: problem, highlight: 'error', timeout: 5 });
+        return null;
+      }
+      if (queue.status().state === 'saved') confirmed = before;
+      const { id, name } = input;
+      // Đứng sau mọi anh em; API giữ đúng giá trị này.
+      const rank = Math.max(0, ...ranksOf(before).values()) + 1;
+      const type = childTypeOf(before[parentId].type)!;
+      set({ items: addItem(before, { id, type, parentId, name, rank, description: '', status: 'todo' }), undo: null });
+      void queue.push([{ op: 'create', id, parentId, name, rank }], { slow: true });
+      return id;
+    },
+    flushNow: () => void queue.flush(),
     setProgress: (id, progress) => {
       // Không đổi gì thì không đụng tới cơ hội hoàn tác.
       const after = setLeafProgress(get().items, id, progress);
@@ -282,8 +319,8 @@ export const useData = create<DataState>()((set, get) => {
       if (!node) return;
       changeDates(id, (items) => setRange(items, id, node.start, end), `Đã dời hạn “${node.name}” sang ${formatShort(end)}.`);
     },
-    move: (id, newParentId) => void commit((items) => moveItem(items, id, newParentId)),
-    reorder: (ids) => void commit((items) => rankItems(items, ids)),
+    move: (id, newParentId, options) => void commit((items) => moveItem(items, id, newParentId), null, options),
+    reorder: (ids, options) => void commit((items) => rankItems(items, ids), null, options),
     applyEdits: (edits) => {
       const saved = commit((items) => applyEdits(items, edits));
       void queue.flush();

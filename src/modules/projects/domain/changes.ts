@@ -16,7 +16,17 @@ export type Change =
   | { op: 'patch'; id: string; fields: PatchFields }
   | { op: 'move'; id: string; parentId: string }
   /** Xóa mục cùng toàn bộ cấp dưới. */
-  | { op: 'delete'; id: string };
+  | { op: 'delete'; id: string }
+  /** Thêm nhanh một mục con (Mindmap). Cấp và số do API quyết định; `rank` do giao diện đặt sau các anh em. */
+  | { op: 'create'; id: string; parentId: string; name: string; rank: number };
+
+/** Mục vừa tạo qua `create` và giá trị API cấp. */
+export interface Created {
+  id: string;
+  uid: number;
+  no: number | null;
+  rank: number;
+}
 
 /** Mục xin tạo. API suy ra cấp từ cha và tự cấp ID, số. `parentId` là `null` khi tạo Space. */
 export type NewItem = Pick<Item, 'id' | 'name' | 'description' | 'start' | 'end' | 'status'> & {
@@ -47,6 +57,7 @@ export interface Moved {
 
 export interface SaveResult {
   moved: Moved[];
+  created?: Created[];
 }
 
 export const MAX_CHANGES = 500;

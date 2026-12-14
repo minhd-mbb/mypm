@@ -8,6 +8,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgSchema,
   pgTable,
   primaryKey,
@@ -291,4 +292,22 @@ export const todayMarks = pgTable(
     position: integer('position').notNull().default(0),
   },
   (table) => [primaryKey({ columns: [table.userId, table.itemId] })],
+);
+
+/** Bản vẽ Free mindmap của từng người. `nodes`: mảng `MindNode` đã kiểm bằng `parseNodes`. */
+export const mindmaps = pgTable(
+  'mindmaps',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    nodes: jsonb('nodes').notNull().default([]),
+    /** Tăng mỗi lần ghi; bản gửi lên mang version cũ thì bị từ chối. */
+    version: integer('version').notNull().default(1),
+    createdAt: moment('created_at').defaultNow(),
+    updatedAt: moment('updated_at').defaultNow(),
+  },
+  (table) => [index('mindmaps_user_index').on(table.userId, table.updatedAt)],
 );

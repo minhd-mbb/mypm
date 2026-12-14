@@ -13,9 +13,11 @@ Thao tác → store/data.ts (màn hình đổi ngay)
         → server/write/schema.ts (kiểm đầu vào) → apply.ts (một transaction) → policy.ts (ghi)
 ```
 
-Có ba loại thay đổi: `patch` (đổi trường của một mục), `move` (chuyển mục sang cha khác) và `delete` (xóa
-mục cùng cấp dưới). Tạo mục đi riêng bằng `POST /api/items` (một mục, gồm Space)
-và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
+Có bốn loại thay đổi: `patch` (đổi trường của một mục), `move` (chuyển mục sang cha khác), `delete` (xóa
+mục cùng cấp dưới) và `create` (thêm nhanh trên Mindmap). Tạo mục từ bảng thêm đi riêng bằng `POST /api/items`
+(một mục, gồm Space) và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
+
+Free mindmap không dùng hàng đợi này, xem mục 8.
 
 ## 2. Lúc gửi
 
@@ -23,6 +25,7 @@ và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
 |---|---|
 | Trạng thái, %, Urgent, ngày, kéo thả, chuyển cha | Sau 5 giây không thao tác thêm; tối đa 30 giây kể từ thay đổi cũ nhất |
 | Tên, Assignee, mô tả | Khi bấm **Save**; gửi ngay, kèm mọi thay đổi đang chờ |
+| Trên Mindmap: thêm node, sửa tên trên node, kéo thả | Sau 15 giây không thao tác thêm; tối đa 60 giây. Mở bảng chi tiết hoặc rời view thì gửi ngay |
 
 - Phân loại theo trường được đổi, không theo nơi sửa.
 - Việc lặp lại và dấu đã làm (`/api/recurring`) cũng gọi API trực tiếp như check-in: màn hình chỉ đổi khi database đã nhận; lỗi thì báo trong panel và giữ chữ đã gõ; tạo việc dùng mã do giao diện tạo nên gửi lại không tạo trùng.
@@ -31,7 +34,8 @@ và `POST /api/items/batch` (tối đa 50 mục trong một transaction).
 - Báo cáo check-in (`GET /api/checkins/range`) chỉ đọc, không ghi gì.
 - Rủi ro đã biết, chấp nhận (chủ dự án chốt 2026-12-02): check-in chưa có khóa chống gửi lặp. Nếu server đã ghi nhưng
   mất phản hồi rồi người dùng bấm lại thì có hai lần check-in; xóa được từng dòng trong lịch sử.
-- Tạo mục: gửi hết phần đang chờ rồi mới tạo; màn hình chỉ thêm mục khi database đã nhận.
+- Tạo mục từ bảng thêm: gửi hết phần đang chờ rồi mới tạo; màn hình chỉ thêm mục khi database đã nhận.
+- Thêm nhanh trên Mindmap: màn hình thêm ngay; `create` mang mã do giao diện tạo nên gửi lại không tạo trùng. Xóa node chưa gửi thì bỏ luôn `create` của nó.
 - Tạo bị lỗi hoặc mất phản hồi: tải lại dữ liệu; thấy đủ mục thì coi như thành công. Gửi lại cùng nội dung dùng
   đúng mã cũ nên database không tạo trùng.
 - Xóa sau xác nhận: gửi ngay. Xóa Subtask: giữ 10 giây để hoàn tác, rồi gửi ngay; gửi sớm hơn khi đóng
@@ -60,7 +64,7 @@ báo. Tạo mục đang dở thì báo lỗi và giữ bản nháp. Đăng xuấ
 
 Các lỗi khác:
 
-- Không tự gửi lại.
+- Không tự gửi lại, trừ một trường hợp: gói có `create` mà không tới được API thì giữ nguyên, gửi lại khi có mạng, khi có thay đổi mới hoặc khi bấm lưu.
 - Gói lỗi: bỏ cả thay đổi đang chờ phía sau (có thể dựa trên gói lỗi), đưa màn hình về dữ liệu đã được
   xác nhận gần nhất rồi tải lại từ database.
 - Lưu tên, Assignee, mô tả lỗi: chữ đã gõ được giữ, bảng chi tiết báo lỗi và có nút **Thử lại**.
@@ -118,3 +122,13 @@ trùng số.
 | Phát hiện xung đột | Cột phiên bản cho `items`; gửi phiên bản kèm thay đổi; so trong `server/write/policy.ts`, trả 409; giao diện xử lý 409 trong `store/data.ts` |
 | Tự gửi lại khi lỗi, làm việc ngoại tuyến | `sync/queue.ts`; lưu hàng đợi xuống máy; cần quy tắc xung đột trước |
 | Đồng bộ nhiều thiết bị ngay lập tức | Chưa thiết kế; cân nhắc giới hạn Cloudflare trước |
+
+## 8. Free mindmap
+
+- Mỗi bản vẽ là một dòng của bảng `mindmaps`; mỗi lượt lưu gửi **cả bản** (`PUT /api/mindmaps/<id>`, tối đa 600.000 byte).
+- Lúc gửi: sau 15 giây không sửa, tối đa 60 giây (`MAP_IDLE_MS`, `MAP_MAX_MS` trong `modules/mindmaps/store/maps.ts`);
+  gửi ngay khi đổi bản vẽ, ẩn hoặc đóng trang, đăng xuất, có mạng lại. Đóng trang chỉ gửi kèm được khi bản vẽ dưới 60.000 byte; lớn hơn thì trình duyệt cảnh báo.
+- Tạo và xóa bản vẽ gọi API ngay.
+- Xung đột: khác với dữ liệu dự án, có so `version`. Version cũ thì trả 409, không ghi đè; người dùng bấm **Tải lại**.
+- Lưu lỗi: giữ nguyên trên màn hình, gửi lại ở lần sửa sau, khi có mạng hoặc khi đăng nhập lại. Không lưu xuống máy.
+
