@@ -28,6 +28,7 @@ const WRONG_CURRENT = 'Mật khẩu hiện tại không đúng.';
 const SAME_PASSWORD = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
 const INVALID = 'Dữ liệu gửi lên không hợp lệ.';
 const TOO_MANY = 'Thử quá nhiều lần. Đợi 15 phút rồi thử lại.';
+const TOO_MANY_CAPTCHAS = 'Lấy mã quá nhiều lần. Đợi một phút rồi thử lại.';
 
 export type AuthEnv = { Variables: { user: User; token: string } };
 
@@ -94,7 +95,7 @@ export function authRoutes({ withDb, clientIp }: AuthDeps) {
 
   routes.get('/captcha', notCrossSite, async (c) => {
     const captcha = await withDb((db) => newCaptcha(db, ipOf(c.req.raw)));
-    return c.json({ captcha });
+    return captcha ? c.json({ captcha }) : c.json({ error: TOO_MANY_CAPTCHAS }, 429);
   });
 
   routes.post('/login', sameOriginJson, limitBody(MAX_LOGIN_BYTES), async (c) => {
@@ -105,9 +106,11 @@ export function authRoutes({ withDb, clientIp }: AuthDeps) {
     const ip = ipOf(c.req.raw);
 
     return withDb(async (db) => {
-      /** Mọi lần đăng nhập không thành đều kèm một mã mới cho lần sau. */
-      const refuse = async (code: keyof typeof FAILED) =>
-        c.json({ error: FAILED[code], code, captcha: await newCaptcha(db, ip) }, 401);
+      /** Mọi lần đăng nhập không thành đều kèm một mã mới cho lần sau (trừ khi IP đã lấy quá nhiều mã). */
+      const refuse = async (code: keyof typeof FAILED) => {
+        const captcha = await newCaptcha(db, ip);
+        return c.json({ error: FAILED[code], code, ...(captcha && { captcha }) }, 401);
+      };
 
       const attempt = await recordAttempt(db, name, ip);
       if (await isBlocked(db, attempt, name, ip)) {

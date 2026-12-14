@@ -8,6 +8,8 @@ import { authorizeDelete, authorizeMove, authorizePatches, RuleError, writeDelet
 const CHECK_VIOLATION = '23514';
 /** Ràng buộc "một mục chỉ là mục trước của một mục". */
 const PREDECESSOR_UNIQUE = 'items_predecessor_unique';
+/** Khóa ngoại của mục trước: mục đó vừa bị xóa (tab khác) nên không nối được. */
+const PREDECESSOR_FK = 'items_predecessor_id_items_id_fk';
 
 const pgCode = (error: unknown): string | undefined => {
   const { code, cause } = error as { code?: string; cause?: { code?: string } };
@@ -62,6 +64,7 @@ export async function applyChanges(db: Database, actor: Actor, changes: Change[]
   } catch (error) {
     if (pgCode(error) === CHECK_VIOLATION) throw new RuleError('Dữ liệu trái ràng buộc.');
     if (constraintOf(error) === PREDECESSOR_UNIQUE) throw new RuleError('Mục đó đã có mục sau.');
+    if (constraintOf(error) === PREDECESSOR_FK) throw new RuleError('Mục trước không còn tồn tại.');
     throw error;
   }
 }

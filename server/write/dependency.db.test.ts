@@ -178,6 +178,15 @@ describe('Dependency qua API: sau review', () => {
     expect(await error(await boss.changes([{ op: 'move', id: moving, parentId: y }]))).toMatch(/vòng/);
   });
 
+  it('nối tới mục không còn tồn tại thì báo lỗi quy tắc, không phải lỗi máy chủ', async () => {
+    const boss = await as('superadmin');
+    // Một tab khác vừa xóa mục trước giữa lúc tab này mở và lưu.
+    const response = await boss.changes([link(SECOND, 's1-p1-e1-t1-u99')]);
+    expect(response.status).toBe(409);
+    expect(await error(response)).toMatch(/Mục trước không còn tồn tại/);
+    expect((await boss.items())[SECOND].predecessorId).toBeUndefined();
+  });
+
   it('hai lượt nối cùng lúc không tạo được vòng', async () => {
     const boss = await as('superadmin');
     // Mỗi `createDb` giữ một kết nối: cần kết nối thứ hai để hai transaction thật sự chạy song song.
