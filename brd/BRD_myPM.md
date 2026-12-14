@@ -262,7 +262,7 @@ Xem lại theo tuần hoặc tháng đã check-in công việc nào, bao nhiêu 
 | RPT-08 | Cây bên trái như ở Danh sách (MyPM → Space → Project → Epic), không có nút thêm Space; node đang chọn nằm trên URL; bảng, ba con số, hàng Tổng và nhật ký chỉ tính node đó và cấp dưới |
 | RPT-09 | Ô có check-in trực tiếp của mục: số trong hình tròn không viền; ô chỉ cộng từ cấp dưới: số không có hình bao |
 
-### 3.21. Báo cáo Hạn công việc — Đã làm (local)
+### 3.22. Báo cáo Hạn công việc — Đã làm (local)
 
 [Thiết kế](../docs/superpowers/specs/2026-12-14-due-report-design.md).
 

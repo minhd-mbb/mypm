@@ -5,6 +5,8 @@ import { captchaSvg, randomAnswer } from './captchaImage';
 import { hashToken, isToken, newToken } from './token';
 
 const LIVE_PER_IP = 20;
+/** Số mã mới tối đa một IP lấy được trong một phút: mỗi lần lấy tốn lượt ghi database. */
+const NEW_PER_MINUTE = 10;
 
 export interface Captcha {
   id: string;
@@ -27,7 +29,12 @@ export async function storeCaptcha(db: Database, ip: string, answer: string): Pr
   return id;
 }
 
-export async function newCaptcha(db: Database, ip: string): Promise<Captcha> {
+/** `null` khi IP này đã lấy quá nhiều mã trong một phút. */
+export async function newCaptcha(db: Database, ip: string): Promise<Captcha | null> {
+  const [{ recent }] = await db.execute(sql`
+    select count(*)::int as recent from auth_app.captchas
+    where ip = ${ip} and created_at > now() - interval '1 minute'`);
+  if ((recent as number) >= NEW_PER_MINUTE) return null;
   const answer = randomAnswer();
   const id = await storeCaptcha(db, ip, answer);
   return { id, image: `data:image/svg+xml;base64,${btoa(captchaSvg(answer))}` };

@@ -93,6 +93,7 @@ Chọn "tự làm trong MyPM" theo quyết định của chủ dự án. Chọn 
 ### 8.1. CAPTCHA
 - Bắt buộc ở server khi cùng username và IP đã sai ít nhất 1 lần trong 15 phút, hoặc IP đã sai ít nhất 3 lần, hoặc username đã sai ít nhất 5 lần trong 15 phút tính mọi IP.
 - 5 ký tự, vẽ bằng nét SVG; dùng một lần, hết hạn sau 5 phút, DB chỉ lưu bản băm; mỗi IP tối đa 20 mã còn hạn.
+- Mỗi IP lấy tối đa 10 mã mới trong một phút (`GET /api/auth/captcha` trả 429; đăng nhập sai khi hết lượt vẫn trả 401 nhưng không kèm mã mới), vì mỗi lần lấy tốn một lượt ghi database (chốt 2026-12-14).
 - Thiếu mã thì từ chối trước khi kiểm mật khẩu (không tính lần sai); mã sai thì tính.
 
 ## 9. Giao diện và công cụ quản trị

@@ -82,9 +82,33 @@ describe('captcha', () => {
   });
 
   it('mỗi IP giữ tối đa 20 mã còn hạn', { timeout: 20000 }, async () => {
-    for (let n = 0; n < 22; n++) await newCaptcha(db, IP);
-    await newCaptcha(db, '192.0.2.9');
+    for (let n = 0; n < 22; n++) await storeCaptcha(db, IP, 'ACDEF');
+    await storeCaptcha(db, '192.0.2.9', 'ACDEF');
     expect(await count('captchas')).toBe(21);
+  });
+
+  it('mỗi IP lấy tối đa 10 mã mới trong một phút; IP khác không bị ảnh hưởng', async () => {
+    for (let n = 0; n < 10; n++) expect(await newCaptcha(db, IP)).not.toBeNull();
+    expect(await newCaptcha(db, IP)).toBeNull();
+    expect(await newCaptcha(db, '192.0.2.9')).not.toBeNull();
+    await sql`update auth_app.captchas set created_at = now() - interval '2 minutes'`;
+    expect(await newCaptcha(db, IP)).not.toBeNull();
+  });
+
+  it('GET /api/auth/captcha quá giới hạn thì trả 429', async () => {
+    for (let n = 0; n < 10; n++) await newCaptcha(db, IP);
+    const response = await get('/api/auth/captcha');
+    expect(response.status).toBe(429);
+    expect((await response.json()) as { error?: string }).toMatchObject({ error: expect.any(String) });
+  });
+
+  it('đăng nhập sai khi hết lượt lấy mã vẫn trả 401, chỉ không kèm mã mới', async () => {
+    for (let n = 0; n < 10; n++) await newCaptcha(db, IP);
+    const response = await login(WRONG);
+    expect(response.status).toBe(401);
+    const body = await bodyOf(response);
+    expect(body).toMatchObject({ error: BAD, code: 'credentials' });
+    expect(body.captcha).toBeUndefined();
   });
 
   it('GET /api/auth/captcha không cần đăng nhập, trả ảnh SVG', async () => {
