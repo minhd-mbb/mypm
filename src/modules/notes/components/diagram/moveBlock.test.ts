@@ -1,13 +1,22 @@
 import { Editor } from '@tiptap/core';
 import { undo } from '@tiptap/pm/history';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { emptyDiagram } from '../../domain/diagram';
 import { EXTENSIONS } from '../extensions';
 import { canMove, moveTopLevel, topLevelIndex } from './moveBlock';
 
+/** Editor nào cũng phải hủy sau test: timer của ProseMirror chạy tiếp sau khi jsdom đã dỡ thì vitest báo lỗi "document is not defined". */
+const made: Editor[] = [];
+const create = (options: ConstructorParameters<typeof Editor>[0]) => {
+  const editor = new Editor(options);
+  made.push(editor);
+  return editor;
+};
+afterEach(() => made.splice(0).forEach((editor) => editor.destroy()));
+
 /** Ba đoạn: "a", "b", "c" và một biểu đồ ở giữa b và c. */
 const make = () =>
-  new Editor({
+  create({
     extensions: EXTENSIONS,
     content: {
       type: 'doc',
@@ -40,7 +49,7 @@ describe('canMove', () => {
   });
 
   it('khối cuối là chính nó (không có dòng trống) thì Xuống cũng khóa', () => {
-    const editor = new Editor({ extensions: EXTENSIONS, content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }, { type: 'diagram', attrs: { data: emptyDiagram() } }] } });
+    const editor = create({ extensions: EXTENSIONS, content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a' }] }, { type: 'diagram', attrs: { data: emptyDiagram() } }] } });
     expect(canMove(editor, 1)).toEqual({ up: true, down: false });
     expect(canMove(editor, 0)).toEqual({ up: false, down: true });
   });

@@ -1,12 +1,19 @@
 import { Editor, type Content } from '@tiptap/core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { cleanDoc, parseDoc, type RichDoc } from '../../domain/content';
 import { emptyDiagram, type Diagram } from '../../domain/diagram';
 import { addShape } from '../../domain/diagramOps';
 import { EXTENSIONS } from '../extensions';
 import { writeDiagram } from './diagramNode';
 
-const editorWith = (content: Content) => new Editor({ extensions: EXTENSIONS, content });
+// Hủy editor sau mỗi test: timer của ProseMirror chạy sau khi jsdom đã dỡ thì vitest báo lỗi "document is not defined".
+const made: Editor[] = [];
+const editorWith = (content: Content) => {
+  const editor = new Editor({ extensions: EXTENSIONS, content });
+  made.push(editor);
+  return editor;
+};
+afterEach(() => made.splice(0).forEach((editor) => editor.destroy()));
 const outline = (editor: Editor) => editor.getJSON().content!.map((node) => node.type);
 const dataOf = (editor: Editor) => editor.getJSON().content!.find((node) => node.type === 'diagram')!.attrs!.data as Diagram;
 const drawn = () => addShape(emptyDiagram(), 'rectangle', { x: 100, y: 100 })!.diagram;
