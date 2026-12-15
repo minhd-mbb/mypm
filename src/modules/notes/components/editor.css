@@ -1,0 +1,121 @@
+/* Vùng soạn note. Tailwind đã xóa kiểu mặc định của thẻ HTML nên đặt lại ở đây, chỉ dùng token. */
+.note-content {
+  min-height: 100%;
+  padding: 0.75rem 1rem 4rem;
+  outline: none;
+  color: var(--color-text-primary);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+.note-content > * + * {
+  margin-top: 0.5rem;
+}
+.note-content h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.note-content h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.note-content h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.note-content ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+.note-content ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.note-content ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+.note-content ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.5rem;
+}
+.note-content ul[data-type='taskList'] li > label {
+  flex: none;
+  user-select: none;
+}
+.note-content ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.note-content a {
+  color: var(--color-text-link);
+  text-decoration: underline;
+}
+.note-content blockquote {
+  border-left: 3px solid var(--color-border-strong);
+  padding-left: 0.75rem;
+  color: var(--color-text-secondary);
+}
+.note-content code {
+  border-radius: 0.25rem;
+  background: var(--color-bg-hover);
+  padding: 0.1rem 0.25rem;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+}
+.note-content pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--color-bg-hover);
+  padding: 0.75rem;
+}
+.note-content pre code {
+  background: none;
+  padding: 0;
+}
+.note-content hr {
+  border-top: 1px solid var(--color-border-strong);
+  margin-block: 1rem;
+}
+
+/* Bảng: rộng hơn cột thì cuộn ngang trong khung riêng. */
+.note-content .tableWrapper {
+  overflow-x: auto;
+}
+.note-content table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+.note-content th,
+.note-content td {
+  position: relative;
+  min-width: 3rem;
+  border: 1px solid var(--color-border-contrast);
+  padding: 0.25rem 0.5rem;
+  vertical-align: top;
+  text-align: left;
+}
+.note-content th {
+  background: var(--color-bg-bar);
+  font-weight: 600;
+}
+.note-content .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-selected);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.note-content .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: 0;
+  width: 4px;
+  background: var(--color-border-focus);
+  pointer-events: none;
+}
+.note-content.resize-cursor {
+  cursor: col-resize;
+}

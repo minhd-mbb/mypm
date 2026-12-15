@@ -6,6 +6,7 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -17,6 +18,8 @@ import {
   unique,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { EMPTY_DOC } from '../../src/modules/notes/domain/content';
+import { MAX_FOLDER_NAME, MAX_TITLE } from '../../src/modules/notes/domain/types';
 import { ROLES } from '../../src/modules/projects/domain/access';
 import {
   MAX_ASSIGNEE_LENGTH,
@@ -310,4 +313,53 @@ export const mindmaps = pgTable(
     updatedAt: moment('updated_at').defaultNow(),
   },
   (table) => [index('mindmaps_user_index').on(table.userId, table.updatedAt)],
+);
+
+/** Folder của Notes, riêng từng người. `parentId` trống là ở gốc; số cấp do API kiểm. */
+export const noteFolders = pgTable(
+  'note_folders',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    parentId: text('parent_id'),
+    name: text('name').notNull(),
+    createdAt: moment('created_at').defaultNow(),
+    updatedAt: moment('updated_at').defaultNow(),
+  },
+  (table) => [
+    unique('note_folders_owner').on(table.id, table.userId),
+    // Khóa ghép: không thể đặt folder vào trong folder của người khác.
+    foreignKey({ name: 'note_folders_parent', columns: [table.parentId, table.userId], foreignColumns: [table.id, table.userId] }).onDelete(
+      'cascade',
+    ),
+    check('note_folders_name_length', sql`char_length(${table.name}) between 1 and ${sql.raw(String(MAX_FOLDER_NAME))}`),
+    index('note_folders_user_index').on(table.userId, table.parentId),
+  ],
+);
+
+/** Note của từng người. `content`: JSON của trình soạn đã kiểm bằng `parseDoc`, không phải HTML. */
+export const notes = pgTable(
+  'notes',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    folderId: text('folder_id'),
+    title: text('title').notNull().default(''),
+    content: jsonb('content').notNull().default(EMPTY_DOC),
+    /** Tăng mỗi lần lưu; bản gửi lên mang version cũ thì bị từ chối. Chuyển folder không tăng. */
+    version: integer('version').notNull().default(1),
+    createdAt: moment('created_at').defaultNow(),
+    updatedAt: moment('updated_at').defaultNow(),
+  },
+  (table) => [
+    foreignKey({ name: 'notes_folder', columns: [table.folderId, table.userId], foreignColumns: [noteFolders.id, noteFolders.userId] }).onDelete(
+      'cascade',
+    ),
+    check('notes_title_length', sql`char_length(${table.title}) <= ${sql.raw(String(MAX_TITLE))}`),
+    index('notes_folder_index').on(table.userId, table.folderId, table.updatedAt),
+  ],
 );

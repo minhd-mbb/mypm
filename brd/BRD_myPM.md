@@ -71,6 +71,7 @@ Mỗi chức năng lớn là một module, URL dạng `<domain>/<module>/<chức
 | `/projects/list`, `/projects/calendar`, `/projects/gantt`, `/projects/mindmap` | Bốn view dự án |
 | `?scope=<id>`, `?item=<id>` | Phạm vi đang xem, mục đang mở chi tiết |
 | `/mindmaps`, `/mindmaps/<id>` | Free mindmap (mục 3.20); `/mindmaps` mở bản vẽ sửa gần nhất |
+| `/notes?folder=<id>&note=<id>` | Notes (mục 3.23); thiếu `folder` là folder gốc |
 | `/reports/checkin?view=week\|month&date=<ngày>` | Báo cáo check-in (mục 3.15) |
 | `/settings/appearance`, `/settings/data` | Chọn giao diện: Sáng, Tối, Pastel Brown, Grey Paper (nút ở header xoay vòng cùng thứ tự); hướng dẫn nạp lại dữ liệu mẫu |
 | `/settings/holidays` | Ngày lễ, chỉ Superadmin (mục 3.19) |
@@ -440,6 +441,22 @@ Sơ đồ cây tự do, không gắn với Space, Project hay công việc. Chi 
 | FMM-05 | **Mở đến** 1, 2, 3, Tất cả; đóng mở nhánh nhớ trên trình duyệt; **Tìm node**; **Căn node**; **Toàn màn hình** |
 | FMM-06 | Tự lưu sau 15 giây không sửa (tối đa 60 giây), và ngay khi đổi bản vẽ, ẩn hoặc đóng trang, đăng xuất. Bản vẽ đã bị sửa hoặc xóa ở nơi khác thì không ghi đè: báo và cho **Tải lại** |
 
+### 3.23. Notes — Đã làm (local)
+
+Khu ghi chép riêng của từng người, tổ chức như folder trên Windows. Chi tiết:
+[thiết kế](../docs/superpowers/specs/2026-12-15-notes-design.md).
+
+| ID | Yêu cầu |
+|---|---|
+| NOTE-01 | Module **Notes** ở menu bên trái, dưới Free mindmap. Menu của icon có submenu đi tới mọi folder |
+| NOTE-02 | Note và folder của ai người đó thấy và dùng, kể cả Superadmin cũng không xem được của người khác; viewer vẫn dùng được note của mình |
+| NOTE-03 | Folder tối đa 3 cấp dưới gốc; note đặt được ở gốc và mọi cấp. Tối đa 200 folder, 1.000 note mỗi người |
+| NOTE-04 | Ba cột (cây folder, nội dung folder, trình soạn): tạo, đổi tên, chuyển (kéo thả hoặc hộp thoại), xóa hẳn có xác nhận; đường dẫn phân cấp; sắp theo Tên hoặc Ngày sửa |
+| NOTE-05 | Soạn thảo WYSIWYG có bảng; nội dung tối đa 200 KB, không có ảnh và file đính kèm |
+| NOTE-06 | Mỗi note có tiêu đề (tối đa 200 ký tự) và nội dung; chỉ lưu định dạng trong danh sách cho phép |
+| NOTE-07 | Tự lưu sau 15 giây không sửa (tối đa 60 giây), nút **Save** và `Ctrl+S` lưu ngay; bản đã sửa hoặc xóa ở nơi khác thì không ghi đè: báo và cho **Tải lại** |
+| NOTE-08 | Nút toàn màn hình cho trình soạn |
+
 ---
 
 ## 4. Người dùng và phân quyền — Đã làm (local)
@@ -467,7 +484,7 @@ Sơ đồ cây tự do, không gắn với Space, Project hay công việc. Chi 
 | USR-08 | Cấp lại mật khẩu: tạo ngẫu nhiên 8 ký tự và chép vào clipboard, hoặc gõ tay (tối thiểu 8) |
 | USR-09 | Khóa hoặc cấp lại mật khẩu thu hồi phiên; đổi quyền có hiệu lực ở request kế tiếp |
 | USR-10 | Quản lý user là màn hình trong Cài đặt, ba tab, mỗi tab Lưu riêng |
-| USR-11 | Xóa user xóa luôn check-in, việc lặp lại, feedback của user đó; không hoàn tác |
+| USR-11 | Xóa user xóa luôn check-in, việc lặp lại, feedback, bản vẽ mindmap, note và folder note của user đó; không hoàn tác |
 
 Hạn chế đã biết: key Space, Project duy nhất toàn hệ thống, nên báo key đã được dùng cho biết có key trùng ở phần
 không thấy được. Chưa có: nhóm user, quyền theo từng hành động, quyền từ Epic trở xuống, màn hình xem nhật ký.

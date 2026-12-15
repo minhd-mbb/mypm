@@ -12,17 +12,14 @@ interface Props {
 const state = (active: boolean) => (active ? 'bg-selected text-selected-ink' : 'text-secondary hover:bg-hover hover:text-ink');
 
 /** Mục trên cột icon: chỉ có hình, tên hiện ngay khi trỏ hoặc focus. */
-function RailLink({ module: { id, label, icon: Icon }, onNavigate }: { module: ModuleDefinition; onNavigate?: () => void }) {
+function RailLink({ module: { id, label, icon: Icon, RailItem }, onNavigate }: { module: ModuleDefinition; onNavigate?: () => void }) {
   // Tự tính trạng thái: tooltip ghép `className` dạng chuỗi nên không truyền được hàm cho NavLink.
   const active = useMatch(`/${id}/*`) !== null;
+  const className = `flex size-11 cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${state(active)}`;
+  if (RailItem) return <RailItem className={className} onNavigate={onNavigate} />;
   return (
     <Tooltip content={label} side="right">
-      <NavLink
-        to={`/${id}`}
-        aria-label={label}
-        onClick={onNavigate}
-        className={`flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${state(active)}`}
-      >
+      <NavLink to={`/${id}`} aria-label={label} onClick={onNavigate} className={className}>
         <Icon className="size-5" />
       </NavLink>
     </Tooltip>

@@ -76,6 +76,26 @@ describe('store bản vẽ', () => {
     expect(mapsStatus().state).toBe('saved');
   });
 
+  it('tải lại không được thì vẫn giữ xung đột, không coi là đã lưu', async () => {
+    api.maps.m1 = { id: 'm1', name: 'Bản khác', nodes: [], version: 7 };
+    add('m1', 'n1');
+    await wait(15000);
+    api.failReads = true;
+    await state().reload('m1');
+    expect(mapsStatus().state).toBe('conflict');
+    expect(logoutGuard.hasUnsaved()).toBe(true);
+    expect(state().docs.m1.nodes).toHaveLength(1);
+    expect(useFloatMessages.getState().items.at(-1)).toMatchObject({
+      content: 'Không tải lại được bản vẽ. Kiểm tra kết nối rồi thử lại.',
+      highlight: 'error',
+      timeout: 5,
+    });
+    api.failReads = false;
+    await state().reload('m1');
+    expect(state().docs.m1).toMatchObject({ name: 'Bản khác', version: 7 });
+    expect(mapsStatus().state).toBe('saved');
+  });
+
   it('xóa bản vẽ đang chờ lưu thì không gửi PUT', async () => {
     add('m1', 'n1');
     await expect(state().remove('m1')).resolves.toBe(true);

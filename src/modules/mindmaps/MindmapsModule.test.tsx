@@ -204,6 +204,16 @@ describe('Free mindmap', () => {
     await waitFor(() => expect(doc().name).toBe('Bản ở máy khác'));
   });
 
+  it('bản vẽ đã bị xóa ở nơi khác: tải lại thì báo không tìm thấy', async () => {
+    show('/mindmaps/m1');
+    await ready();
+    delete api.maps.m1;
+    fireEvent.click(button('Thêm node vào Đầu tư'));
+    await act(async () => void (await useMaps.getState().flushAll()));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tải lại' }));
+    expect(await screen.findByText('Trang không tồn tại')).toBeInTheDocument();
+  });
+
   it('rời bản vẽ thì lưu ngay', async () => {
     const { unmount } = show('/mindmaps/m1');
     await ready();

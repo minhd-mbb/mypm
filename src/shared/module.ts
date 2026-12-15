@@ -9,4 +9,9 @@ export interface ModuleDefinition {
   icon: AppIcon;
   /** Tự khai báo các route chức năng con của module. */
   Component: LazyExoticComponent<ComponentType>;
+  /**
+   * Thay cho liên kết trên cột icon (máy tính), ví dụ một nút mở menu. Nhận sẵn `className` của mục trên cột. Nằm
+   * trong gói chính nên phải nhẹ. Menu trượt trên màn hẹp vẫn dùng liên kết thường.
+   */
+  RailItem?: ComponentType<{ className: string; onNavigate?: () => void }>;
 }

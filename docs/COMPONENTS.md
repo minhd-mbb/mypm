@@ -13,6 +13,8 @@ thay đổi.** Component riêng của module Dự án liệt kê ở `UI-DESIGN.
 | [FooterNotice](#footernotice) | Xác nhận đã lưu, ở thanh trạng thái |
 | [Button](#button), [ToolbarButton](#toolbarbutton), [Icons](#icons), [Dialog](#dialog), [Drawer](#drawer) | Nút, hộp thoại, bảng trượt |
 | [Toast](#toast), [Tooltip](#tooltip) | Thông báo có nút hành động, nhãn nổi |
+| [Menu](#menu) | Menu thả xuống có submenu |
+| [SaveStatus](#savestatus) | Trạng thái tự lưu ở thanh trạng thái |
 | [PasswordInput](#passwordinput), [DateInput](#dateinput), [PercentSlider](#percentslider), [SegmentedControl](#segmentedcontrol), [TreeGuides](#treeguides) | Nhập, chọn, cây |
 | [Tabs](#tabs) | Hàng tab, mỗi tab một địa chỉ |
 | [EmptyState](#emptystate), [VersionFooter](#versionfooter), [ResizeHandle](#resizehandle) | Trạng thái màn hình, bố cục |
@@ -186,6 +188,32 @@ Mặc định `maxLength` 200, không viết hoa tự động, không kiểm ch�
 
 `shared/ui/SegmentedControl.tsx`: `label`, `value`, `options: { value, label }[]`, `onChange(value)`, `variant?` `'field'` (mặc định, trong form) \| `'toolbar'` (cùng kiểu `ToolbarButton`).
 
+## Menu
+
+`shared/ui/Menu.tsx`: menu thả xuống trên Radix DropdownMenu; mũi tên để di chuyển, mũi tên phải vào submenu, `Esc`
+đóng và trả focus về nút mở.
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `label` | `string` | bắt buộc | Tên menu cho trình đọc màn hình |
+| `trigger` | `ReactElement` | bắt buộc | Nút mở menu |
+| `items` | `MenuItem[]` | bắt buộc | `id`, `label`, `icon?`, `tone?: 'danger'`, `disabled?`, `onSelect?`, `children?` (submenu) |
+| `tooltip?` | `string` | | Nhãn nổi của nút mở |
+| `side?`, `align?` | `'right'` \| `'bottom'`, `'start'` \| `'end'` | `'bottom'`, `'start'` | Vị trí |
+| `open?`, `onOpenChange?` | | | Điều khiển từ ngoài (ví dụ mở bằng chuột phải) |
+
+Mục có `children` chỉ mở submenu; muốn chọn được chính nó thì thêm một mục trong submenu.
+
+Menu dùng cùng hộp thoại được vì các gói Radix cùng một đợt phát hành. Thêm gói Radix mới thì kiểm
+`npm ls @radix-ui/react-dismissable-layer` chỉ có **một** phiên bản; lệch phiên bản làm trang khóa chuột sau khi
+đóng hộp thoại.
+
+## SaveStatus
+
+`shared/ui/SaveStatus.tsx`: `read()` trả `{ state, dueAt }`, `subscribe(listener)` trả hàm bỏ đăng ký; hai hàm phải ổn
+định. Hiện `Saved`, `Thay đổi chờ lưu (còn N giây)`, `Đang lưu…`, `Chưa lưu được`. Module đưa lên thanh trạng thái qua
+`MODULE_STATUS` trong `app/App.tsx`.
+
 ## ToolbarButton
 
 `shared/ui/ToolbarButton.tsx`: nút của thanh công cụ, cùng cỡ và kiểu chip lọc trạng thái. Mọi nút hai bên thanh
@@ -268,6 +296,10 @@ popup Dependency dùng chung; phần tử chứa phải `relative`. `OutlineTree
 (thay cho việc về `resetValue` khi bấm đúp), `className?`, `style?`. Nhớ độ rộng bằng `createStoredWidth(name, { min, max, initial })` (`shared/lib/storedWidth.ts`).
 
 ## ModuleFrame
+
+`ModuleDefinition.RailItem?` (`shared/module.ts`): module thay liên kết trên cột icon bằng component riêng (ví dụ nút
+mở menu của Notes); nhận `className` của mục và `onNavigate?`, nằm trong gói chính nên phải nhẹ. Menu trượt trên màn
+hẹp vẫn dùng liên kết thường.
 
 `shared/layout/ModuleFrame.tsx`, khung chung của mọi module. Header luôn có nút đổi theme, xoay vòng theo `THEMES` (`shared/theme.ts`).
 

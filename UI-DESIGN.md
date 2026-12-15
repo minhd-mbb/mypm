@@ -152,6 +152,8 @@ Chỉ dùng **Phosphor** ([phosphoricons.com](https://phosphoricons.com), `@phos
 | Ý nghĩa | Icon |
 |---|---|
 | Module Dự án / Báo cáo / Cài đặt | `FolderKanban` / `ChartColumn` / `Settings` |
+| Module Notes, note, menu `⋯` | `Notebook`, `FileText`, `MoreHorizontal` |
+| Định dạng khi soạn note | `Undo`, `Redo`, `Bold`, `Italic`, `Underline`, `Strikethrough`, `ListBullets`, `ListNumbers`, `ListChecks`, `Quotes`, `Code`, `LinkSimple`, `Minus`, `Table` |
 | Kỳ trước / kỳ sau (báo cáo) | `ChevronLeft` / `ChevronRight` |
 | Danh sách / Lịch / Gantt / Mindmap | `ListTree` / `CalendarDays` / `ChartGantt` / `Network` |
 | Kanban / Excel / Xuất Excel | `SquareKanban` / `Table` / `Download` |
@@ -244,8 +246,10 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 **Theo quyền:** thao tác không có quyền thì ẩn (nút thêm, xóa, tay kéo) hoặc khóa (ô trong bảng chi tiết, kèm câu
 “Bạn chỉ có quyền xem mục này.”). Chưa được gán Space hay Project thì màn hình rỗng kèm hướng dẫn liên hệ quản trị.
 
+Dùng chung cho menu và tự lưu (2026-12-15): `Menu` (thả xuống, có submenu; dùng ở cột trái và menu `⋯`), `SaveStatus`.
+
 **Đã được đồng ý, chưa dựng:** `Field`, `Badge`/`Tag`,
-`Toolbar`, `ProgressBar`. **Để sau:** `DataTable`, menu thả xuống.
+`Toolbar`, `ProgressBar`. **Để sau:** `DataTable`.
 
 ### 5.1. Nút
 

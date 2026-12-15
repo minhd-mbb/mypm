@@ -1,10 +1,11 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { NotFoundPage } from '../shared/layout/NotFoundPage';
 import { ShellContext } from '../shared/layout/ShellContext';
 import { themeOf, useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
 import { MindmapsStatus } from '../modules/mindmaps';
+import { NotesStatus } from '../modules/notes';
 import { ProjectsDbTarget, ProjectsLockBadge, ProjectsSheetGuard, ProjectsStatus } from '../modules/projects';
 import { useSession } from '../shared/auth/session';
 import { floatMessage } from '../shared/lib/floatMessage';
@@ -21,6 +22,9 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { canAccess, MODULES } from './modules';
 import { ModuleSwitcher } from './ModuleSwitcher';
 
+/** Module có trạng thái lưu riêng; các màn còn lại dùng trạng thái của Dự án. */
+const MODULE_STATUS: Record<string, ComponentType> = { mindmaps: MindmapsStatus, notes: NotesStatus };
+
 const shell = {
   renderModuleMenu: (onNavigate: () => void) => (
     <>
@@ -36,6 +40,8 @@ function Shell() {
   const moduleId = useLocation().pathname.split('/')[1] ?? '';
   const signedIn = useSession((s) => s.status === 'in');
   const signedOut = useSession((s) => s.status === 'out');
+
+  const Status = MODULE_STATUS[moduleId];
 
   // Thông báo có thể chứa tên công việc: hết phiên thì bỏ hết.
   useEffect(() => {
@@ -86,7 +92,7 @@ function Shell() {
           action={signedIn ? <FeedbackButton /> : undefined}
           badge={signedIn ? <ProjectsLockBadge /> : undefined}
           notice={signedIn ? <FooterNotice /> : undefined}
-          status={moduleId === 'mindmaps' ? signedIn && <MindmapsStatus /> : <ProjectsStatus />}
+          status={Status ? signedIn && <Status /> : <ProjectsStatus />}
         />
         <Account />
         <FloatMessages />

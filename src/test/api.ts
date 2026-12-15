@@ -6,6 +6,9 @@ import type { Change, NewBatch, NewItem, SaveResult } from '../modules/projects/
 import type { RecurringTask } from '../modules/projects/domain/recurrence';
 import type { MindNode } from '../modules/mindmaps/domain/doc';
 import { resetMaps } from '../modules/mindmaps/store/maps';
+import { EMPTY_DOC, type RichDoc } from '../modules/notes/domain/content';
+import { resetFolders } from '../modules/notes/store/folders';
+import { resetNotes } from '../modules/notes/store/notes';
 import { createSeed } from '../modules/projects/domain/seed';
 import { childTypeOf } from '../modules/projects/domain/remove';
 import type { Items } from '../modules/projects/domain/types';
@@ -87,6 +90,12 @@ export interface FakeApi {
   maps: Record<string, { id: string; name: string; nodes: MindNode[]; version: number }>;
   /** Mã bản vẽ của mỗi lần ghi (`PUT`). */
   mapSaves: string[];
+  /** Folder của Notes; số note mỗi folder tính từ `notes`. */
+  noteFolders: { id: string; parentId: string | null; name: string }[];
+  /** Note, theo mã. */
+  notes: Record<string, { title: string; content: RichDoc; folderId: string | null; version: number; updatedAt: string }>;
+  /** Mã note của mỗi lần ghi (`PUT`). */
+  noteSaves: string[];
   /** Quyền đã gán, theo mã user. */
   grants: Record<string, string[]>;
   /** Mật khẩu Superadmin đã cấp, theo mã user. */
@@ -153,11 +162,16 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     todayFails: false,
     maps: {},
     mapSaves: [],
+    noteFolders: [],
+    notes: {},
+    noteSaves: [],
     grants: {},
     userPasswords: {},
     userCalls: [],
     userError: null,
   };
+  /** Số lượt ghi note, để ngày sửa luôn tăng. */
+  let writes = 0;
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (api.down) throw new TypeError('Failed to fetch');
     const captcha = () => ({ id: `c${++api.captchas}`, image: `data:image/svg+xml;base64,${btoa(`<svg>${api.captchas}</svg>`)}` });
@@ -220,6 +234,84 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       if (api.maps[id].version !== body.version) return json({ error: 'Bản vẽ đã được sửa ở nơi khác.' }, 409);
       api.maps[id] = { id, name: body.name, nodes: body.nodes, version: body.version + 1 };
       return json({ version: body.version + 1 });
+    }
+    if (url.startsWith('/api/notes')) {
+      const { pathname, searchParams } = new URL(url, 'http://localhost');
+      const method = init?.method ?? 'GET';
+      const [, , , first, second] = pathname.split('/');
+      const body = (init?.body ? JSON.parse(init.body as string) : {}) as {
+        id: string;
+        parentId: string | null;
+        folderId: string | null;
+        name: string;
+        title: string;
+        content: RichDoc;
+        version: number;
+      };
+      if (method === 'GET' && api.failReads) return json({}, 500);
+      if (method !== 'GET') {
+        if (api.failWrites) return json({}, 500);
+        if (api.createError) return json({ error: api.createError }, 409);
+      }
+      const stamp = () => new Date(Date.UTC(2026, 11, 15, 0, 0, ++writes)).toISOString();
+      const gone = new Response(null, { status: 204 });
+      if (first === 'folders') {
+        const folder = api.noteFolders.find((f) => f.id === second);
+        if (method === 'GET') {
+          const noteCount = (id: string) => Object.values(api.notes).filter((n) => n.folderId === id).length;
+          return json({ folders: api.noteFolders.map((f) => ({ ...f, noteCount: noteCount(f.id) })) });
+        }
+        if (method === 'POST') {
+          api.noteFolders = [...api.noteFolders, { id: body.id, parentId: body.parentId, name: body.name }];
+          return json({ folder: body }, 201);
+        }
+        if (method === 'DELETE') {
+          const removed = [second];
+          for (let i = 0; i < removed.length; i++) removed.push(...api.noteFolders.filter((f) => f.parentId === removed[i]).map((f) => f.id));
+          api.noteFolders = api.noteFolders.filter((f) => !removed.includes(f.id));
+          for (const [id, note] of Object.entries(api.notes)) if (note.folderId && removed.includes(note.folderId)) delete api.notes[id];
+          return gone;
+        }
+        if (!folder) return json({}, 404);
+        api.noteFolders = api.noteFolders.map((f) =>
+          f.id === second ? { ...f, ...('name' in body ? { name: body.name } : {}), ...('parentId' in body ? { parentId: body.parentId } : {}) } : f,
+        );
+        return gone;
+      }
+      if (!first) {
+        if (method === 'GET') {
+          const wanted = searchParams.get('folder');
+          const list = Object.entries(api.notes)
+            .filter(([, n]) => (n.folderId ?? 'root') === wanted)
+            .map(([id, n]) => ({ id, title: n.title, updatedAt: n.updatedAt }))
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+          return json({ notes: list });
+        }
+        const note = (api.notes[body.id] ??= { title: '', content: EMPTY_DOC, folderId: body.folderId, version: 1, updatedAt: stamp() });
+        const { updatedAt: _, ...created } = note;
+        return json({ note: created }, 201);
+      }
+      const note = api.notes[first];
+      if (method === 'DELETE') {
+        delete api.notes[first];
+        return gone;
+      }
+      if (method === 'PUT') {
+        api.noteSaves.push(first);
+        if (new TextEncoder().encode(JSON.stringify(body.content)).length > 200_000) return json({}, 413);
+      }
+      if (!note) return json({}, 404);
+      if (method === 'GET') {
+        const { updatedAt: _, ...found } = note;
+        return json({ note: found });
+      }
+      if (method === 'PATCH') {
+        api.notes[first] = { ...note, folderId: body.folderId };
+        return gone;
+      }
+      if (note.version !== body.version) return json({ error: 'Note đã được sửa ở nơi khác.' }, 409);
+      api.notes[first] = { ...note, title: body.title, content: body.content, version: note.version + 1, updatedAt: stamp() };
+      return json({ version: note.version + 1 });
     }
     if (url.startsWith('/api/today')) {
       const method = init?.method ?? 'GET';
@@ -431,6 +523,8 @@ export function resetStore(items: Items = createSeed()): FakeApi {
   });
   queue.clear();
   resetMaps();
+  resetNotes();
+  resetFolders();
   useSession.setState({ status: 'in', user: FAKE_USER, relogin: false, passwordChanging: false });
   useData.setState({ items, undo: null, loadState: 'ready' });
   useToday.setState({ ids: [] });

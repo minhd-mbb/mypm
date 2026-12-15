@@ -164,15 +164,31 @@ export const useMaps = create<MapsState>()((set, get) => {
       saverOf(id).touch();
     },
     reload: async (id) => {
+      const started = generation;
+      let doc: MapDoc;
+      try {
+        doc = await fetchMap(id);
+      } catch (error) {
+        if (started !== generation) return;
+        if (error instanceof NotFound) {
+          drop(id);
+          set((s) => {
+            const { [id]: _gone, ...docs } = s.docs;
+            return { docs, list: s.list.filter((m) => m.id !== id) };
+          });
+          notify();
+        } else {
+          // Chưa lấy được bản trên server thì chưa bỏ gì: vẫn là xung đột.
+          console.warn('Không tải lại được bản vẽ.', error);
+          report('Không tải lại được bản vẽ. Kiểm tra kết nối rồi thử lại.');
+        }
+        return;
+      }
+      if (started !== generation) return;
       drop(id);
+      put(id, doc);
       notify();
-      const state = await get().open(id);
-      if (state === 'missing') {
-        set((s) => {
-          const { [id]: _gone, ...docs } = s.docs;
-          return { docs, list: s.list.filter((m) => m.id !== id) };
-        });
-      } else await get().loadList();
+      await get().loadList();
     },
     flushAll: async (keepalive = false) =>
       (await Promise.all([...savers.values()].map((saver) => saver.flush(keepalive)))).every(Boolean),

@@ -1,6 +1,8 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { EMPTY_DOC } from '../../modules/notes/domain/content';
+import { useNotes } from '../../modules/notes/store/notes';
 import { clearDrafts, useDrafts } from '../../modules/projects/store/drafts';
 import { queue, useData } from '../../modules/projects/store/data';
 import { useSession } from '../../shared/auth/session';
@@ -173,6 +175,18 @@ describe('cổng đăng nhập', () => {
     await signIn();
     expect(await screen.findByRole('textbox', { name: 'Tên' })).toHaveValue(`${api.items[LEAF].name} đang gõ`);
     await waitFor(() => expect(api.sent).toEqual([[{ op: 'patch', id: LEAF, fields: { status: 'pending', progress: 99 } }]]));
+  });
+});
+
+describe('thanh trạng thái theo module', () => {
+  it('ở Notes hiện trạng thái lưu của note', async () => {
+    openSignedOut('/notes');
+    await form();
+    await signIn();
+    await screen.findByRole('list', { name: 'Cây folder' });
+    act(() => useNotes.setState({ docs: { n1: { title: '', content: EMPTY_DOC, folderId: null, version: 1 } } }));
+    act(() => useNotes.getState().edit('n1', { title: 'x' }));
+    expect(screen.getByText(/^Thay đổi chờ lưu/)).toBeInTheDocument();
   });
 });
 

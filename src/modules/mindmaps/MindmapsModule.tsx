@@ -78,7 +78,8 @@ function Loaded({ id }: { id: string }) {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => void open(id).then(setState), [id, open, attempt]);
 
-  if (state === 'missing' && !doc) return <NotFoundPage />;
+  // Không có trên server, hoặc "Tải lại" thấy đã bị xóa ở nơi khác.
+  if (state && state !== 'error' && !doc) return <NotFoundPage />;
   return (
     <Frame heading={doc?.name}>
       {doc ? <MapView id={id} doc={doc} /> : state === 'error' ? failed(() => setAttempt((n) => n + 1)) : loading}

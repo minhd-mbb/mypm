@@ -40,7 +40,7 @@ const FOREIGN_KEY_VIOLATION = '23503';
 beforeAll(async () => {
   // Bảng của auth_app trỏ tới items nên bỏ schema trước.
   await sql`drop schema if exists auth_app cascade`;
-  await sql`drop table if exists mindmaps, recurring_marks, recurring_tasks, checkins, holidays, today_marks, items, retired_codes`;
+  await sql`drop table if exists notes, note_folders, mindmaps, recurring_marks, recurring_tasks, checkins, holidays, today_marks, items, retired_codes`;
   await sql`drop schema if exists drizzle cascade`;
   await runMigrations(db);
 });
@@ -50,6 +50,7 @@ describe('migration', () => {
   it('lên, xuống, rồi lên lại được', async () => {
     expect(await tableExists()).toBe(true);
     // Hoàn lại từng migration, mới nhất trước.
+    expect(await rollbackLast(sql)).toBe('0019_notes');
     expect(await rollbackLast(sql)).toBe('0018_mindmaps');
     expect(await rollbackLast(sql)).toBe('0017_item_predecessor');
     expect(await rollbackLast(sql)).toBe('0016_today_order_description');
@@ -261,6 +262,7 @@ describe('ràng buộc', () => {
 
   it('đã có key theo quy tắc mới thì không hoàn lại được, dữ liệu giữ nguyên', async () => {
     await insert({ type: 'project', parentId: 's1', code: 'MOI2', assignee: 'An' });
+    expect(await rollbackLast(sql)).toBe('0019_notes');
     expect(await rollbackLast(sql)).toBe('0018_mindmaps');
     expect(await rollbackLast(sql)).toBe('0017_item_predecessor');
     expect(await rollbackLast(sql)).toBe('0016_today_order_description');

@@ -11,6 +11,7 @@ import { feedbackRoutes } from './feedback/routes';
 import { holidayRoutes } from './holidays/routes';
 import { limitBody, sameOrigin, sameOriginJson } from './http';
 import { mindmapRoutes } from './mindmaps/routes';
+import { noteRoutes } from './notes/routes';
 import { logError } from './log';
 import { todayRoutes } from './today/routes';
 import { recurringRoutes } from './recurring/routes';
@@ -49,6 +50,7 @@ export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
   app.route('/holidays', holidayRoutes({ withDb }));
   app.route('/today', todayRoutes({ withDb }));
   app.route('/mindmaps', mindmapRoutes({ withDb }));
+  app.route('/notes', noteRoutes({ withDb }));
 
   app.get('/health', async (c) => {
     try {
