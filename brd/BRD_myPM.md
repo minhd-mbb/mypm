@@ -448,14 +448,26 @@ Khu ghi chép riêng của từng người, tổ chức như folder trên Window
 
 | ID | Yêu cầu |
 |---|---|
-| NOTE-01 | Module **Notes** ở menu bên trái, dưới Free mindmap. Menu của icon có submenu đi tới mọi folder |
+| NOTE-01 | Module **Notes** ở menu bên trái, dưới Free mindmap. Bấm icon vào folder gốc; rê chuột (hoặc phím mũi tên) hiện bảng các folder cấp 1 |
 | NOTE-02 | Note và folder của ai người đó thấy và dùng, kể cả Superadmin cũng không xem được của người khác; viewer vẫn dùng được note của mình |
 | NOTE-03 | Folder tối đa 3 cấp dưới gốc; note đặt được ở gốc và mọi cấp. Tối đa 200 folder, 1.000 note mỗi người |
 | NOTE-04 | Ba cột (cây folder, nội dung folder, trình soạn): tạo, đổi tên, chuyển (kéo thả hoặc hộp thoại), xóa hẳn có xác nhận; đường dẫn phân cấp; sắp theo Tên hoặc Ngày sửa |
-| NOTE-05 | Soạn thảo WYSIWYG có bảng; nội dung tối đa 200 KB, không có ảnh và file đính kèm |
+| NOTE-05 | Soạn thảo WYSIWYG có bảng; vùng gõ có màu nền riêng và cột số dòng bên trái (mỗi dòng gõ Enter, hàng bảng, dòng khối mã một số); nội dung tối đa 200 KB, không có ảnh và file đính kèm |
 | NOTE-06 | Mỗi note có tiêu đề (tối đa 200 ký tự) và nội dung; chỉ lưu định dạng trong danh sách cho phép |
 | NOTE-07 | Tự lưu sau 15 giây không sửa (tối đa 60 giây), nút **Save** và `Ctrl+S` lưu ngay; bản đã sửa hoặc xóa ở nơi khác thì không ghi đè: báo và cho **Tải lại** |
 | NOTE-08 | Nút toàn màn hình cho trình soạn |
+| NOTE-09 | **Chèn biểu đồ**: khung biểu đồ nằm trong nội dung note (chỉ ở cấp trên cùng), cao mặc định 360 px, kéo đổi 200–1.200 px, nút toàn màn hình riêng; tối đa 100 hình, 100 đường rời, 200 đường nối; mỗi biểu đồ chiếm một số dòng; xem thì khung tự thu vừa nội dung, bấm vào hình để chuyển sang sửa |
+| NOTE-10 | Hình: vuông, chữ nhật, tam giác, thoi, tròn, oval; kéo để dời (bám lưới 10), gõ chữ bằng bấm đúp (tối đa 200 ký tự). Bấm hình hiện bảng nhỏ: đổi hình, màu viền, màu nền (6 màu của Free mindmap hoặc không màu), Resize (kéo bốn điểm nối; vuông và tròn giữ tỉ lệ), nhân bản, xóa |
+| NOTE-11 | Đường nối: mỗi hình có 4 điểm nối (trên, phải, dưới, trái); kéo giữa hai điểm nối của hai hình khác nhau thì tạo đường nối (mặc định có mũi tên phải, không tạo trùng hoặc nối vào chính nó). Bấm đường nối hiện bảng: đường thẳng, mũi tên phải, mũi tên trái, hai đầu, màu đường, xóa; bấm đúp để ghi nhãn. Xóa hình thì xóa các đường nối của nó |
+| NOTE-12 | Đường thẳng rời: chọn công cụ **Vẽ đường thẳng**, kéo trên nền (ngắn hơn 10 px thì không tạo); kéo thân để dời, kéo từng đầu để đổi; bảng nhỏ: kiểu đầu, màu, xóa |
+| NOTE-13 | Trong khung biểu đồ: `Delete`/`Backspace` xóa đối tượng đang chọn, `Ctrl+Z`/`Ctrl+Y` hoàn tác và làm lại cùng bộ với note, `Ctrl+D` nhân bản, `Esc` lùi từng nấc (đổi cỡ, công cụ đường, bỏ chọn, thoát toàn màn hình biểu đồ, thoát sửa) mà không thoát toàn màn hình của note |
+| NOTE-14 | Khung biểu đồ có viền đường kẻ mờ nét đứt, mặc định không màu nền; nút **Màu nền khung** (6 màu của Free mindmap hoặc không màu) ở thanh khung khi sửa, lưu cùng biểu đồ |
+| NOTE-15 | Nút **Di chuyển lên** và **Di chuyển xuống** cạnh **Sửa biểu đồ** dời khung đi một dòng (một khối ở cấp trên cùng) trong note; khóa ở đầu note và khi chỉ còn dòng trống cuối; `Alt`+`↑`/`↓` khi nút đang focus; một bước hoàn tác; giữ nguyên trạng thái sửa và focus sau khi dời; khóa khi biểu đồ đang toàn màn hình (đã thay cách kéo-thả bằng hai nút này theo góp ý của chủ dự án) |
+| NOTE-16 | Đường nối là đường cong mềm (Bézier) để không đè lên hình; đường thẳng rời vẫn thẳng |
+| NOTE-17 | Bảng nhỏ của hình có thêm hàng **Định dạng chữ** áp cho toàn bộ chữ trong hình: đậm, nghiêng, gạch chân, màu chữ, giảm/tăng cỡ chữ (bước 2 px, từ 10 đến 32, mặc định 14) |
+| NOTE-18 | Zoom trong khung: ba nút **Thu nhỏ**, **Về 100%**, **Phóng to** (bước 1,25 lần, từ 0,25 đến 2) chỉ tác động lên các hình bên trong khung, có cả khi xem và khi sửa; mức zoom không lưu vào note |
+| NOTE-19 | Công cụ **Textbox**: ô chữ tự do (tối đa 100 ô, mỗi ô tối đa 200 ký tự, rộng 40–600) dùng làm nhãn hoặc chú thích; không có điểm nối; bấm nút để thêm ở giữa vùng nhìn, kéo để dời, kéo điểm giữa cạnh phải để đổi rộng, bấm đúp để gõ, `Delete`, `Ctrl+D` như hình |
+| NOTE-20 | Bảng nhỏ của textbox: đậm (bật/tắt), nghiêng, gạch chân, màu chữ, giảm/tăng cỡ chữ (10–32, bước 2), màu nền ô (6 màu hoặc không màu), nhân bản, xóa |
 
 ---
 

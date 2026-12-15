@@ -2,6 +2,8 @@
  * Nội dung note là JSON của trình soạn, không bao giờ là HTML. Dữ liệu từ request hay API chỉ được nhận khi mọi
  * khối, định dạng và thuộc tính nằm trong danh sách dưới đây. Thêm định dạng cho trình soạn thì thêm ở đây.
  */
+import { parseDiagram } from './diagram';
+
 export interface RichMark {
   type: string;
   attrs?: Record<string, unknown>;
@@ -43,8 +45,10 @@ const CELL = {
 };
 
 /** `children`: khối được phép nằm trong; bỏ trống thì không có khối con. */
-const NODES: Record<string, { attrs?: Record<string, Check>; children?: string[]; inline?: boolean }> = {
-  doc: { children: BLOCKS },
+const NODES: Record<string, { attrs?: Record<string, Check>; required?: string; children?: string[]; inline?: boolean }> = {
+  // Biểu đồ chỉ nằm ở cấp ngoài cùng.
+  doc: { children: [...BLOCKS, 'diagram'] },
+  diagram: { attrs: { data: (v) => parseDiagram(v) !== null }, required: 'data' },
   paragraph: { children: INLINE },
   heading: { attrs: { level: int(1, 3) }, children: INLINE },
   bulletList: { children: ['listItem'] },
@@ -96,6 +100,7 @@ function isNode(value: unknown, expected: string[], depth: number): boolean {
   const { type, attrs, content, marks, text } = value;
   if (typeof type !== 'string' || !expected.includes(type)) return false;
   const spec = NODES[type];
+  if (spec.required && !(isObject(attrs) && Object.hasOwn(attrs, spec.required))) return false;
   if (!attrsMatch(attrs, spec.attrs)) return false;
   if (marks !== undefined && !(spec.inline && Array.isArray(marks) && marks.every(isMark))) return false;
   // ProseMirror không nhận khối chữ rỗng; PostgreSQL không lưu được NUL.
@@ -116,6 +121,8 @@ function cleanMark(mark: RichMark): RichMark[] {
 }
 
 function cleanNode(node: RichNode): RichNode {
+  // Bỏ `data` sai của biểu đồ là mất hình mà không ai biết: để nguyên cho `parseDoc` từ chối.
+  if (node.type === 'diagram') return node;
   const clean = { ...node };
   if (clean.attrs) clean.attrs = keep(clean.attrs, Object.hasOwn(NODES, node.type) ? NODES[node.type].attrs : {});
   if (clean.marks) clean.marks = clean.marks.flatMap(cleanMark);

@@ -42,9 +42,10 @@ file, nhãn, lịch sử phiên bản, chọn nhiều mục, sao chép hoặc nh
 ### 3.1. Cột trái (rail)
 
 - Module mới `notes`, nhãn **Notes**, đứng dưới Free mindmap **(AI chọn)**.
-- Bấm icon mở menu: mục đầu **Mở Notes** (folder gốc), rồi các folder cấp 1. Folder có folder con mở submenu, mục đầu
-  của submenu là chính folder đó, rồi các folder con; đủ 3 cấp.
-- Chọn mục nào thì mở Notes tại folder đó.
+- **Đổi ngày 2026-12-15 (chủ dự án):** bấm icon vào thẳng folder gốc. Rê chuột lên icon hiện bảng **chỉ gồm folder cấp
+  1** (không có gốc, không có cấp sâu hơn); chọn folder nào thì mở Notes tại đó. Bàn phím: mũi tên phải hoặc xuống mở
+  bảng, `Esc` đóng. Chưa có folder thì chỉ hiện nhãn tên. Màn cảm ứng chạm là vào Notes. Bản đầu (menu bấm có submenu
+  3 cấp) đã bỏ.
 - Màn hẹp (menu trượt): icon là liên kết thường tới `/notes`, cây folder nằm ngay trong menu.
 
 ### 3.2. Ba cột
@@ -76,6 +77,9 @@ file, nhãn, lịch sử phiên bản, chọn nhiều mục, sao chép hoặc nh
 - Toàn màn hình phủ kín cửa sổ (như view Excel); bấm lại hoặc Esc để thu về. Esc đóng menu hay hộp thoại đang mở
   trước.
 - Chưa chọn note: trạng thái rỗng kèm nút **Note mới**.
+- **Thêm ngày 2026-12-15 (chủ dự án):** vùng gõ có nền riêng (`--color-bg-editor`), khác các vùng xung quanh; bên trái
+  có cột số dòng. Một số cho mỗi dòng gõ Enter (đoạn, tiêu đề, mục danh sách), xuống dòng mềm, dòng khối mã, đường kẻ
+  và hàng bảng; đoạn dài tự xuống dòng không thêm số.
 
 **Màn hẹp dưới 768px:** hiện một cột, danh sách hoặc trình soạn (có nút quay lại), để không vỡ giao diện. Chưa nghiệm
 thu 375px.
@@ -132,7 +136,7 @@ Tải lại trang mở đúng chỗ. Tham số sai định dạng hoặc trỏ t
 
 | Component | Nơi đặt | Ghi chú |
 |---|---|---|
-| `Menu` (**mới, dùng chung**) | `shared/ui/` | Trên Radix DropdownMenu. Thuộc tính: `trigger`, `label`, `items` (`id`, `label`, `icon`, `tone`, `onSelect`, `children`), `side`, `align`. Dùng cho menu rail và menu `⋯` |
+| `Menu` (**mới, dùng chung**) | `shared/ui/` | Trên Radix DropdownMenu. Thuộc tính: `trigger`, `label`, `items` (`id`, `label`, `icon`, `tone`, `onSelect`), `align`. Dùng cho menu `⋯` (menu rail đổi sang bảng rê chuột, riêng module) |
 | Cây folder, danh sách, đường dẫn, trình soạn, thanh định dạng, hộp chọn folder | `modules/notes/` | Riêng module |
 | `ModuleFrame`, `TreeGuides`, `ResizeHandle`, `Dialog`, `ToolbarButton`, `Button`, `SegmentedControl`, `EmptyState`, `Tooltip`, `FooterNotice`, float message | đã có | Dùng lại |
 
@@ -207,7 +211,7 @@ lượng), 413 quá lớn. Tạo lại cùng `id` trả bản đã có (gửi l�
 
 | Mã | Tiêu chí |
 |---|---|
-| NOTE-01 | Rail có icon Notes; menu của nó đi được tới mọi folder cấp 1, 2, 3 bằng chuột và bàn phím |
+| NOTE-01 | Rail có icon Notes; bấm vào tới folder gốc, rê chuột hoặc phím mũi tên hiện và chọn được folder cấp 1 |
 | NOTE-02 | Người dùng A không đọc, sửa, xóa, chuyển được folder hay note của B, kể cả Superadmin (API trả 404) |
 | NOTE-03 | Tạo được folder cấp 1–3; cấp 4 bị chặn ở giao diện và API, kể cả khi chuyển folder có con |
 | NOTE-04 | Ba cột: tạo, đổi tên, chuyển (kéo thả và hộp thoại), xóa folder và note; đường dẫn và sắp xếp đúng |

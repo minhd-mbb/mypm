@@ -1,6 +1,7 @@
 /* Token màu của MyPM (UI-DESIGN.md mục 1). Giá trị hex chỉ khai báo ở file này. */
 :root {
   --color-bg-page: #f8fafc;
+  --color-bg-editor: #fdf8e3;
   --color-bg-surface: #ffffff;
   --color-bg-hover: #f1f5f9;
   /* Nền thanh trên, thanh dưới của bảng: xám nhạt, tách khỏi phần nội dung. */
@@ -64,6 +65,7 @@
 
 :root.dark {
   --color-bg-page: #020617;
+  --color-bg-editor: #172a45;
   --color-bg-surface: #0f172a;
   --color-bg-today: #0b1220;
   --color-bg-hover: #1e293b;
@@ -119,6 +121,7 @@
   --color-bg-today: #1f1712;
   --color-text-inverse: #2b211c;
   --color-bg-page: #2b211c;
+  --color-bg-editor: #1a120e;
   --color-bg-surface: #342822;
   --color-bg-hover: #41332b;
   --color-bg-bar: #3b2e27;
@@ -185,6 +188,7 @@
 /* Grey Paper: chồng lên bộ Sáng, mọi nền trắng và pastel đều ngả xám. */
 :root[data-theme='grey'] {
   --color-bg-page: #d9d9d7;
+  --color-bg-editor: #f4f2e6;
   --color-bg-surface: #e5e5e3;
   --color-bg-hover: #dcdcda;
   --color-bg-bar: #d8d8d6;
@@ -268,6 +272,7 @@
 /* Ánh xạ sang class Tailwind: bg-surface, text-ink, border-line… */
 @theme inline {
   --color-page: var(--color-bg-page);
+  --color-editor: var(--color-bg-editor);
   --color-surface: var(--color-bg-surface);
   --color-hover: var(--color-bg-hover);
   --color-selected: var(--color-bg-selected);

@@ -1,7 +1,6 @@
 import * as RadixMenu from '@radix-ui/react-dropdown-menu';
 import type { ReactElement } from 'react';
-import { ChevronRight, type AppIcon } from './icons';
-import { Tooltip } from './Tooltip';
+import type { AppIcon } from './icons';
 
 export interface MenuItem {
   id: string;
@@ -10,8 +9,6 @@ export interface MenuItem {
   tone?: 'danger';
   disabled?: boolean;
   onSelect?: () => void;
-  /** Có thì mục này mở submenu (không tự chọn được: muốn chọn thì thêm một mục trong submenu). */
-  children?: MenuItem[];
 }
 
 export interface MenuProps {
@@ -20,9 +17,6 @@ export interface MenuProps {
   /** Một phần tử nhận được focus (nút). */
   trigger: ReactElement;
   items: MenuItem[];
-  /** Nhãn nổi của nút mở menu. */
-  tooltip?: string;
-  side?: 'right' | 'bottom';
   align?: 'start' | 'end';
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -33,57 +27,14 @@ const CONTENT =
 const ITEM =
   'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none select-none data-[disabled]:cursor-default data-[disabled]:opacity-50 data-[highlighted]:bg-hover pointer-coarse:min-h-11';
 
-function Row({ item: { label, icon: Icon, children } }: { item: MenuItem }) {
-  return (
-    <>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {Icon && <Icon className="size-4 shrink-0" />}
-      {children && <ChevronRight className="size-3.5 shrink-0 text-secondary" />}
-    </>
-  );
-}
-
-const render = (items: MenuItem[]) =>
-  items.map((item) =>
-    item.children ? (
-      <RadixMenu.Sub key={item.id}>
-        <RadixMenu.SubTrigger className={`${ITEM} data-[state=open]:bg-hover`} disabled={item.disabled}>
-          <Row item={item} />
-        </RadixMenu.SubTrigger>
-        <RadixMenu.Portal>
-          <RadixMenu.SubContent className={CONTENT} collisionPadding={8}>
-            {render(item.children)}
-          </RadixMenu.SubContent>
-        </RadixMenu.Portal>
-      </RadixMenu.Sub>
-    ) : (
-      <RadixMenu.Item
-        key={item.id}
-        className={`${ITEM} ${item.tone === 'danger' ? 'text-danger' : ''}`}
-        disabled={item.disabled}
-        onSelect={item.onSelect}
-      >
-        <Row item={item} />
-      </RadixMenu.Item>
-    ),
-  );
-
-/** Menu thả xuống có submenu, dùng được bằng bàn phím (Radix DropdownMenu). */
-export function Menu({ label, trigger, items, tooltip, side = 'bottom', align = 'start', open, onOpenChange }: MenuProps) {
-  const button = <RadixMenu.Trigger asChild>{trigger}</RadixMenu.Trigger>;
+/** Menu thả xuống, dùng được bằng bàn phím (Radix DropdownMenu). */
+export function Menu({ label, trigger, items, align = 'start', open, onOpenChange }: MenuProps) {
   return (
     <RadixMenu.Root open={open} onOpenChange={onOpenChange}>
-      {tooltip ? (
-        <Tooltip content={tooltip} side={side}>
-          {button}
-        </Tooltip>
-      ) : (
-        button
-      )}
+      <RadixMenu.Trigger asChild>{trigger}</RadixMenu.Trigger>
       <RadixMenu.Portal>
         <RadixMenu.Content
           className={CONTENT}
-          side={side}
           align={align}
           sideOffset={4}
           collisionPadding={8}
@@ -91,7 +42,17 @@ export function Menu({ label, trigger, items, tooltip, side = 'bottom', align = 
           // Radix đặt tên menu theo nút mở; dùng `label` thay vào.
           aria-labelledby={undefined}
         >
-          {render(items)}
+          {items.map(({ id, label: name, icon: Icon, tone, disabled, onSelect }) => (
+            <RadixMenu.Item
+              key={id}
+              className={`${ITEM} ${tone === 'danger' ? 'text-danger' : ''}`}
+              disabled={disabled}
+              onSelect={onSelect}
+            >
+              <span className="min-w-0 flex-1 truncate">{name}</span>
+              {Icon && <Icon className="size-4 shrink-0" />}
+            </RadixMenu.Item>
+          ))}
         </RadixMenu.Content>
       </RadixMenu.Portal>
     </RadixMenu.Root>

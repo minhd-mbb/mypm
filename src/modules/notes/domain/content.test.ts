@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contentBytes, EMPTY_DOC, isSafeHref, MAX_NESTING, parseDoc, type RichNode } from './content';
+import { cleanDoc, contentBytes, EMPTY_DOC, isSafeHref, MAX_NESTING, parseDoc, type RichDoc, type RichNode } from './content';
+import { emptyDiagram } from './diagram';
 import { isFolderName, isTitle } from './types';
 
 const text = (value: string, marks?: RichNode['marks']): RichNode => ({ type: 'text', text: value, ...(marks ? { marks } : {}) });
@@ -89,6 +90,33 @@ describe('parseDoc', () => {
 
   it('dung lượng tính theo byte UTF-8', () => {
     expect(contentBytes(doc(p(text('ă'))) as never) - contentBytes(doc(p(text('a'))) as never)).toBe(1);
+  });
+});
+
+describe('khối biểu đồ', () => {
+  const diagram = (data: unknown = emptyDiagram()): RichNode => ({ type: 'diagram', attrs: { data } });
+  const inCell = { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [diagram()] }] }] };
+
+  it('nhận ở cấp ngoài cùng', () => {
+    expect(parseDoc(doc(p(), diagram(), p()))).not.toBeNull();
+  });
+
+  it.each([
+    ['trong ô bảng', doc(inCell)],
+    ['trong mục danh sách', doc({ type: 'bulletList', content: [{ type: 'listItem', content: [diagram()] }] })],
+    ['trong trích dẫn', doc({ type: 'blockquote', content: [diagram()] })],
+    ['thiếu data', doc({ type: 'diagram' })],
+    ['attrs trống', doc({ type: 'diagram', attrs: {} })],
+    ['data sai', doc(diagram({ height: 1 }))],
+    ['có khối con', doc({ ...diagram(), content: [p()] })],
+  ])('từ chối biểu đồ %s', (_, value) => {
+    expect(parseDoc(value)).toBeNull();
+  });
+
+  it('cleanDoc giữ nguyên data sai, để không lặng lẽ lưu thành khối rỗng', () => {
+    const bad = doc(diagram({ height: 360, shapes: 'x' })) as RichDoc;
+    expect(cleanDoc(bad)).toEqual(bad);
+    expect(parseDoc(cleanDoc(bad))).toBeNull();
   });
 });
 

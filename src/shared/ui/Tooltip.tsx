@@ -6,24 +6,28 @@ export interface TooltipProps {
   /** Một phần tử nhận được focus (nút, liên kết). */
   children: ReactElement;
   side?: 'top' | 'bottom' | 'left' | 'right';
+  /** Tạm không hiện nhãn (ví dụ đang có bảng khác ở cạnh nút); nút không bị dựng lại. */
+  disabled?: boolean;
 }
 
 /** Nhãn nổi hiện ngay khi trỏ hoặc focus; tự lật khi sát mép và không bị khung cuộn cắt. */
-export function Tooltip({ content, children, side = 'top' }: TooltipProps) {
+export function Tooltip({ content, children, side = 'top', disabled }: TooltipProps) {
   return (
     <RadixTooltip.Provider delayDuration={0} disableHoverableContent>
       <RadixTooltip.Root>
         <RadixTooltip.Trigger asChild>{children}</RadixTooltip.Trigger>
-        <RadixTooltip.Portal>
-          <RadixTooltip.Content
-            side={side}
-            sideOffset={4}
-            collisionPadding={8}
-            className="z-[70] rounded-md bg-ink px-2 py-1 text-xs font-medium whitespace-nowrap text-surface"
-          >
-            {content}
-          </RadixTooltip.Content>
-        </RadixTooltip.Portal>
+        {!disabled && (
+          <RadixTooltip.Portal>
+            <RadixTooltip.Content
+              side={side}
+              sideOffset={4}
+              collisionPadding={8}
+              className="z-[70] rounded-md bg-ink px-2 py-1 text-xs font-medium whitespace-nowrap text-surface"
+            >
+              {content}
+            </RadixTooltip.Content>
+          </RadixTooltip.Portal>
+        )}
       </RadixTooltip.Root>
     </RadixTooltip.Provider>
   );

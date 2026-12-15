@@ -9,6 +9,7 @@ import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { EditorToolbar } from '../components/EditorToolbar';
 import { EXTENSIONS } from '../components/extensions';
+import { LineNumbers } from '../components/LineNumbers';
 import '../components/editor.css';
 import type { RichDoc } from '../domain/content';
 import { MAX_TITLE } from '../domain/types';
@@ -118,7 +119,12 @@ function Editing({ id, full, onFull, onBack }: { id: string; full: boolean; onFu
         </div>
       )}
       <EditorToolbar editor={editor} />
-      <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto bg-surface" />
+      <div className="min-h-0 flex-1 overflow-y-auto bg-editor">
+        <div className="flex min-h-full">
+          <LineNumbers editor={editor} />
+          <EditorContent editor={editor} className="flex min-w-0 flex-1 flex-col *:flex-1" />
+        </div>
+      </div>
     </div>
   );
 }

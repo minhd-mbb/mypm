@@ -6,6 +6,7 @@ import { Dialog } from '../../../shared/ui/Dialog';
 import {
   Bold,
   Code,
+  Diagram,
   Italic,
   LinkSimple,
   ListBullets,
@@ -94,6 +95,7 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
         run: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
         disabled: at.table,
       },
+      { label: 'Chèn biểu đồ', face: <Diagram className={ICON} />, run: () => chain().insertDiagram().run() },
     ],
   ];
   const table: Command[] = [

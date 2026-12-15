@@ -6,7 +6,7 @@ import { Menu, type MenuItem } from './Menu';
 const select = vi.fn();
 const items: MenuItem[] = [
   { id: 'mot', label: 'Một', onSelect: () => select('mot') },
-  { id: 'hai', label: 'Hai', children: [{ id: 'con', label: 'Con của hai', onSelect: () => select('con') }] },
+  { id: 'hai', label: 'Hai', onSelect: () => select('hai') },
   { id: 'xoa', label: 'Xóa', tone: 'danger', onSelect: () => select('xoa') },
   { id: 'khoa', label: 'Bị khóa', disabled: true, onSelect: () => select('khoa') },
 ];
@@ -14,16 +14,16 @@ const show = () => render(<Menu label="Thao tác" trigger={<button type="button"
 const item = (name: string) => screen.getByRole('menuitem', { name });
 
 describe('Menu', () => {
-  it('mở bằng bàn phím, vào submenu bằng mũi tên, chọn được, trả focus', async () => {
+  it('mở bằng bàn phím, di chuyển bằng mũi tên, chọn được, trả focus', async () => {
     select.mockClear();
     show();
     screen.getByRole('button', { name: 'Mở' }).focus();
     await userEvent.keyboard('{Enter}');
     expect(screen.getByRole('menu', { name: 'Thao tác' })).toBeInTheDocument();
-    await userEvent.keyboard('{ArrowDown}{ArrowRight}');
-    expect(item('Con của hai')).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(item('Hai')).toHaveFocus();
     await userEvent.keyboard('{Enter}');
-    expect(select).toHaveBeenCalledWith('con');
+    expect(select).toHaveBeenCalledWith('hai');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mở' })).toHaveFocus();
   });
@@ -41,13 +41,5 @@ describe('Menu', () => {
     show();
     await userEvent.click(screen.getByRole('button', { name: 'Mở' }));
     expect(item('Bị khóa')).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  it('có tooltip thì trỏ vào nút thấy nhãn, bấm vẫn mở menu', async () => {
-    render(<Menu label="Notes" tooltip="Notes" trigger={<button type="button" aria-label="Notes" />} items={items} />);
-    await userEvent.hover(screen.getByRole('button', { name: 'Notes' }));
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Notes');
-    await userEvent.click(screen.getByRole('button', { name: 'Notes' }));
-    expect(item('Một')).toBeInTheDocument();
   });
 });

@@ -51,6 +51,15 @@ describe.each(Object.entries(themes))('tương phản của theme %s', (name, v)
   });
 
   // Màn hình dùng thẳng slate-500 làm chữ phụ trên nền bảng.
+  it('nền vùng gõ note khác nền xung quanh, chữ trên đó đạt 4,5:1', () => {
+    const editor = v['--color-bg-editor'];
+    expect(editor).toBeDefined();
+    for (const around of ['--color-bg-page', '--color-bg-surface', '--color-bg-bar', '--color-bg-hover']) expect(editor).not.toBe(v[around]);
+    for (const text of ['--color-text-primary', '--color-text-secondary', '--color-text-link']) {
+      expect(contrast(v[text], editor), text).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('chữ phụ slate-500 đọc được trên nền bảng', () => {
     const surface = name === 'grey' ? v['--color-white'] : v['--color-slate-900'];
     expect(contrast(v['--color-slate-500'], surface)).toBeGreaterThanOrEqual(4.5);

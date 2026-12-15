@@ -31,4 +31,14 @@ describe('Tooltip', () => {
     await userEvent.keyboard('{Escape}');
     expect(tip()).not.toBeInTheDocument();
   });
+
+  it('disabled: không hiện nhãn', async () => {
+    render(
+      <Tooltip content="Ẩn" disabled>
+        <button type="button">nút</button>
+      </Tooltip>,
+    );
+    await userEvent.hover(screen.getByRole('button', { name: 'nút' }));
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
 });

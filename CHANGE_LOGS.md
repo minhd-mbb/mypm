@@ -5,6 +5,19 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 
 ## 2026-12-15
 
+- Notes, **biểu đồ vòng 5** (REQ-20261215-04, BRD NOTE-15, NOTE-18…20): (1) bỏ kéo-thả khung, thay bằng hai nút **Di chuyển lên/xuống** dời từng dòng (khóa ở đầu note và khi chỉ còn dòng trống cuối, `Alt`+`↑`/`↓` giữ nguyên); (2) ba nút **Thu nhỏ / Về 100% / Phóng to** chỉ zoom các hình trong khung (0,25–2, không lưu); (3) công cụ **Textbox**: ô chữ tự do có bảng nhỏ (đậm, nghiêng, gạch chân, màu chữ, cỡ chữ, màu nền ô, nhân bản, xóa).
+- Biểu đồ: dữ liệu thêm mảng tùy chọn `texts` (vắng khi rỗng; API kiểm chung `parseDiagram`; không migration); bản web cũ không lưu được biểu đồ có textbox.
+- Review độc lập vòng 4 và sửa: dời khung xuống làm ProseMirror dựng lại khung (mất chế độ sửa, toàn màn hình, focus): cất trạng thái theo đối tượng dữ liệu của khối (`keptState` trong `moveBlock.ts`) rồi khôi phục; dời qua dòng trống cuối sinh thêm dòng trống: nút Xuống khóa khi chỉ còn dòng trống cuối (`canMove`); chọn lại đúng màu đang có không còn tạo bước hoàn tác rỗng; nút Màu nền khung, Màu chữ dùng Tooltip thay `title`; nút cỡ chữ dùng icon Phosphor `TextAa` (+/−) thay chữ "A−/A+"; thêm test các thao tác giữ định dạng chữ của hình.
+- Biểu đồ, giới hạn đã biết (từ review): màu chữ vài màu (nhất là khi khung có màu nền) chưa đạt tương phản 4,5:1 vì dùng token `--color-mind-*-border`; thanh nổi hai hàng của hình có thể bị cắt khi hình sát mép trên vùng vẽ; nối cạnh dưới với cạnh trên của hai hình thẳng cột vẫn là đường thẳng đi xuyên hình; trong khung, nút zoom trùng nhãn với nút zoom toàn app (khác nhau nhờ nhóm "Biểu đồ").
+- Notes, **cập nhật biểu đồ** (REQ-20261215-03, BRD NOTE-14…17): khung viền đường kẻ mờ nét đứt, mặc định không màu nền, nút **Màu nền khung**; nút **Di chuyển biểu đồ** cạnh **Sửa biểu đồ** (kéo hoặc `Alt`+`↑`/`↓`, một bước hoàn tác, `moveBlock.ts`); đường nối đổi sang Bézier (`linkPath.ts`), đường rời vẫn thẳng; hàng **Định dạng chữ** (đậm, nghiêng, gạch chân, màu chữ, cỡ 10–32 bước 2) trong bảng nhỏ của hình.
+- Biểu đồ: dữ liệu thêm trường tùy chọn `bg` (biểu đồ) và `bold`, `italic`, `underline`, `ink`, `size` (hình); biểu đồ cũ vẫn mở được, nhưng bản web cũ (trước thay đổi này) không lưu được biểu đồ có các trường mới vì kiểm chặt. API `server/notes` dùng chung `parseDiagram` nên không cần migration.
+- Biểu đồ: vùng vẽ React Flow đặt nền trong suốt (`--xy-background-color`) để thấy nền khung; theme Tokyo và Grey Paper trước đây tô nền trang đè lên.
+- Biểu đồ, giới hạn đã biết: kéo nút di chuyển không tự cuộn trang khi note dài hơn màn hình (dùng `Alt`+`↑`/`↓` thay thế).
+- Notes: **biểu đồ trong nội dung note** (REQ-20261215-02, BRD NOTE-09…13): nút **Chèn biểu đồ**; 6 hình, đường nối có 4 kiểu đầu, đường thẳng rời, đổi cỡ bằng điểm kéo, màu viền và nền, nhân bản, bảng nhỏ cho từng đối tượng, phím tắt, toàn màn hình riêng. Dữ liệu là khối `diagram` trong JSON của note (không đổi bảng, không migration), server kiểm chặt từng hình và đường nối (`domain/content.ts`); dùng lại React Flow đã có.
+- Biểu đồ: bản web cũ (chưa có khối `diagram`) không mở được note có biểu đồ; trước khi push, đừng tạo note biểu đồ từ localhost đang nối Supabase.
+- Biểu đồ và CSS zoom: không bù zoom ngược cho React Flow. Chrome 156 đã quy đổi toạ độ theo zoom; bù thêm làm điểm nối lệch 29 px ở 125% (đo bằng DOM: 0 px khi không bù). Điều đã đo ở 90%, 100%, 125%.
+- Review độc lập biểu đồ và sửa: sửa khi đang toàn màn hình ghi chiều cao màn hình vào dữ liệu (quá 1.200 thì note không lưu được); bấm ra ngoài lần đầu bị bỏ qua sau khi bật sửa bằng nút hoặc sau khi kéo điểm; chữ đang gõ mất khi bấm ra ngoài, ô gõ tự mở lại ở lần sửa sau; phím mũi tên dời hình nhưng không được lưu.
+- Thêm icon `Diagram`, `ShapeSquare`, `ShapeRectangle`, `ShapeTriangle`, `ShapeDiamond`, `LineSegment`, `Copy`, `Resize`, `ArrowsHorizontal` vào `shared/ui/icons.tsx`.
 - Khôi phục phần tài liệu bị lần merge `c678a38` ghi đè: 6 dòng change log ngày 2026-12-14; nhật ký tháng 11 chỉ còn ở file lưu trữ; `TRACEABILITY.md` ghi lại mã commit và trạng thái Đã push (hai dòng mindmap: `56dd10e`).
 - Free mindmap: nút **Tải lại** khi không tải được thì giữ cảnh báo xung đột và báo lỗi, không còn hiện "Saved" cho nội dung chưa lưu (`modules/mindmaps/store/maps.ts`).
 - Free mindmap: bản vẽ đã bị xóa ở nơi khác thì **Tải lại** hiện trang không tìm thấy, không còn kẹt ở "Đang tải…" (`MindmapsModule.tsx`) (REQ-20261214-03).
@@ -14,6 +27,7 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Migration `0019_notes` (bảng `note_folders`, `notes`): **chạy `npm run db:migrate` lên Supabase trước khi push `main`**.
 - Component dùng chung mới `Menu`, `SaveStatus` (Free mindmap dùng lại); thêm TipTap và `@radix-ui/react-dropdown-menu`; nâng bản vá 4 gói Radix (dialog, popover, toast, tooltip) để không có hai bản lớp overlay.
 - Review độc lập Notes và sửa: thuộc tính lạ từ nội dung dán hoặc kéo cột làm note không lưu được; hộp liên kết không bấm chuột được; toàn màn hình không thấy trạng thái lưu; sắp theo ngày sửa sai khi khác múi giờ.
+- Notes, theo góp ý của chủ dự án: icon trên rail bấm vào folder gốc, rê chuột hiện bảng folder cấp 1 (bỏ menu submenu 3 cấp; `Menu` bỏ `children`, `tooltip`, `side`; `Tooltip` thêm `disabled`); vùng gõ có nền riêng (token `--color-bg-editor`, 4 theme) và cột số dòng (REQ-20261215-01).
 
 ## 2026-12-14
 

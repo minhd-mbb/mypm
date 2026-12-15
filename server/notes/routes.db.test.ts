@@ -272,6 +272,53 @@ describe('API note', () => {
     expect((await save(me, body as object)).status).toBe(400);
   });
 
+  it('lưu và đọc lại biểu đồ; data sai thì 400; đầy trần hình vẫn dưới dung lượng cho phép', async () => {
+    const me = await as('ann');
+    await addNote(me);
+    const shapes = Array.from({ length: 100 }, (_, i) => ({
+      id: `s${i}`, kind: 'rectangle', x: i, y: i, w: 160, h: 90, stroke: 'blue', fill: 'yellow', text: 'ă'.repeat(200),
+    }));
+    const content = { type: 'doc', content: [{ type: 'diagram', attrs: { data: { height: 360, shapes, links: [], lines: [] } } }] };
+    expect((await save(me, { version: 1, title: 'Sơ đồ', content })).status).toBe(200);
+    expect(await note(me)).toMatchObject({ content });
+
+    const broken = { type: 'doc', content: [{ type: 'diagram', attrs: { data: { height: 360 } } }] };
+    expect((await save(me, { version: 2, title: 'Sơ đồ', content: broken })).status).toBe(400);
+  });
+
+  it('biểu đồ có nền khung và định dạng chữ: lưu được; giá trị sai thì 400', async () => {
+    const me = await as('ann');
+    await addNote(me);
+    const shape = { id: 's1', kind: 'rectangle', x: 0, y: 0, w: 160, h: 90, stroke: null, fill: null, text: 'A', bold: true, ink: 'red', size: 24 };
+    const diagram = (extra: object, patch: object = {}) => ({
+      type: 'doc',
+      content: [{ type: 'diagram', attrs: { data: { height: 360, shapes: [{ ...shape, ...patch }], links: [], lines: [], ...extra } } }],
+    });
+    const good = diagram({ bg: 'yellow' });
+    expect((await save(me, { version: 1, title: 'Sơ đồ', content: good })).status).toBe(200);
+    expect(await note(me)).toMatchObject({ content: good });
+    expect((await save(me, { version: 2, title: 'Sơ đồ', content: diagram({ bg: 'pink' }) })).status).toBe(400);
+    expect((await save(me, { version: 2, title: 'Sơ đồ', content: diagram({}, { size: 99 }) })).status).toBe(400);
+    expect((await save(me, { version: 2, title: 'Sơ đồ', content: diagram({}, { bold: false }) })).status).toBe(400);
+  });
+
+  it('biểu đồ có textbox (texts): lưu được; ô sai thì 400', async () => {
+    const me = await as('ann');
+    await addNote(me);
+    const box = { id: 't1', x: 10, y: 20, w: 160, text: 'Nhãn', bold: true, ink: 'blue', size: 20, bg: 'yellow' };
+    const diagram = (texts: unknown) => ({
+      type: 'doc',
+      content: [{ type: 'diagram', attrs: { data: { height: 360, shapes: [], links: [], lines: [], texts } } }],
+    });
+    const good = diagram([box]);
+    expect((await save(me, { version: 1, title: 'Sơ đồ', content: good })).status).toBe(200);
+    expect(await note(me)).toMatchObject({ content: good });
+    expect((await save(me, { version: 2, title: 'Sơ đồ', content: diagram([{ ...box, w: 5 }]) })).status).toBe(400);
+    expect((await save(me, { version: 2, title: 'Sơ đồ', content: diagram([{ ...box, bg: 'pink' }]) })).status).toBe(400);
+    expect((await save(me, { version: 2, title: 'Sơ đồ', content: diagram([box, box]) })).status).toBe(400);
+    expect((await save(me, { version: 2, title: 'Sơ đồ', content: diagram('x') })).status).toBe(400);
+  });
+
   it('nội dung quá 200.000 byte: 413; dưới mức thì nhận', async () => {
     const me = await as('toi');
     await addNote(me);

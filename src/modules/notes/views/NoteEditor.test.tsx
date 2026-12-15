@@ -8,6 +8,9 @@ import type { RichDoc } from '../domain/content';
 import NotesModule from '../NotesModule';
 import { useNotes } from '../store/notes';
 
+// Vùng vẽ biểu đồ cần bố cục thật, kiểm riêng ở `DiagramCanvas.test.tsx`.
+vi.mock('../components/diagram/DiagramCanvas', () => ({ default: () => null }));
+
 let api: FakeApi;
 let url = '';
 function Probe() {
@@ -105,6 +108,47 @@ describe('trình soạn note', () => {
     await userEvent.click(button('Lưu liên kết'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(JSON.stringify(useNotes.getState().docs.n1.content)).toContain('https://example.com');
+  });
+
+  it('Chèn biểu đồ rồi Save', async () => {
+    await show();
+    await userEvent.click(button('Chèn biểu đồ'));
+    expect(await screen.findByRole('group', { name: 'Biểu đồ' })).toBeInTheDocument();
+    await userEvent.click(button('Save'));
+    await waitFor(() => expect(JSON.stringify(api.notes.n1.content)).toContain('"type":"diagram"'));
+  });
+
+  it('bấm tên khung thì chọn cả khối để chép, cắt', async () => {
+    api.notes.n1.content = { type: 'doc', content: [{ type: 'diagram', attrs: { data: { height: 360, shapes: [], links: [], lines: [] } } }] };
+    await show();
+    const frame = await screen.findByRole('group', { name: 'Biểu đồ' });
+    await userEvent.click(within(frame).getByRole('button', { name: 'Biểu đồ' }));
+    await waitFor(() => expect(body().querySelector('.ProseMirror-selectednode')).not.toBeNull());
+    expect(api.noteSaves).toEqual([]);
+  });
+
+  it('Esc trong biểu đồ chỉ thoát sửa biểu đồ, note vẫn toàn màn hình', async () => {
+    api.notes.n1.content = { type: 'doc', content: [{ type: 'diagram', attrs: { data: { height: 360, shapes: [], links: [], lines: [] } } }] };
+    await show();
+    await userEvent.click(button('Toàn màn hình'));
+    const frame = await screen.findByRole('group', { name: 'Biểu đồ' });
+    await userEvent.click(within(frame).getByRole('button', { name: 'Sửa biểu đồ' }));
+    expect(within(frame).queryByRole('button', { name: 'Sửa biểu đồ' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(button('Thoát toàn màn hình')).toBeInTheDocument();
+    await waitFor(() => expect(within(frame).getByRole('button', { name: 'Sửa biểu đồ' })).toBeInTheDocument());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(button('Toàn màn hình')).toBeInTheDocument());
+  });
+
+  it('có cột số dòng bên trái, thêm dòng thì thêm số', async () => {
+    await show();
+    const gutter = () => document.querySelector('[data-line-numbers]') as HTMLElement;
+    const numbers = () => Array.from(gutter().children, (n) => n.textContent);
+    expect(gutter()).toHaveAttribute('aria-hidden', 'true');
+    await waitFor(() => expect(numbers()).toEqual(['1']));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nội dung note' }), '{Enter}hai{Enter}ba');
+    await waitFor(() => expect(numbers()).toEqual(['1', '2', '3']));
   });
 
   it('trong hộp liên kết vẫn bấm chuột đặt con trỏ được', async () => {

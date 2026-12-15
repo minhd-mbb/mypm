@@ -29,6 +29,7 @@ Giá trị màu (hex)  →  token ngữ nghĩa (CSS variable, :root và :root.da
 |---|---|---|---|
 | `--color-bg-page` | `#F8FAFC` | `#020617` | Nền trang, thanh công cụ |
 | `--color-bg-surface` | `#FFFFFF` | `#0F172A` | Card, bảng, sidebar, header |
+| `--color-bg-editor` | `#FDF8E3` | `#172A45` | Vùng gõ nội dung note; theme Tokyo `#1A120E`, Grey `#F4F2E6` |
 | `--color-bg-hover` | `#F1F5F9` | `#1E293B` | Hover hàng, mục menu |
 | `--color-bg-selected` | `#E0E7FF` | `#312E81` | Mục đang chọn |
 | `--color-bg-overlay` | `rgba(2,6,23,.4)` | `rgba(2,6,23,.6)` | Nền mờ sau drawer, modal |
@@ -246,7 +247,7 @@ bàn phím (bảng giữ focus, Esc đóng Toast trước). Đặt thông báo t
 **Theo quyền:** thao tác không có quyền thì ẩn (nút thêm, xóa, tay kéo) hoặc khóa (ô trong bảng chi tiết, kèm câu
 “Bạn chỉ có quyền xem mục này.”). Chưa được gán Space hay Project thì màn hình rỗng kèm hướng dẫn liên hệ quản trị.
 
-Dùng chung cho menu và tự lưu (2026-12-15): `Menu` (thả xuống, có submenu; dùng ở cột trái và menu `⋯`), `SaveStatus`.
+Dùng chung cho menu và tự lưu (2026-12-15): `Menu` (thả xuống; dùng ở menu `⋯`), `SaveStatus`.
 
 **Đã được đồng ý, chưa dựng:** `Field`, `Badge`/`Tag`,
 `Toolbar`, `ProgressBar`. **Để sau:** `DataTable`.
