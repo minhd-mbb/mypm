@@ -4,7 +4,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetStore } from '../../../test/api';
 import { useSession } from '../../../shared/auth/session';
-import { useNotice } from '../../../shared/lib/notice';
+import { recordNotices } from '../../../test/notices';
 import { SheetDraftGuard } from '../components/SheetDraftGuard';
 import { NO_FILTER } from '../domain/filter';
 import { buildTree, subtreeIds } from '../domain/tree';
@@ -38,6 +38,8 @@ const rename = async (id: string, name: string) => {
   await userEvent.type(cell(id, 'name'), name);
 };
 
+const shown = recordNotices();
+
 beforeEach(() => {
   resetStore();
   // jsdom không có; bấm vào tay kéo đổi độ rộng cột sẽ gọi tới.
@@ -70,7 +72,7 @@ describe('view Excel', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(item(U1)).toMatchObject({ name: 'Tên mới', status: 'done' });
     expect(hasUnsaved()).toBe(false);
-    await vi.waitFor(() => expect(useNotice.getState().notice?.text).toBe('Đã lưu bảng Excel'));
+    await vi.waitFor(() => expect(shown).toEqual(['Đã lưu bảng Excel']));
   });
 
   it('tự lưu sau 60 giây kể từ thay đổi đầu tiên; Bỏ thay đổi xóa nháp', async () => {

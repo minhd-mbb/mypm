@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useNotice } from '../../../shared/lib/notice';
+import { recordNotices } from '../../../test/notices';
 import { resetStore, type FakeApi } from '../../../test/api';
 import type { RichDoc } from '../domain/content';
 import NotesModule from '../NotesModule';
@@ -43,9 +43,10 @@ beforeAll(() => {
   document.elementFromPoint = () => null;
 });
 
+const shown = recordNotices();
+
 beforeEach(() => {
   api = resetStore();
-  useNotice.setState({ notice: null });
   api.notes = { n1: note('Một'), n2: note('Hai') };
 });
 
@@ -67,7 +68,7 @@ describe('trình soạn note', () => {
     expect(await screen.findByRole('button', { name: 'Thêm dòng' })).toBeInTheDocument();
     await userEvent.click(button('Save'));
     await waitFor(() => expect(JSON.stringify(api.notes.n1.content)).toContain('"type":"table"'));
-    expect(useNotice.getState().notice?.text).toBe('Đã lưu');
+    expect(shown).toEqual(['Đã lưu']);
   });
 
   it('nút định dạng báo trạng thái đang bật', async () => {

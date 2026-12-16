@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, formatDate, todayIso, weekday } from '../../../shared/lib/dates';
 import { useFloatMessages } from '../../../shared/lib/floatMessage';
-import { useNotice } from '../../../shared/lib/notice';
+import { recordNotices } from '../../../test/notices';
 import { resetStore, type FakeApi } from '../../../test/api';
 import { task } from '../../../test/recurring';
 import type { RecurringTask } from '../domain/recurrence';
@@ -36,10 +36,11 @@ const fillNew = async () => {
 };
 const question = () => screen.queryByRole('dialog', { name: 'Lưu thay đổi?' });
 
+const shown = recordNotices();
+
 beforeEach(() => {
   api = resetStore();
   useRecurring.setState({ tasks: {}, marks: {}, range: null });
-  useNotice.setState({ notice: null });
   onClose.mockReset();
 });
 
@@ -86,7 +87,7 @@ describe('RecurringPanel: tạo mới', () => {
       rule: { unit: 'week', every: 1 },
     });
     expect(api.recurringCalls).toContain('POST /api/recurring');
-    expect(useNotice.getState().notice?.text).toBe('Đã thêm công việc lặp lại “Báo cáo tuần”');
+    expect(shown).toEqual(['Đã thêm công việc lặp lại “Báo cáo tuần”']);
   });
 
   it('chọn trạng thái bằng nút chọn năm trạng thái', async () => {
@@ -205,7 +206,7 @@ describe('RecurringPanel: việc có sẵn', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(api.recurringCalls).toContain('PATCH /api/recurring/n-viec1');
     expect(api.recurring['n-viec1'].name).toBe('Báo cáo tháng');
-    expect(useNotice.getState().notice?.text).toBe('Đã lưu “Báo cáo tháng”');
+    expect(shown).toEqual(['Đã lưu “Báo cáo tháng”']);
   });
 
   it('đóng khi còn sửa dở: Ở lại, Bỏ, Lưu', async () => {

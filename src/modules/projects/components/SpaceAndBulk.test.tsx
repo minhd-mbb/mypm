@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetStore, type FakeApi } from '../../../test/api';
-import { useNotice } from '../../../shared/lib/notice';
+import { recordNotices } from '../../../test/notices';
 import { NO_FILTER } from '../domain/filter';
 import ProjectsModule from '../ProjectsModule';
 import { useData } from '../store/data';
@@ -222,16 +222,15 @@ describe('thêm nhiều', () => {
 });
 
 describe('báo kết quả khi thêm', () => {
-  const notice = () => useNotice.getState().notice?.text ?? null;
+  const shown = recordNotices();
   const gone = () => waitFor(() => expect(panel()).not.toBeInTheDocument());
-  beforeEach(() => useNotice.setState({ notice: null }));
 
   it('thêm một mục', async () => {
     await open(`/projects/list?new=${TASK}`);
     await userEvent.type(field('Tên'), 'Việc mới');
     await click(button('Save'));
     await gone();
-    expect(notice()).toBe('Đã thêm Subtask “Việc mới”');
+    expect(shown).toEqual(['Đã thêm Subtask “Việc mới”']);
   });
 
   it('thêm Space', async () => {
@@ -240,7 +239,7 @@ describe('báo kết quả khi thêm', () => {
     await userEvent.type(field('Space key'), 'MOI');
     await click(button('Save'));
     await gone();
-    expect(notice()).toBe('Đã thêm Space “Không gian”');
+    expect(shown).toEqual(['Đã thêm Space “Không gian”']);
   });
 
   it('thêm nhiều', async () => {
@@ -250,7 +249,7 @@ describe('báo kết quả khi thêm', () => {
     await click(button('Save'));
     await click(button('Tạo 2 mục'));
     await gone();
-    expect(notice()).toBe('Đã thêm 2 mục');
+    expect(shown).toEqual(['Đã thêm 2 mục']);
   });
 
   it('lỗi thì không báo', async () => {
@@ -259,7 +258,7 @@ describe('báo kết quả khi thêm', () => {
     await userEvent.type(field('Tên'), 'Việc mới');
     await click(button('Save'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Key đã được dùng.');
-    expect(notice()).toBeNull();
+    expect(shown).toEqual([]);
   });
 });
 

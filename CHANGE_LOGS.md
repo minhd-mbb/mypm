@@ -3,6 +3,12 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2026-12-16
+
+- Cùng lỗi trên ở các test khác đọc thông báo đang hiện (`DetailSave`, `RecurringPanel`, `Feedback`, `NoteEditor`, `UsersScreens`, `SheetView`): thêm `src/test/notices.ts` (`recordNotices`) ghi mọi thông báo đã hiện, cả `SpaceAndBulk` cũng dùng. Đã kiểm bằng cách tạm đặt `NOTICE_MS = 0`.
+- Sửa test **chập chờn khi chạy cả bộ** `npm test` (lệnh build của Cloudflare) ở `SpaceAndBulk.test.tsx`, nhóm "báo kết quả khi thêm": đóng bảng mất khoảng 3,1 giây, quá `NOTICE_MS` (3 giây) nên thông báo đã tự ẩn trước khi test đọc. Test giờ ghi lại mọi thông báo đã hiện và so đúng danh sách; không đổi mã ứng dụng.
+- Notes: sửa lỗi **mất chữ đang gõ trong biểu đồ** (chữ trong hình, textbox, nhãn đường nối) khi bấm `Ctrl+S`, đóng hoặc tải lại trang, lùi trang: ô gõ ghi chữ trước khi note được lưu (`components/diagram/TextEdit.tsx`, REQ-20261216-01).
+
 ## 2026-12-15
 
 - Sửa lỗi build Cloudflare (lệnh build là `npm test`): vitest báo "unhandled error: document is not defined" vì test tạo editor TipTap không hủy, timer của ProseMirror chạy sau khi jsdom đã dỡ (`moveBlock.test.ts`, `diagramNode.test.ts`). Mọi editor tạo trong test giờ được `destroy()` sau mỗi test; kết quả 2384 test đều qua, chỉ riêng lỗi chưa xử lý làm lệnh thoát khác 0.

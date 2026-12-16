@@ -1,5 +1,8 @@
-/** Ô gõ chữ tại chỗ: Enter hoặc rời ô thì ghi, Esc thì bỏ. */
-import { useRef, useState, type CSSProperties } from 'react';
+/**
+ * Ô gõ chữ tại chỗ: Enter hoặc rời ô thì ghi, Esc thì bỏ. Lưu (Ctrl+S), đóng trang, lùi trang không làm ô mất focus
+ * nên cũng ghi ngay, trước khi nơi nghe trên `window` (bộ lưu của note, router) chạy.
+ */
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { LIMITS } from '../../domain/diagram';
 
 interface TextEditProps {
@@ -23,6 +26,17 @@ export function TextEdit({ label, value, multiline, onDone, className = '', styl
     onDone(next);
   };
 
+  /** Bản mới nhất để nơi nghe sự kiện trang gọi; `onDone` của nơi dùng đổi theo mỗi lần vẽ. */
+  const leave = useRef(() => {});
+  leave.current = () => finish(text);
+  useEffect(() => {
+    const write = () => leave.current();
+    const events = ['beforeunload', 'popstate'] as const;
+    // Pha bắt: chạy trước các nơi nghe đã đăng ký từ trước.
+    events.forEach((type) => window.addEventListener(type, write, true));
+    return () => events.forEach((type) => window.removeEventListener(type, write, true));
+  }, []);
+
   return (
     <textarea
       aria-label={label}
@@ -37,7 +51,10 @@ export function TextEdit({ label, value, multiline, onDone, className = '', styl
       onBlur={() => finish(text)}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Escape') {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+          // Để sự kiện đi tiếp: trình soạn note nghe ở `window` sẽ chặn hộp lưu của trình duyệt và lưu.
+          finish(text);
+        } else if (event.key === 'Escape') {
           event.preventDefault();
           event.stopPropagation();
           finish(null);

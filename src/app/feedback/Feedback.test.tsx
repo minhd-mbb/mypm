@@ -2,14 +2,15 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useSession } from '../../shared/auth/session';
-import { useNotice } from '../../shared/lib/notice';
+import { recordNotices } from '../../test/notices';
 import { resetStore, type FakeApi } from '../../test/api';
 import { FeedbackButton } from './FeedbackButton';
 
 let api: FakeApi;
+const shown = recordNotices();
+
 beforeEach(() => {
   api = resetStore();
-  useNotice.setState({ notice: null });
 });
 
 const open = async () => {
@@ -69,7 +70,7 @@ describe('lưu feedback', () => {
     await user.click(saveButton());
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(api.feedbackSaves).toEqual(['Dòng một\nDòng hai']);
-    expect(useNotice.getState().notice?.text).toBe('Đã lưu feedback');
+    expect(shown).toEqual(['Đã lưu feedback']);
     await user.click(screen.getByRole('button', { name: 'Feedback' }));
     await ready();
     expect(box()).toHaveValue('Dòng một\nDòng hai');
@@ -83,7 +84,7 @@ describe('lưu feedback', () => {
     await user.click(saveButton());
     expect(await screen.findByRole('alert')).toHaveTextContent('Không lưu được.');
     expect(box()).toHaveValue('Ý mới');
-    expect(useNotice.getState().notice).toBeNull();
+    expect(shown).toEqual([]);
     api.failWrites = false;
     await user.click(saveButton());
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -102,7 +103,7 @@ describe('lưu feedback', () => {
     api.signedIn = false;
     await user.click(saveButton());
     await waitFor(() => expect(useSession.getState().status).toBe('out'));
-    expect(useNotice.getState().notice).toBeNull();
+    expect(shown).toEqual([]);
   });
 });
 

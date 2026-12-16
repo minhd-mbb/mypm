@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Link } from '../../domain/diagram';
@@ -49,6 +49,33 @@ describe('ô gõ chữ trong biểu đồ', () => {
     render(<TextEdit label="Nhãn" value="cũ" onDone={onDone} />);
     await userEvent.tab();
     expect(onDone.mock.calls).toEqual([['cũ']]);
+  });
+
+  // Ba đường này không làm ô mất focus: chữ phải được ghi trước khi nơi nghe trên `window` (bộ lưu, router) chạy.
+  it.each([
+    ['Ctrl+S', () => fireEvent.keyDown(box(), { key: 's', ctrlKey: true }), 'keydown'],
+    ['Cmd+S', () => fireEvent.keyDown(box(), { key: 's', metaKey: true }), 'keydown'],
+    ['đóng hoặc tải lại trang', () => fireEvent(window, new Event('beforeunload')), 'beforeunload'],
+    ['lùi, tiến trang', () => fireEvent(window, new PopStateEvent('popstate')), 'popstate'],
+  ] as const)('%s khi đang gõ thì ghi trước khi nơi nghe trên window chạy', async (_, act, type) => {
+    const onDone = vi.fn();
+    const seen: number[] = [];
+    // Đăng ký trước khi ô hiện ra, như bộ lưu và router.
+    const listener = () => seen.push(onDone.mock.calls.length);
+    window.addEventListener(type, listener);
+    render(<TextEdit label="Nhãn" value="cũ" onDone={onDone} />);
+    await userEvent.type(box(), 'mới', { initialSelectionStart: 0, initialSelectionEnd: 2 });
+    act();
+    window.removeEventListener(type, listener);
+    expect(seen.at(-1)).toBe(1);
+    expect(onDone.mock.calls).toEqual([['mới']]);
+  });
+
+  it('ô đã đóng thì không còn nghe sự kiện trang', () => {
+    const onDone = vi.fn();
+    render(<TextEdit label="Nhãn" value="cũ" onDone={onDone} />).unmount();
+    fireEvent(window, new Event('beforeunload'));
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('nhiều dòng thì Shift+Enter xuống dòng; không quá 200 ký tự', async () => {

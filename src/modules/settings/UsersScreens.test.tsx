@@ -3,13 +3,15 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSession } from '../../shared/auth/session';
-import { useNotice } from '../../shared/lib/notice';
+import { recordNotices } from '../../test/notices';
 import { FloatMessages } from '../../shared/ui/FloatMessages';
 import { FAKE_USER, resetStore, type FakeApi } from '../../test/api';
 import SettingsModule from './SettingsModule';
 
 let api: FakeApi;
 const written: string[] = [];
+
+const shown = recordNotices();
 
 beforeEach(() => {
   api = resetStore();
@@ -18,7 +20,6 @@ beforeEach(() => {
     { id: 'u2', username: 'nguoi-xem', role: 'viewer', active: false },
   ];
   written.length = 0;
-  useNotice.setState({ notice: null });
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
     value: { writeText: async (text: string) => void written.push(text) },
@@ -84,7 +85,7 @@ describe('tab Thông tin', () => {
     click('button', 'Lưu');
     await at('/settings/users/u3/password');
     expect(api.users.at(-1)).toMatchObject({ username: 'nguoi-moi', role: 'viewer', active: true });
-    expect(useNotice.getState().notice?.text).toBe('Đã lưu');
+    expect(shown).toEqual(['Đã lưu']);
   });
 
   it('lưu chỉ gửi nội dung của tab Thông tin', async () => {
@@ -153,7 +154,7 @@ describe('tab Phân quyền', () => {
     click('button', 'Lưu');
     await waitFor(() => expect(writes()).toEqual(['PUT /api/users/u2/grants']));
     expect([...api.grants.u2].sort()).toEqual(['p1', 's2']);
-    expect(useNotice.getState().notice?.text).toBe('Đã lưu');
+    expect(shown).toEqual(['Đã lưu']);
   });
 
   it('Superadmin không cần gán', async () => {

@@ -7,7 +7,7 @@ import { resetStore, type FakeApi } from '../../../test/api';
 import { buildTree } from '../domain/tree';
 import { useData } from '../store/data';
 import { clearDrafts, useDrafts } from '../store/drafts';
-import { useNotice } from '../../../shared/lib/notice';
+import { recordNotices } from '../../../test/notices';
 import { DetailPanel } from './DetailPanel';
 
 const TASK = 's1-p1-e1-t3';
@@ -250,16 +250,15 @@ describe('thanh trên và thanh dưới của bảng', () => {
 });
 
 describe('Save thì đóng bảng và báo kết quả', () => {
-  const notice = () => useNotice.getState().notice?.text ?? null;
+  const shown = recordNotices();
   const gone = () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  beforeEach(() => useNotice.setState({ notice: null }));
 
   it('thành công: đóng bảng, báo tên mới', async () => {
     show();
     await typeName();
     await userEvent.click(save());
     await gone();
-    expect(notice()).toBe(`Đã cập nhật “${original()} mới”`);
+    expect(shown).toEqual([`Đã cập nhật “${original()} mới”`]);
   });
 
   it('lỗi: bảng ở lại, không báo thành công; Thử lại được thì đóng', async () => {
@@ -269,11 +268,11 @@ describe('Save thì đóng bảng và báo kết quả', () => {
     await userEvent.click(save());
     expect(await screen.findByText('Chưa lưu được')).toBeInTheDocument();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(notice()).toBeNull();
+    expect(shown).toEqual([]);
     api.failWrites = false;
     await userEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     await gone();
-    expect(notice()).toContain('Đã cập nhật');
+    expect(shown).toEqual([expect.stringContaining('Đã cập nhật')]);
   });
 
   it('chọn Lưu trong hộp hỏi cũng báo kết quả', async () => {
@@ -282,7 +281,7 @@ describe('Save thì đóng bảng và báo kết quả', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
     await userEvent.click(within(question()!).getByRole('button', { name: 'Lưu' }));
     await gone();
-    expect(notice()).toContain('Đã cập nhật');
+    expect(shown).toEqual([expect.stringContaining('Đã cập nhật')]);
   });
 
   it('còn chữ gõ thêm trong lúc lưu thì bảng ở lại', async () => {
@@ -300,7 +299,7 @@ describe('Save thì đóng bảng và báo kết quả', () => {
     await act(async () => release());
     await waitFor(() => expect(stored().name).toContain('mới'));
     expect(nameBox()).toHaveValue('Gõ tiếp');
-    expect(notice()).toBeNull();
+    expect(shown).toEqual([]);
   });
 
   it('Reset không đóng bảng, không báo', async () => {
@@ -308,7 +307,7 @@ describe('Save thì đóng bảng và báo kết quả', () => {
     await typeName();
     await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(notice()).toBeNull();
+    expect(shown).toEqual([]);
   });
 });
 
