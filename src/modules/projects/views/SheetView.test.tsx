@@ -1,3 +1,4 @@
+import { MODULE_IDS } from '../../../shared/domain/modules';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
@@ -216,7 +217,7 @@ describe('view Excel', () => {
   });
 
   it('người chỉ xem không sửa được', async () => {
-    useSession.setState({ user: { id: 'u1', username: 'x', role: 'viewer' } });
+    useSession.setState({ user: { id: 'u1', username: 'x', role: 'viewer', modules: [...MODULE_IDS] } });
     await open();
     expect(cell(U1, 'name')).toBeDisabled();
     expect(cell(U1, 'status')).toBeDisabled();

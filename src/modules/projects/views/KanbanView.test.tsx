@@ -1,3 +1,4 @@
+import { MODULE_IDS } from '../../../shared/domain/modules';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -131,7 +132,7 @@ describe('Kanban', () => {
   });
 
   it('người chỉ xem không kéo được', async () => {
-    useSession.setState({ user: { id: 'u1', username: 'x', role: 'viewer' } });
+    useSession.setState({ user: { id: 'u1', username: 'x', role: 'viewer', modules: [...MODULE_IDS] } });
     layout();
     await open(T1);
     await screen.findByRole('button', { name: item(U1).name });

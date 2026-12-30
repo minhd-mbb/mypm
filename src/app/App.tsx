@@ -20,6 +20,7 @@ import { FeedbackButton } from './feedback/FeedbackButton';
 import { DisplayControls } from './DisplayControls';
 import { ErrorBoundary } from './ErrorBoundary';
 import { canAccess, MODULES } from './modules';
+import { NoModulesPage } from './NoModulesPage';
 import { ModuleSwitcher } from './ModuleSwitcher';
 
 /** Module có trạng thái lưu riêng; các màn còn lại dùng trạng thái của Dự án. */
@@ -40,6 +41,8 @@ function Shell() {
   const moduleId = useLocation().pathname.split('/')[1] ?? '';
   const signedIn = useSession((s) => s.status === 'in');
   const signedOut = useSession((s) => s.status === 'out');
+  const user = useSession((s) => s.user);
+  const allowed = MODULES.filter((module) => canAccess(module, user));
 
   const Status = MODULE_STATUS[moduleId];
 
@@ -76,11 +79,17 @@ function Shell() {
             <ErrorBoundary key={moduleId}>
               <Suspense fallback={<div className="flex-1"><EmptyState tone="loading" title="Đang tải…" /></div>}>
                 <Routes>
-                  <Route index element={<Navigate to={`/${MODULES[0].id}`} replace />} />
-                  {MODULES.filter(canAccess).map(({ id, Component }) => (
-                    <Route key={id} path={`${id}/*`} element={<Component />} />
-                  ))}
-                  <Route path="*" element={<NotFoundPage />} />
+                  {allowed.length === 0 ? (
+                    <Route path="*" element={<NoModulesPage />} />
+                  ) : (
+                    <>
+                      <Route index element={<Navigate to={`/${allowed[0].id}`} replace />} />
+                      {allowed.map(({ id, Component }) => (
+                        <Route key={id} path={`${id}/*`} element={<Component />} />
+                      ))}
+                      <Route path="*" element={<NotFoundPage />} />
+                    </>
+                  )}
                 </Routes>
               </Suspense>
             </ErrorBoundary>

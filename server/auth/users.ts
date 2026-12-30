@@ -1,5 +1,6 @@
 /** Tài khoản và mật khẩu. Băm, kiểm tra trong PostgreSQL; mật khẩu luôn đi bằng tham số. */
 import { sql } from 'drizzle-orm';
+import { allowedModules, type ModuleId } from '../../src/shared/domain/modules';
 import type { Database } from '../db/client';
 import { RuleError } from '../write/policy';
 import { fitsBcrypt, normalizeUsername, passwordProblem } from './credentials';
@@ -9,7 +10,15 @@ export interface User {
   id: string;
   username: string;
   role: string;
+  /** Chức năng được dùng. */
+  modules: ModuleId[];
 }
+
+/** Dòng đọc từ database thành người dùng; cột đọc qua `to_json` để không phụ thuộc cách driver đọc mảng. */
+export const userOf = (row: Record<string, unknown>): User => {
+  const { id, username, role, blocked } = row as { id: string; username: string; role: string; blocked: string[] };
+  return { id, username, role, modules: allowedModules(role, blocked) };
+};
 
 /** Hash giả cùng cost, để username không tồn tại tốn thời gian như username thật. Không phải bí mật. */
 const DUMMY_HASH = '$2a$12$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234';
@@ -72,14 +81,13 @@ export async function verifyCredentials(
   const usable = username !== null && fitsBcrypt(password);
   const [row] = await db.execute(sql`
     with candidate as materialized (
-      select u.id, u.username, u.role, u.is_active, u.password_hash,
+      select u.id, u.username, u.role, to_json(u.blocked_modules) as blocked, u.is_active, u.password_hash,
         extensions.crypt(${usable ? password : ''}, coalesce(u.password_hash, ${DUMMY_HASH})) as computed
       from (select 1) as one
       left join auth_app.users u on u.username = ${usable ? username : null}
     )
-    select id, username, role, is_active from candidate where computed = password_hash`);
+    select id, username, role, blocked, is_active from candidate where computed = password_hash`);
   if (!row) return null;
   if (!row.is_active) return 'inactive';
-  const { id, username: name, role } = row as unknown as User;
-  return { id, username: name, role };
+  return userOf(row);
 }

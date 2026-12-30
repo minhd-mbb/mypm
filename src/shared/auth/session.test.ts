@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch, Unauthorized, useSession } from './session';
 
-const USER = { id: 'u1', username: 'thu-nghiem', role: 'superadmin' };
+const USER = { id: 'u1', username: 'thu-nghiem', role: 'superadmin', modules: ['projects' as const] };
 const state = () => useSession.getState();
 const reply = (status: number, body?: unknown) => async () =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
@@ -19,6 +19,18 @@ describe('check', () => {
     serve(reply(200, { user: USER }));
     await state().check();
     expect(state()).toMatchObject({ status: 'in', user: USER });
+  });
+
+  it('chỉ nhận mã chức năng đã biết', async () => {
+    serve(reply(200, { user: { ...USER, modules: ['notes', 'la', 5] } }));
+    await state().check();
+    expect(state().user?.modules).toEqual(['notes']);
+  });
+
+  it('thiếu danh sách chức năng thì không coi là đã đăng nhập', async () => {
+    serve(reply(200, { user: { id: 'u1', username: 'a', role: 'user' } }));
+    await state().check();
+    expect(state()).toMatchObject({ status: 'unreachable', user: null });
   });
 
   it('401 thì chưa đăng nhập', async () => {

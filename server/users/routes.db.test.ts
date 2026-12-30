@@ -1,6 +1,7 @@
 /** API quản lý user: chỉ Superadmin; các nguyên tắc cấp level, khóa, xóa, phân quyền, đặt mật khẩu. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSeed } from '../../src/modules/projects/domain/seed';
+import { MODULE_IDS } from '../../src/shared/domain/modules';
 import { createApp } from '../app';
 import { SESSION_COOKIE } from '../auth/routes';
 import { createSession } from '../auth/sessions';
@@ -19,6 +20,7 @@ const appOf = (connection: Connection) =>
   createApp({ target: 'local', withDb: (run) => run(connection.db), origin: TEST_ORIGIN, clientIp: () => '192.0.2.1' });
 const app = appOf(first);
 const PASSWORD = 'Ab3kPq9x';
+const ALL = [...MODULE_IDS];
 const NOBODY = '00000000-0000-0000-0000-000000000000';
 
 const clean = () => sql`truncate auth_app.users, auth_app.sessions cascade`;
@@ -159,21 +161,21 @@ describe('phân quyền', () => {
     const admin = await boss();
     const other = await person('user');
     const read = async () => (await (await admin.call('GET', `/${other.id}/grants`)).json()) as { itemIds: string[] };
-    expect((await admin.call('PUT', `/${other.id}/grants`, { itemIds: ['s1-p1', 's2', 's2'] })).status).toBe(204);
+    expect((await admin.call('PUT', `/${other.id}/grants`, { itemIds: ['s1-p1', 's2', 's2'], modules: ALL })).status).toBe(204);
     expect((await read()).itemIds.sort()).toEqual(['s1-p1', 's2']);
-    await admin.call('PUT', `/${other.id}/grants`, { itemIds: ['s1'] });
+    await admin.call('PUT', `/${other.id}/grants`, { itemIds: ['s1'], modules: ALL });
     expect((await read()).itemIds).toEqual(['s1']);
   });
 
   it('mã không phải Space, Project hoặc không có thật: từ chối, quyền cũ giữ nguyên', async () => {
     const admin = await boss();
     const other = await person('user');
-    await admin.call('PUT', `/${other.id}/grants`, { itemIds: ['s1'] });
+    await admin.call('PUT', `/${other.id}/grants`, { itemIds: ['s1'], modules: ALL });
     for (const bad of ['s1-p1-e1', 'khong-co']) {
-      await refused(await admin.call('PUT', `/${other.id}/grants`, { itemIds: ['s2', bad] }), 'Chỉ gán được Space hoặc Project đang có.');
+      await refused(await admin.call('PUT', `/${other.id}/grants`, { itemIds: ['s2', bad], modules: ALL }), 'Chỉ gán được Space hoặc Project đang có.');
     }
     expect((await sql`select item_id from auth_app.grants`).map((row) => row.item_id)).toEqual(['s1']);
-    await refused(await admin.call('PUT', `/${NOBODY}/grants`, { itemIds: [] }), 'Không có user này.');
+    await refused(await admin.call('PUT', `/${NOBODY}/grants`, { itemIds: [], modules: ALL }), 'Không có user này.');
   });
 });
 

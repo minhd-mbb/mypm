@@ -1,5 +1,5 @@
 /** Gọi API Free mindmap. Phản hồi là dữ liệu không tin cậy nên được kiểm tra trước khi dùng. */
-import { apiFetch } from '../../../shared/auth/session';
+import { apiFetch, rejectForbidden } from '../../../shared/auth/session';
 import { isId } from '../../../shared/lib/id';
 import { isName, parseNodes, type MindNode } from '../domain/doc';
 
@@ -36,6 +36,7 @@ async function call(method: string, path: string, body?: unknown, keepalive = fa
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (response.status === 404) throw new NotFound('Bản vẽ không còn tồn tại.');
+  await rejectForbidden(response);
   if (response.status === 409) {
     const { error } = (await response.json()) as { error?: unknown };
     throw new Conflict(typeof error === 'string' ? error : 'Không lưu được.');

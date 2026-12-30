@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router';
 import { useSession } from '../../shared/auth/session';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { MODULES } from '../modules';
+import { canAccess, MODULES } from '../modules';
 import { safeNext } from './next';
 
 /**
@@ -13,6 +13,7 @@ import { safeNext } from './next';
 export function AuthGate({ login, children }: { login: ReactNode; children: ReactNode }) {
   const status = useSession((s) => s.status);
   const check = useSession((s) => s.check);
+  const user = useSession((s) => s.user);
   const { pathname, search, hash } = useLocation();
   const onLogin = pathname === '/login';
 
@@ -44,7 +45,8 @@ export function AuthGate({ login, children }: { login: ReactNode; children: Reac
   }
   if (onLogin) {
     const next = new URLSearchParams(search).get('next');
-    return <Navigate to={safeNext(next, MODULES.map((m) => m.id))} replace />;
+    const allowed = MODULES.filter((module) => canAccess(module, user));
+    return <Navigate to={safeNext(next, allowed.map((module) => module.id))} replace />;
   }
   return children;
 }

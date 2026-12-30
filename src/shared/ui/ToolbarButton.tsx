@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 export interface ToolbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** Icon đứng trước chữ; chỉ có icon thì đặt `aria-label`. */
+  /** Icon bên phải chữ; không có chữ thì nút tròn, phải đặt `aria-label`. */
   icon?: ReactNode;
   /** `primary`: hành động chính của thanh (Save). */
   tone?: 'neutral' | 'primary';
@@ -36,7 +36,9 @@ export function ToolbarButton({
       className={`group inline-flex min-h-7 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none disabled:cursor-default disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${className}`}
     >
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] leading-4 font-bold tracking-wide whitespace-nowrap uppercase ${TONE[tone]}`}
+        className={`inline-flex items-center gap-1.5 rounded-full text-[11px] leading-4 font-bold tracking-wide whitespace-nowrap uppercase ${
+          icon && !children ? 'size-6 justify-center' : 'px-3 py-1'
+        } ${TONE[tone]}`}
       >
         {children}
         {icon}

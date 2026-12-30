@@ -1,10 +1,13 @@
 /** Phiên đăng nhập phía web. Không lưu xuống trình duyệt: cookie do API quản lý. */
 import { create } from 'zustand';
+import { isModuleId, type ModuleId } from '../domain/modules';
 
 export interface SessionUser {
   id: string;
   username: string;
   role: string;
+  /** Chức năng được dùng; chỉ để ẩn giao diện, API tự chặn. */
+  modules: ModuleId[];
 }
 
 /** Mã xác nhận API đòi khi đăng nhập. */
@@ -65,9 +68,9 @@ const askMe = () => fetch('/api/auth/me', { cache: 'no-store', signal: AbortSign
 /** Phản hồi là dữ liệu không tin cậy nên được kiểm tra trước khi dùng. */
 async function readUser(response: Response): Promise<SessionUser | null> {
   const { user } = ((await response.json()) ?? {}) as { user?: Partial<SessionUser> | null };
-  const { id, username, role } = user ?? {};
-  return typeof id === 'string' && typeof username === 'string' && typeof role === 'string'
-    ? { id, username, role }
+  const { id, username, role, modules } = user ?? {};
+  return typeof id === 'string' && typeof username === 'string' && typeof role === 'string' && Array.isArray(modules)
+    ? { id, username, role, modules: modules.filter(isModuleId) }
     : null;
 }
 
@@ -221,3 +224,15 @@ export const useSession = create<SessionState>()((set, get) => {
     },
   };
 });
+
+/** Người đang đăng nhập có được dùng chức năng này không. */
+export const useCanUse = (id: ModuleId): boolean => useSession((s) => s.user?.modules.includes(id) ?? false);
+
+/** 403 kèm lời của server, ví dụ chức năng đã bị tắt: gửi lại cũng bị từ chối cho tới khi được cấp quyền. */
+export class Forbidden extends Error {}
+
+export async function rejectForbidden(response: Response): Promise<void> {
+  if (response.status !== 403) return;
+  const { error } = (await response.json().catch(() => ({}))) as { error?: unknown };
+  if (typeof error === 'string') throw new Forbidden(error);
+}

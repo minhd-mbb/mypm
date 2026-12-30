@@ -4,6 +4,7 @@ import { requireTestDatabaseUrl } from '../db/guard';
 import { runMigrations } from '../db/migrate';
 import { RuleError } from '../write/policy';
 import { discardAttempt, isBlocked, markSuccess, purgeOldAttempts, recordAttempt } from './attempts';
+import { MODULE_IDS } from '../../src/shared/domain/modules';
 import { createSession, deleteSession, findSession, purgeExpiredSessions } from './sessions';
 import { createUser, resetPassword, verifyCredentials } from './users';
 
@@ -35,7 +36,7 @@ const attemptRows = async () => (await sql`select count(*)::int as n from auth_a
 describe('tài khoản', () => {
   it('tạo rồi xác minh được; username không phân biệt hoa thường', async () => {
     await createUser(db, '  Thu-Nghiem ', PASSWORD);
-    expect(await verifyCredentials(db, NAME, PASSWORD)).toEqual({ id: await userId(), username: NAME, role: 'superadmin' });
+    expect(await verifyCredentials(db, NAME, PASSWORD)).toEqual({ id: await userId(), username: NAME, role: 'superadmin', modules: [...MODULE_IDS] });
   });
 
   it.each([
@@ -103,7 +104,7 @@ describe('phiên', () => {
 
   it('token tìm được người dùng; database không chứa token; hạn 7 ngày', async () => {
     const token = await login();
-    expect(await findSession(db, token)).toEqual({ id: await userId(), username: NAME, role: 'superadmin' });
+    expect(await findSession(db, token)).toEqual({ id: await userId(), username: NAME, role: 'superadmin', modules: [...MODULE_IDS] });
     const [row] = await sql`select token_hash, expires_at - created_at = interval '7 days' as week from auth_app.sessions`;
     expect(row.token_hash).not.toBe(token);
     expect(row.week).toBe(true);

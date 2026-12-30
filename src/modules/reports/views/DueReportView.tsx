@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { useCanUse } from '../../../shared/auth/session';
 import { ModuleFrame } from '../../../shared/layout/ModuleFrame';
 import { addDays, formatShort, todayIso } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
@@ -24,6 +25,7 @@ import { useCheckInRows } from '../store/useCheckInRows';
 
 function Row({ row, today, holidays }: { row: DueRow; today: string; holidays: ReadonlySet<string> | null }) {
   const { node, path, blocker } = row;
+  const canOpen = useCanUse('projects');
   const left = node.end && holidays ? workingDaysLeft(today, node.end, holidays) : null;
   const overdue = !!node.end && node.end < today;
   return (
@@ -31,9 +33,13 @@ function Row({ row, today, holidays }: { row: DueRow; today: string; holidays: R
       <div className="min-w-0 flex-1 basis-60">
         <div className="flex min-w-0 items-center gap-2">
           <TypeBadge type={node.type} />
-          <Link to={`/projects/list?item=${node.id}`} className="truncate font-medium hover:underline">
-            {node.name}
-          </Link>
+          {canOpen ? (
+            <Link to={`/projects/list?item=${node.id}`} className="truncate font-medium hover:underline">
+              {node.name}
+            </Link>
+          ) : (
+            <span className="truncate font-medium">{node.name}</span>
+          )}
           <UrgentFlag node={node} />
         </div>
         <p className="truncate text-xs text-secondary">{path}</p>

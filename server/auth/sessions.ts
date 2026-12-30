@@ -2,7 +2,7 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '../db/client';
 import { hashToken, newToken } from './token';
-import type { User } from './users';
+import { userOf, type User } from './users';
 
 export const SESSION_MAX_SECONDS = 7 * 24 * 60 * 60;
 
@@ -24,7 +24,7 @@ export async function createSession(db: Database, userId: string): Promise<strin
 export async function findSession(db: Database, token: string): Promise<User | 'revoked' | null> {
   const [row] = await db.execute(sql`
     with found as (
-      select s.token_hash, s.last_seen_at, u.id, u.username, u.role,
+      select s.token_hash, s.last_seen_at, u.id, u.username, u.role, to_json(u.blocked_modules) as blocked,
         s.revoked_reason is not null or not u.is_active as revoked
       from auth_app.sessions s join auth_app.users u on u.id = s.user_id
       where s.token_hash = ${await hashToken(token)}
@@ -33,11 +33,10 @@ export async function findSession(db: Database, token: string): Promise<User | '
       update auth_app.sessions set last_seen_at = now()
       where token_hash in (select token_hash from found where not revoked and last_seen_at < now() - interval '5 minutes')
     )
-    select id, username, role, revoked from found`);
+    select id, username, role, blocked, revoked from found`);
   if (!row) return null;
   if (row.revoked) return 'revoked';
-  const { id, username, role } = row as unknown as User;
-  return { id, username, role };
+  return userOf(row);
 }
 
 /** Thu hồi mọi phiên của một tài khoản. Phiên được dọn khi hết hạn như phiên thường. */

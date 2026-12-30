@@ -69,7 +69,8 @@ export class Unreachable extends Error {}
 export class Rejected extends Error {}
 
 async function rejectIfRefused(response: Response): Promise<void> {
-  if (response.status !== 409) return;
+  // 409: trái quy tắc; 403: chức năng đã bị tắt. Cả hai gửi lại cũng vẫn bị từ chối.
+  if (response.status !== 409 && response.status !== 403) return;
   const { error } = (await response.json()) as { error?: unknown };
   if (typeof error === 'string') throw new Rejected(error);
 }

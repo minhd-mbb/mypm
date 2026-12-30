@@ -1,4 +1,5 @@
 import { NavLink, useMatch } from 'react-router';
+import { useSession } from '../shared/auth/session';
 import type { ModuleDefinition } from '../shared/module';
 import { Tooltip } from '../shared/ui/Tooltip';
 import { canAccess, MODULES } from './modules';
@@ -28,11 +29,12 @@ function RailLink({ module: { id, label, icon: Icon, RailItem }, onNavigate }: {
 
 export function ModuleSwitcher({ layout, onNavigate }: Props) {
   const rail = layout === 'rail';
+  const user = useSession((s) => s.user);
   return (
     <nav aria-label="Module" className={rail ? 'flex flex-col items-center gap-1' : 'flex flex-col gap-1 p-2'}>
       {/* Logo ứng dụng, cùng ảnh với icon trên tab trình duyệt (index.html). */}
       <img src="/apps.png" alt="" className={`size-9 shrink-0 object-contain ${rail ? 'my-2.5' : 'mx-2 my-1'}`} />
-      {MODULES.filter(canAccess).map((module) => {
+      {MODULES.filter((module) => canAccess(module, user)).map((module) => {
         if (rail) return <RailLink key={module.id} module={module} onNavigate={onNavigate} />;
         const { id, label, icon: Icon } = module;
         return (

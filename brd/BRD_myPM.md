@@ -468,6 +468,7 @@ Khu ghi chép riêng của từng người, tổ chức như folder trên Window
 | NOTE-18 | Zoom trong khung: ba nút **Thu nhỏ**, **Về 100%**, **Phóng to** (bước 1,25 lần, từ 0,25 đến 2) chỉ tác động lên các hình bên trong khung, có cả khi xem và khi sửa; mức zoom không lưu vào note |
 | NOTE-19 | Công cụ **Textbox**: ô chữ tự do (tối đa 100 ô, mỗi ô tối đa 200 ký tự, rộng 40–600) dùng làm nhãn hoặc chú thích; không có điểm nối; bấm nút để thêm ở giữa vùng nhìn, kéo để dời, kéo điểm giữa cạnh phải để đổi rộng, bấm đúp để gõ, `Delete`, `Ctrl+D` như hình |
 | NOTE-20 | Bảng nhỏ của textbox: đậm (bật/tắt), nghiêng, gạch chân, màu chữ, giảm/tăng cỡ chữ (10–32, bước 2), màu nền ô (6 màu hoặc không màu), nhân bản, xóa |
+| NOTE-21 | Danh sách note hiện ngày giờ cập nhật (`dd/MM/yyyy HH:mm`) sau tiêu đề, căn phải; nút **Folder mới**, **Note mới** chỉ có icon, cùng dòng với đường dẫn folder; nhóm sắp xếp có chữ **Sắp xếp** |
 
 ---
 
@@ -497,6 +498,8 @@ Khu ghi chép riêng của từng người, tổ chức như folder trên Window
 | USR-09 | Khóa hoặc cấp lại mật khẩu thu hồi phiên; đổi quyền có hiệu lực ở request kế tiếp |
 | USR-10 | Quản lý user là màn hình trong Cài đặt, ba tab, mỗi tab Lưu riêng |
 | USR-11 | Xóa user xóa luôn check-in, việc lặp lại, feedback, bản vẽ mindmap, note và folder note của user đó; không hoàn tác |
+| USR-12 | Superadmin bật, tắt từng chức năng cho user: Dự án, Free mindmap, Notes, Báo cáo, Cài đặt (tab Phân quyền). Mặc định bật cả năm; Superadmin luôn đủ. Tắt không xóa dữ liệu. Người không còn chức năng nào thấy màn "Chưa được cấp chức năng nào" |
+| USR-13 | Server từ chối (403) API của chức năng đã tắt từ request kế tiếp; menu cập nhật khi tải lại. Đọc danh sách công việc cần Dự án hoặc Báo cáo, ghi cần Dự án; tắt Dự án thì báo cáo không còn liên kết sang Dự án. Bật Cài đặt không mở Người dùng, Ngày lễ |
 
 Hạn chế đã biết: key Space, Project duy nhất toàn hệ thống, nên báo key đã được dùng cho biết có key trùng ở phần
 không thấy được. Chưa có: nhóm user, quyền theo từng hành động, quyền từ Epic trở xuống, màn hình xem nhật ký.

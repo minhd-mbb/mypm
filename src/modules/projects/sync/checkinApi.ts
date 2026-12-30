@@ -50,7 +50,8 @@ export async function postCheckIn(itemId: string, note: string): Promise<CheckIn
     body: JSON.stringify({ itemId, note }),
     signal: timeout(),
   });
-  if (response.status === 409) {
+  // 409: trái quy tắc; 403: chức năng đã bị tắt.
+  if (response.status === 409 || response.status === 403) {
     const { error } = (await response.json()) as { error?: unknown };
     if (typeof error === 'string') throw new Rejected(error);
   }

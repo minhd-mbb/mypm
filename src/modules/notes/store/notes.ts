@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import { registerLogoutGuard } from '../../../shared/auth/logout';
-import { useSession } from '../../../shared/auth/session';
+import { Forbidden, useSession } from '../../../shared/auth/session';
 import { createAutosave, type SaveState } from '../../../shared/lib/autosave';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { newId } from '../../../shared/lib/id';
@@ -53,7 +53,8 @@ let generation = 0;
 
 const report = (content: string) => floatMessage.show({ content, highlight: 'error', timeout: 5 });
 /** Lời từ chối theo quy tắc thì hiện đúng lời của server. */
-const failed = (error: unknown, fallback: string) => report(error instanceof Conflict ? error.message : fallback);
+const failed = (error: unknown, fallback: string) =>
+  report(error instanceof Conflict || error instanceof Forbidden ? error.message : fallback);
 
 /** Trạng thái gộp của mọi note, theo mức cần chú ý. */
 export function notesStatus(): { state: SaveState; dueAt: number | null } {
@@ -109,7 +110,7 @@ export const useNotes = create<NotesState>()((set, get) => {
           throw new Error('Nội dung ngoài danh sách cho phép.');
         }
         const version = await saveNote(id, doc, keepalive).catch((error: unknown) => {
-          if (error instanceof TooLarge) report(error.message);
+          if (error instanceof TooLarge || error instanceof Forbidden) report(error.message);
           throw error;
         });
         // Chỉ nhận version: trong lúc gửi người dùng có thể đã sửa tiếp.
@@ -202,7 +203,10 @@ export const useNotes = create<NotesState>()((set, get) => {
       // Lấy bản mới nhất trước, để không đè hoặc xung đột với thay đổi ở nơi khác.
       if ((await get().open(id)) !== 'ready' || get().docs[id]?.title === title) return;
       get().edit(id, { title });
-      if (!(await get().save(id))) report('Chưa đổi được tên note. Kiểm tra kết nối rồi thử lại.');
+      // Bị từ chối thì lượt lưu đã báo đúng lý do.
+      if (!(await get().save(id)) && !(savers.get(id)?.cause() instanceof Forbidden)) {
+        report('Chưa đổi được tên note. Kiểm tra kết nối rồi thử lại.');
+      }
     },
     move: async (id, folderId) => {
       try {
@@ -232,7 +236,7 @@ export const useNotes = create<NotesState>()((set, get) => {
       } catch (error) {
         console.warn('Không xóa được note.', error);
         if (waiting) saverOf(id).touch();
-        report('Không xóa được note. Kiểm tra kết nối rồi thử lại.');
+        failed(error, 'Không xóa được note. Kiểm tra kết nối rồi thử lại.');
         notify();
         return false;
       }
@@ -295,7 +299,11 @@ useSession.subscribe((session, previous) => {
   else void useNotes.getState().flushAll();
 });
 
-registerLogoutGuard({ flush: () => useNotes.getState().flushAll(), hasUnsaved, discard: resetNotes });
+/** Bị từ chối thì không bao giờ gửi được: không chặn đăng xuất, để hộp hỏi bỏ nội dung quyết định. */
+const flushForLogout = async () =>
+  (await Promise.all([...savers.values()].map(async (s) => (await s.flush()) || s.cause() instanceof Forbidden))).every(Boolean);
+
+registerLogoutGuard({ flush: flushForLogout, hasUnsaved, discard: resetNotes });
 
 if (typeof window !== 'undefined') {
   const flush = (keepalive: boolean) => void useNotes.getState().flushAll(keepalive);

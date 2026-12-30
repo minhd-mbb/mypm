@@ -21,6 +21,7 @@ export function createAutosave({ idleMs, maxMs, save, isConflict }: Options) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending: Promise<void> | null = null;
   let failed: 'error' | 'conflict' | null = null;
+  let cause: unknown;
 
   const notify = () => listeners.forEach((listener) => listener());
   const dueAt = () => (oldestAt === null ? null : Math.min(lastAt + idleMs, oldestAt + maxMs));
@@ -37,6 +38,7 @@ export function createAutosave({ idleMs, maxMs, save, isConflict }: Options) {
     clearTimeout(timer);
     const sent = revision;
     failed = null;
+    cause = undefined;
     oldestAt = null;
     const run = save(keepalive).then(
       () => {
@@ -46,6 +48,7 @@ export function createAutosave({ idleMs, maxMs, save, isConflict }: Options) {
       },
       (error: unknown) => {
         sending = null;
+        cause = error;
         failed = isConflict(error) ? 'conflict' : 'error';
         oldestAt = null;
         notify();
@@ -73,6 +76,8 @@ export function createAutosave({ idleMs, maxMs, save, isConflict }: Options) {
       await (sending ?? send(keepalive));
       return revision === saved;
     },
+    /** Lỗi của lượt gửi gần nhất; `undefined` nếu lượt đó không hỏng. */
+    cause: () => cause,
     stop() {
       clearTimeout(timer);
       oldestAt = null;

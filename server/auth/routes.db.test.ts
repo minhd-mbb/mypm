@@ -77,11 +77,11 @@ describe('đăng nhập', () => {
     expect(await count('sessions')).toBe(2);
   });
 
-  it('me chỉ trả id, username, role', async () => {
+  it('me chỉ trả id, username, role, modules', async () => {
     const response = await me(cookieOf(await login()));
     expect(response.status).toBe(200);
     const { user } = (await response.json()) as { user: Record<string, unknown> };
-    expect(Object.keys(user).sort()).toEqual(['id', 'role', 'username']);
+    expect(Object.keys(user).sort()).toEqual(['id', 'modules', 'role', 'username']);
   });
 
   it('đăng nhập rồi đọc được dữ liệu và health', async () => {

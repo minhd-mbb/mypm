@@ -81,6 +81,13 @@ describe('sendChanges: phân loại lỗi', () => {
     await expect(sendChanges([...changes])).rejects.toBeInstanceOf(Unreachable);
   });
 
+  it('chức năng bị tắt (403) là lời từ chối, kèm lý do để hiển thị', async () => {
+    stub(reply({ error: 'Bạn không được dùng chức năng này.' }, 403));
+    const failed = sendChanges([...changes]);
+    await expect(failed).rejects.toBeInstanceOf(Rejected);
+    await expect(failed).rejects.toThrow('Bạn không được dùng chức năng này.');
+  });
+
   it('API từ chối thì không phải Unreachable', async () => {
     stub(reply({ error: 'Không được.' }, 409));
     await expect(sendChanges([...changes])).rejects.toBeInstanceOf(Rejected);

@@ -3,6 +3,13 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2026-12-30
+
+- **Phân quyền chức năng** (REQ-20261230-01, BRD USR-12, USR-13): tab Phân quyền thêm 5 ô chức năng (Dự án, Free mindmap, Notes, Báo cáo, Cài đặt), mặc định bật cả; server trả 403 cho API của chức năng đã tắt (`server/auth/modules.ts`), giao diện ẩn menu, địa chỉ và liên kết.
+- **Schema:** thêm cột `auth_app.users.blocked_modules` (migration `0020_user_modules`). Phải migrate Supabase **trước** khi push, không thì mọi phiên đăng nhập lỗi.
+- **Notes** (REQ-20261230-02, NOTE-21): dòng note hiện ngày giờ cập nhật; **Folder mới**, **Note mới** thành nút icon cùng dòng đường dẫn; thêm chữ **Sắp xếp**. `ToolbarButton` không có chữ thì nút tròn.
+- Review độc lập, đã sửa (REQ-20261230-01): chức năng bị tắt khi trang đang mở thì Notes, Free mindmap, check-in, việc lặp lại, Today hiện đúng lời server thay vì "kiểm tra kết nối"; đăng xuất không còn kẹt ở note hay bản vẽ không gửi được (hỏi bỏ nội dung). Thêm test buộc mọi đường API mới phải khai chức năng hoặc để mở có chủ ý.
+
 ## 2026-12-16
 
 - Cùng lỗi trên ở các test khác đọc thông báo đang hiện (`DetailSave`, `RecurringPanel`, `Feedback`, `NoteEditor`, `UsersScreens`, `SheetView`): thêm `src/test/notices.ts` (`recordNotices`) ghi mọi thông báo đã hiện, cả `SpaceAndBulk` cũng dùng. Đã kiểm bằng cách tạm đặt `NOTICE_MS = 0`.

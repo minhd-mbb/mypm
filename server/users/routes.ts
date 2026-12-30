@@ -3,12 +3,13 @@ import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { ROLES } from '../../src/modules/projects/domain/access';
 import { isItemId } from '../../src/modules/projects/domain/validate';
+import { MODULE_IDS } from '../../src/shared/domain/modules';
 import { MAX_USERNAME_CHARS, MIN_USERNAME_CHARS, normalizeUsername, passwordProblem } from '../auth/credentials';
 import type { AuthDeps, AuthEnv } from '../auth/routes';
 import { limitBody, notCrossSite, sameOriginJson } from '../http';
 import { logEvent } from '../log';
 import { RuleError } from '../write/errors';
-import { addUser, listContainers, listUsers, readGrants, removeUser, setPassword, updateUser, writeGrants } from './store';
+import { addUser, listContainers, listUsers, readAccess, removeUser, setPassword, updateUser, writeAccess } from './store';
 
 const MAX_BODY_BYTES = 70_000;
 const MAX_GRANTS = 500;
@@ -25,7 +26,10 @@ const userInput = z.strictObject({
   role: z.enum(ROLES),
   active: z.boolean(),
 });
-const grantsInput = z.strictObject({ itemIds: z.array(z.string().refine(isItemId)).max(MAX_GRANTS) });
+const accessInput = z.strictObject({
+  itemIds: z.array(z.string().refine(isItemId)).max(MAX_GRANTS),
+  modules: z.array(z.enum(MODULE_IDS)).max(MODULE_IDS.length),
+});
 const passwordInput = z.strictObject({ password: z.string().min(1).max(200) });
 const userId = z.guid();
 
@@ -76,15 +80,16 @@ export function userRoutes({ withDb }: Pick<AuthDeps, 'withDb'>) {
   routes.get('/:id/grants', async (c) => {
     const id = userId.safeParse(c.req.param('id'));
     if (!id.success) return c.json(invalid, 400);
-    return c.json({ itemIds: await withDb((db) => readGrants(db, id.data)) });
+    return c.json(await withDb((db) => readAccess(db, id.data)));
   });
 
   routes.put('/:id/grants', sameOriginJson, limitBody(MAX_BODY_BYTES), async (c) => {
     const id = userId.safeParse(c.req.param('id'));
-    const input = await body(c, grantsInput);
+    const input = await body(c, accessInput);
     if (!id.success || !input.success) return c.json(invalid, 400);
-    await withDb((db) => writeGrants(db, id.data, input.data.itemIds));
-    audit(c, `đổi quyền (${input.data.itemIds.length} mục) của`, id.data);
+    const { itemIds, modules } = input.data;
+    await withDb((db) => writeAccess(db, id.data, itemIds, modules));
+    audit(c, `đổi quyền (${itemIds.length} mục, chức năng: ${modules.join(' ') || 'không'}) của`, id.data);
     return c.body(null, 204);
   });
 

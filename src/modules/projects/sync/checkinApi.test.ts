@@ -88,3 +88,10 @@ describe('deleteCheckIn', () => {
     await expect(deleteCheckIn(5)).rejects.toThrow();
   });
 });
+
+describe('chức năng bị tắt (403)', () => {
+  it('check-in ném Rejected kèm lời server', async () => {
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ error: 'Bạn không được dùng chức năng này.' }), { status: 403 }));
+    await expect(postCheckIn(LEAF, '')).rejects.toEqual(new Rejected('Bạn không được dùng chức năng này.'));
+  });
+});

@@ -219,7 +219,7 @@ công cụ của view dùng nút này; nút trong form, hộp thoại vẫn dùn
 
 | Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `icon?` | `ReactNode` | | Icon bên phải chữ; chỉ có icon thì đặt `aria-label` |
+| `icon?` | `ReactNode` | | Icon bên phải chữ; không có chữ thì nút tròn, phải đặt `aria-label` |
 | `tone?` | `'neutral'` \| `'primary'` | `'neutral'` | `primary` cho hành động chính (Save) |
 | `loading?` | `boolean` | `false` | Đang xử lý: khóa nút |
 | `aria-pressed?` | `boolean` | | Nút bật tắt: đang chọn thì có viền và nền sáng |

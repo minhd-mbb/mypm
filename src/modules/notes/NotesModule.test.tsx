@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { formatDateTime } from '../../shared/lib/dates';
 import { useFloatMessages } from '../../shared/lib/floatMessage';
 import { resetStore, type FakeApi } from '../../test/api';
 import { EMPTY_DOC } from './domain/content';
@@ -78,6 +79,29 @@ describe('Notes: cây folder và danh sách', () => {
     await waitFor(() => expect(rows()).toHaveLength(5));
     await userEvent.click(screen.getByRole('radio', { name: 'Tên' }));
     expect(rows()).toEqual(['Cá nhân', 'Công việc', 'Anh', 'Bánh', 'Không có tiêu đề']);
+  });
+
+  it('dòng note hiện ngày giờ cập nhật sau tiêu đề; folder thì không', async () => {
+    show();
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    const when = formatDateTime(api.notes.n3.updatedAt);
+    expect(when).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+    // Tên nút vẫn là tiêu đề; ngày giờ là phần mô tả.
+    expect(inList('Anh')).toHaveTextContent(`Anh${when}`);
+    expect(inList('Anh')).toHaveAccessibleDescription(when);
+    expect(inList('Công việc')).toHaveTextContent(/^Công việc$/);
+  });
+
+  it('Folder mới, Note mới chỉ có icon, cùng hàng với đường dẫn; nhóm sắp xếp có chữ', async () => {
+    show('/notes?folder=a');
+    const path = await screen.findByRole('navigation', { name: 'Đường dẫn' });
+    const header = within(path.parentElement!);
+    for (const name of ['Folder mới', 'Note mới']) {
+      expect(header.getByRole('button', { name })).toHaveTextContent(/^$/);
+    }
+    await userEvent.hover(header.getByRole('button', { name: 'Note mới' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Note mới');
+    expect(screen.getByText('Sắp xếp')).toBeInTheDocument();
   });
 
   it('bấm folder: đổi địa chỉ, đường dẫn và danh sách; đường dẫn bấm quay lại được', async () => {

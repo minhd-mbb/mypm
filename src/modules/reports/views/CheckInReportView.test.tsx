@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { todayIso } from '../../../shared/lib/dates';
-import { resetStore, type FakeApi } from '../../../test/api';
+import { useSession } from '../../../shared/auth/session';
+import { FAKE_USER, resetStore, type FakeApi } from '../../../test/api';
 // Trạng thái khóa nằm trong store của module Dự án.
 import { useProjectsUi } from '../../projects/store/ui';
 import CheckInReportView from './CheckInReportView';
@@ -157,6 +158,14 @@ describe('báo cáo check-in', () => {
     show();
     await grid();
     expect(within(journal()).getByRole('link', { name: nameB })).toHaveAttribute('href', `/projects/list?item=${B}`);
+  });
+
+  it('không được dùng Dự án thì tên mục trong nhật ký không phải liên kết', async () => {
+    useSession.setState({ user: { ...FAKE_USER, modules: ['reports'] } });
+    show();
+    await grid();
+    expect(within(journal()).getAllByText(nameB)[0]).toBeInTheDocument();
+    expect(within(journal()).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('bấm ô, ngày, tên công việc thì lọc nhật ký; bấm lại hoặc Bỏ lọc thì hết', async () => {

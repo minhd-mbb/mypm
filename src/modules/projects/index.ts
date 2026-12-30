@@ -1,6 +1,7 @@
 /** Cửa công khai của module Dự án: bên ngoài chỉ được import từ file này. */
 import { FolderKanban } from '../../shared/ui/icons';
 import { lazy } from 'react';
+import { MODULE_LABEL } from '../../shared/domain/modules';
 import type { ModuleDefinition } from '../../shared/module';
 export { SaveStatus as ProjectsStatus } from './sync/SaveStatus';
 export { DbTarget as ProjectsDbTarget } from './sync/DbTarget';
@@ -28,7 +29,7 @@ export { SheetDraftGuard as ProjectsSheetGuard } from './components/SheetDraftGu
 
 export const projectsModule: ModuleDefinition = {
   id: 'projects',
-  label: 'Dự án',
+  label: MODULE_LABEL.projects,
   icon: FolderKanban,
   Component: lazy(() => import('./ProjectsModule')),
 };

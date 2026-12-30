@@ -4,7 +4,7 @@
  */
 import { create } from 'zustand';
 import { registerLogoutGuard } from '../../../shared/auth/logout';
-import { useSession } from '../../../shared/auth/session';
+import { Forbidden, useSession } from '../../../shared/auth/session';
 import { createAutosave, type SaveState } from '../../../shared/lib/autosave';
 import { newId } from '../../../shared/lib/id';
 import { floatMessage } from '../../../shared/lib/floatMessage';
@@ -37,6 +37,10 @@ const notify = () => listeners.forEach((listener) => listener());
 let generation = 0;
 
 const report = (content: string) => floatMessage.show({ content, highlight: 'error', timeout: 5 });
+
+/** Lời từ chối theo quy tắc hoặc quyền thì hiện đúng lời của server. */
+const failed = (error: unknown, fallback: string) =>
+  report(error instanceof Conflict || error instanceof Forbidden ? error.message : fallback);
 
 /** Trạng thái gộp của mọi bản vẽ, theo mức cần chú ý. */
 export function mapsStatus(): { state: SaveState; dueAt: number | null } {
@@ -77,7 +81,7 @@ export const useMaps = create<MapsState>()((set, get) => {
       save: async (keepalive) => {
         const doc = get().docs[id];
         const version = await saveMap(id, doc, keepalive).catch((error: unknown) => {
-          if (error instanceof TooLarge) report(error.message);
+          if (error instanceof TooLarge || error instanceof Forbidden) report(error.message);
           throw error;
         });
         // Chỉ nhận version: trong lúc gửi người dùng có thể đã sửa tiếp.
@@ -128,7 +132,7 @@ export const useMaps = create<MapsState>()((set, get) => {
         set((s) => ({ list: [{ id, name: doc.name, updatedAt: new Date().toISOString() }, ...s.list] }));
         return id;
       } catch (error) {
-        report(error instanceof Conflict ? error.message : 'Không tạo được bản vẽ. Kiểm tra kết nối rồi thử lại.');
+        failed(error, 'Không tạo được bản vẽ. Kiểm tra kết nối rồi thử lại.');
         return null;
       }
     },
@@ -141,7 +145,7 @@ export const useMaps = create<MapsState>()((set, get) => {
       } catch (error) {
         console.warn('Không xóa được bản vẽ.', error);
         if (waiting) saverOf(id).touch();
-        report('Không xóa được bản vẽ. Kiểm tra kết nối rồi thử lại.');
+        failed(error, 'Không xóa được bản vẽ. Kiểm tra kết nối rồi thử lại.');
         notify();
         return false;
       }
@@ -208,7 +212,11 @@ useSession.subscribe((session, previous) => {
   else void useMaps.getState().flushAll();
 });
 
-registerLogoutGuard({ flush: () => useMaps.getState().flushAll(), hasUnsaved, discard: resetMaps });
+/** Bị từ chối thì không bao giờ gửi được: không chặn đăng xuất, để hộp hỏi bỏ nội dung quyết định. */
+const flushForLogout = async () =>
+  (await Promise.all([...savers.values()].map(async (s) => (await s.flush()) || s.cause() instanceof Forbidden))).every(Boolean);
+
+registerLogoutGuard({ flush: flushForLogout, hasUnsaved, discard: resetMaps });
 
 if (typeof window !== 'undefined') {
   const flush = (keepalive: boolean) => void useMaps.getState().flushAll(keepalive);

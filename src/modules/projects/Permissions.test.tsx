@@ -1,4 +1,5 @@
 /** Giao diện chỉ mở thao tác người dùng được làm. Server mới là chốt chặn (server/write/access.db.test.ts). */
+import { MODULE_IDS } from '../../shared/domain/modules';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -198,7 +199,7 @@ describe('đổi người dùng trên cùng trang', () => {
     act(() => useData.getState().shift(EPIC, 3));
     expect(queue.changes()).not.toEqual([]);
     act(() => useSession.setState({ status: 'out', user: null }));
-    act(() => useSession.setState({ status: 'in', user: { id: 'u9', username: 'nguoi-khac', role: 'viewer' } }));
+    act(() => useSession.setState({ status: 'in', user: { id: 'u9', username: 'nguoi-khac', role: 'viewer', modules: [...MODULE_IDS] } }));
     expect(queue.changes()).toEqual([]);
     expect(reloadPage).toHaveBeenCalled();
   });

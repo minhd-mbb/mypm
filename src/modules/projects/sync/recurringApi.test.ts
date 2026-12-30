@@ -98,3 +98,11 @@ describe('deleteRecurring, markOccurrence, unmarkOccurrence', () => {
     await expect(unmarkOccurrence('n-viec1', '2026-12-09')).rejects.toThrow();
   });
 });
+
+describe('chức năng bị tắt (403)', () => {
+  it('ghi việc lặp lại ném Rejected kèm lời server', async () => {
+    stub({ error: 'Bạn không được dùng chức năng này.' }, 403);
+    await expect(createRecurring(task())).rejects.toEqual(new Rejected('Bạn không được dùng chức năng này.'));
+    await expect(deleteRecurring('n-viec1')).rejects.toEqual(new Rejected('Bạn không được dùng chức năng này.'));
+  });
+});

@@ -1,9 +1,11 @@
 /** Cột nội dung của folder đang chọn: folder con trước, note sau. */
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { formatDateTime } from '../../../shared/lib/dates';
 import { EmptyState } from '../../../shared/ui/EmptyState';
-import { FileText, Folder as FolderIcon, Plus, type AppIcon } from '../../../shared/ui/icons';
+import { FileText, Folder as FolderIcon, FolderPlus, Plus, type AppIcon } from '../../../shared/ui/icons';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
 import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
+import { Tooltip } from '../../../shared/ui/Tooltip';
 import { canCreateIn, childrenOf } from '../domain/folders';
 import { MAX_FOLDER_NAME, MAX_TITLE, type NoteSummary } from '../domain/types';
 import { useFolders } from '../store/folders';
@@ -55,13 +57,14 @@ export function NoteList({
   const inside = childrenOf(folders, folderId);
   const sorted = [...(notes ?? [])].sort(ORDER[sort]);
 
-  const row = (target: Target, name: string, icon: AppIcon, current: boolean, onOpen: () => void) => (
+  const row = (target: Target, name: string, icon: AppIcon, current: boolean, onOpen: () => void, updatedAt?: string) => (
     <Row
       key={target.id}
       target={target}
       name={name}
       icon={icon}
       current={current}
+      updatedAt={updatedAt}
       renaming={renaming === target.id}
       onOpen={onOpen}
       onRename={() => setRenaming(target.id)}
@@ -80,27 +83,38 @@ export function NoteList({
   return (
     <>
       <div className="flex shrink-0 flex-col gap-2 border-b border-line p-3">
-        <Breadcrumb folders={folders} folderId={folderId} onOpen={onOpenFolder} />
-        <div className="flex flex-wrap items-center gap-1">
-          {canCreateIn(folders, folderId) && (
-            <ToolbarButton icon={<FolderIcon className="size-3.5" />} onClick={() => void createFolder(folderId).then(setRenaming)}>
-              Folder mới
-            </ToolbarButton>
-          )}
-          <ToolbarButton tone="primary" icon={<Plus className="size-3.5" />} onClick={onCreateNote}>
-            Note mới
-          </ToolbarButton>
+        <div className="flex items-center gap-2">
+          <Breadcrumb folders={folders} folderId={folderId} onOpen={onOpenFolder} />
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {canCreateIn(folders, folderId) && (
+              <Tooltip content="Folder mới">
+                <ToolbarButton
+                  aria-label="Folder mới"
+                  icon={<FolderPlus className="size-3.5" />}
+                  onClick={() => void createFolder(folderId).then(setRenaming)}
+                />
+              </Tooltip>
+            )}
+            <Tooltip content="Note mới">
+              <ToolbarButton aria-label="Note mới" tone="primary" icon={<Plus className="size-3.5" />} onClick={onCreateNote} />
+            </Tooltip>
+          </div>
         </div>
-        <SegmentedControl
-          variant="toolbar"
-          label="Sắp xếp theo"
-          value={sort}
-          options={[
-            { value: 'name', label: 'Tên' },
-            { value: 'updated', label: 'Ngày sửa' },
-          ]}
-          onChange={setSort}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <span aria-hidden className="text-xs text-secondary">
+            Sắp xếp
+          </span>
+          <SegmentedControl
+            variant="toolbar"
+            label="Sắp xếp theo"
+            value={sort}
+            options={[
+              { value: 'name', label: 'Tên' },
+              { value: 'updated', label: 'Ngày sửa' },
+            ]}
+            onChange={setSort}
+          />
+        </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <ul aria-label="Nội dung folder" className="p-1 empty:hidden">
@@ -110,8 +124,13 @@ export function NoteList({
             ),
           )}
           {sorted.map((note) =>
-            row({ kind: 'note', id: note.id, name: note.title, from: folderId }, label(note), FileText, note.id === noteId, () =>
-              onOpenNote(note.id),
+            row(
+              { kind: 'note', id: note.id, name: note.title, from: folderId },
+              label(note),
+              FileText,
+              note.id === noteId,
+              () => onOpenNote(note.id),
+              note.updatedAt,
             ),
           )}
         </ul>
@@ -135,6 +154,8 @@ interface RowProps {
   name: string;
   icon: AppIcon;
   current: boolean;
+  /** Chỉ note có: giờ cập nhật, hiện sau tiêu đề. */
+  updatedAt?: string;
   renaming: boolean;
   onOpen: () => void;
   onRename: () => void;
@@ -145,8 +166,10 @@ interface RowProps {
   drop: Partial<ReturnType<typeof dropProps>>;
 }
 
-function Row({ target, name, icon: Icon, current, renaming, onOpen, onRename, onRenamed, onMoveRequest, onRemoveRequest, drop }: RowProps) {
+function Row({ target, name, icon: Icon, current, updatedAt, renaming, onOpen, onRename, onRenamed, onMoveRequest, onRemoveRequest, drop }: RowProps) {
   const [menu, setMenu] = useState(false);
+  const nameId = useId();
+  const timeId = useId();
   return (
     <li
       className={`flex items-center gap-1 rounded-md pr-1 ${current ? 'bg-selected' : 'hover:bg-hover'}`}
@@ -170,13 +193,20 @@ function Row({ target, name, icon: Icon, current, renaming, onOpen, onRename, on
           <button
             type="button"
             aria-current={current ? 'true' : undefined}
+            aria-labelledby={nameId}
+            aria-describedby={updatedAt ? timeId : undefined}
             className="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none focus-visible:ring-inset pointer-coarse:min-h-11"
             onClick={onOpen}
           >
             <Icon className="size-4 shrink-0 text-secondary" />
-            <span data-testid="row-name" className="truncate">
+            <span id={nameId} data-testid="row-name" className="truncate">
               {name}
             </span>
+            {updatedAt && (
+              <time id={timeId} dateTime={updatedAt} className="ml-auto shrink-0 text-xs text-secondary tabular-nums">
+                {formatDateTime(updatedAt)}
+              </time>
+            )}
           </button>
           <RowMenu name={name} open={menu} onOpenChange={setMenu} onRename={onRename} onMove={onMoveRequest} onRemove={onRemoveRequest} />
         </>

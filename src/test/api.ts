@@ -1,7 +1,8 @@
 /** API giả cho test giao diện: thay `fetch` (ranh giới mạng), store và hàng đợi là mã thật. */
 import { holidayDates } from '../modules/projects/domain/holidays';
 import { vi } from 'vitest';
-import { useSession } from '../shared/auth/session';
+import { useSession, type SessionUser } from '../shared/auth/session';
+import { MODULE_IDS } from '../shared/domain/modules';
 import type { Change, NewBatch, NewItem, SaveResult } from '../modules/projects/domain/changes';
 import type { RecurringTask } from '../modules/projects/domain/recurrence';
 import type { MindNode } from '../modules/mindmaps/domain/doc';
@@ -98,6 +99,10 @@ export interface FakeApi {
   noteSaves: string[];
   /** Quyền đã gán, theo mã user. */
   grants: Record<string, string[]>;
+  /** Chức năng được dùng, theo mã user; thiếu là đủ cả. */
+  modules: Record<string, string[]>;
+  /** Người mà API đăng nhập và `/me` trả về. */
+  me: SessionUser;
   /** Mật khẩu Superadmin đã cấp, theo mã user. */
   userPasswords: Record<string, string>;
   /** Các lệnh gọi `/api/users` đã nhận, dạng `METHOD đường dẫn`. */
@@ -106,7 +111,7 @@ export interface FakeApi {
   userError: string | null;
 }
 
-export const FAKE_USER = { id: 'u1', username: 'thu-nghiem', role: 'superadmin' };
+export const FAKE_USER: SessionUser = { id: 'u1', username: 'thu-nghiem', role: 'superadmin', modules: [...MODULE_IDS] };
 /** Mật khẩu giả mà API giả chấp nhận. */
 export const FAKE_PASSWORD = 'mat-khau-thu-nghiem-1';
 
@@ -166,6 +171,8 @@ export function resetStore(items: Items = createSeed()): FakeApi {
     notes: {},
     noteSaves: [],
     grants: {},
+    modules: {},
+    me: FAKE_USER,
     userPasswords: {},
     userCalls: [],
     userError: null,
@@ -188,7 +195,7 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       if (api.inactive) return refuse('User cần active trước khi sử dụng, thông báo admin để thực hiện.', 'inactive');
       api.signedIn = true;
       api.revoked = false;
-      return json({ user: FAKE_USER });
+      return json({ user: api.me });
     }
     if (!api.signedIn) return new Response(null, { status: 401 });
     if (api.revoked && url !== '/api/auth/logout') return json({ reason: 'relogin' }, 401);
@@ -202,7 +209,7 @@ export function resetStore(items: Items = createSeed()): FakeApi {
       api.revoked = true;
       return new Response(null, { status: 204 });
     }
-    if (url === '/api/auth/me') return json({ user: FAKE_USER });
+    if (url === '/api/auth/me') return json({ user: api.me });
     if (url === '/api/auth/logout') {
       api.signedIn = false;
       api.logouts++;
@@ -346,12 +353,13 @@ export function resetStore(items: Items = createSeed()): FakeApi {
         role: string;
         active: boolean;
         itemIds: string[];
+        modules: string[];
         password: string;
       };
       if (method === 'GET') {
         if (api.failReads) return json({}, 500);
         if (id === 'containers') return json({ containers: FAKE_CONTAINERS });
-        if (action === 'grants') return json({ itemIds: api.grants[id] ?? [] });
+        if (action === 'grants') return json({ itemIds: api.grants[id] ?? [], modules: api.modules[id] ?? MODULE_IDS });
         return json({ users: api.users });
       }
       if (api.userError) return json({ error: api.userError }, 409);
@@ -365,7 +373,10 @@ export function resetStore(items: Items = createSeed()): FakeApi {
         return json({ user: { id, ...body } });
       }
       if (method === 'DELETE') api.users = api.users.filter((user) => user.id !== id);
-      if (action === 'grants') api.grants = { ...api.grants, [id]: body.itemIds };
+      if (action === 'grants') {
+        api.grants = { ...api.grants, [id]: body.itemIds };
+        api.modules = { ...api.modules, [id]: body.modules };
+      }
       if (action === 'password') api.userPasswords[id] = body.password;
       return new Response(null, { status: 204 });
     }

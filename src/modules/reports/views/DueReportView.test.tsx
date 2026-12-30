@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, todayIso } from '../../../shared/lib/dates';
-import { resetStore, type FakeApi } from '../../../test/api';
+import { useSession } from '../../../shared/auth/session';
+import { FAKE_USER, resetStore, type FakeApi } from '../../../test/api';
 // Trạng thái khóa nằm trong store của module Dự án.
 import { useProjectsUi } from '../../projects/store/ui';
 import type { Items } from '../../projects/domain/types';
@@ -68,6 +69,13 @@ describe('báo cáo hạn công việc', () => {
     expect(within(list()).getByRole('link', { name: 'Việc trễ' })).toHaveAttribute('href', '/projects/list?item=tre');
     expect(list()).toHaveTextContent('Space A / Dự án A / Epic A');
     expect(list()).toHaveTextContent(/trễ \d+ ngày làm việc/);
+  });
+
+  it('không được dùng Dự án thì tên mục là chữ, không phải liên kết', async () => {
+    useSession.setState({ user: { ...FAKE_USER, role: 'viewer', modules: ['reports'] } });
+    show();
+    expect(await within(list()).findByText('Việc trễ')).toBeInTheDocument();
+    expect(within(list()).queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('chọn ô thì ghi URL và lọc theo ô đó', async () => {

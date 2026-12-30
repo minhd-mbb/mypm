@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useSession } from '../shared/auth/session';
+import { FAKE_USER } from '../test/api';
 import { ModuleSwitcher } from './ModuleSwitcher';
 
 const show = (layout: 'rail' | 'list') =>
@@ -11,6 +13,8 @@ const show = (layout: 'rail' | 'list') =>
     </MemoryRouter>,
   );
 const link = (name: string) => screen.getByRole('link', { name });
+
+beforeEach(() => useSession.setState({ status: 'in', user: FAKE_USER }));
 
 describe('thanh module', () => {
   it('chỉ hiện icon, tên đọc được qua nhãn', () => {

@@ -1,3 +1,4 @@
+import { MODULE_IDS } from '../../../shared/domain/modules';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetStore, type FakeApi } from '../../../test/api';
@@ -192,13 +193,58 @@ describe('store note: danh sách và thao tác', () => {
   });
 
   it('đăng xuất gửi hết; người khác đăng nhập thì bỏ note người trước', async () => {
-    useSession.setState({ status: 'in', user: { id: 'u1', username: 'a', role: 'user' } });
+    useSession.setState({ status: 'in', user: { id: 'u1', username: 'a', role: 'user', modules: [...MODULE_IDS] } });
     state().edit('n1', { content: text('trước khi thoát') });
     expect(await logoutGuard.flush()).toBe(true);
     expect(api.notes.n1.content).toEqual(text('trước khi thoát'));
     useSession.setState({ status: 'out', user: null });
-    useSession.setState({ status: 'in', user: { id: 'u2', username: 'b', role: 'user' } });
+    useSession.setState({ status: 'in', user: { id: 'u2', username: 'b', role: 'user', modules: [...MODULE_IDS] } });
     expect(state().docs).toEqual({});
     expect(state().lists).toEqual({});
+  });
+});
+
+const OFF = 'Bạn không được dùng chức năng này.';
+/** Từ giờ mọi request ghi tới `prefix` bị 403, như khi chức năng vừa bị tắt. Trả hàm mở lại. */
+const switchOff = (prefix: string) => {
+  const real = globalThis.fetch;
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+    url.startsWith(prefix) && (init?.method ?? 'GET') !== 'GET'
+      ? new Response(JSON.stringify({ error: OFF }), { status: 403, headers: { 'content-type': 'application/json' } })
+      : real(url, init),
+  );
+  return () => vi.stubGlobal('fetch', real);
+};
+const messages = () => useFloatMessages.getState().items.map((item) => item.content);
+
+describe('store note: chức năng bị tắt (403)', () => {
+  beforeEach(() => useFloatMessages.setState({ items: [] }));
+
+  it('lưu bị từ chối thì báo đúng lời server; đăng xuất không bị kẹt nhưng vẫn hỏi bỏ nội dung', async () => {
+    await state().open('n1');
+    state().edit('n1', { content: text('chưa gửi được') });
+    const restore = switchOff('/api/notes');
+    expect(await state().save('n1')).toBe(false);
+    expect(messages()).toEqual([OFF]);
+    expect(saveStateOf('n1')).toBe('error');
+    expect(await logoutGuard.flush()).toBe(true);
+    expect(logoutGuard.hasUnsaved()).toBe(true);
+    // Lần sau hỏng vì lý do khác thì vẫn chặn đăng xuất như cũ.
+    restore();
+    api.failWrites = true;
+    expect(await logoutGuard.flush()).toBe(false);
+  });
+
+  it('tạo, đổi tên, xóa bị từ chối cũng báo đúng lời server, không đổ cho kết nối', async () => {
+    await state().open('n1');
+    switchOff('/api/notes');
+    expect(await state().create(null)).toBeNull();
+    expect(messages()).toEqual([OFF]);
+    useFloatMessages.setState({ items: [] });
+    await state().rename('n1', 'Tên khác');
+    expect(messages()).toEqual([OFF]);
+    useFloatMessages.setState({ items: [] });
+    expect(await state().remove('n2')).toBe(false);
+    expect(messages()).toEqual([OFF]);
   });
 });

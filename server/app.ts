@@ -4,6 +4,7 @@
  */
 import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { requireModule } from './auth/modules';
 import { authRoutes, requireUser, type AuthDeps, type AuthEnv } from './auth/routes';
 import type { DbTarget } from './config';
 import { checkinRoutes } from './checkin/routes';
@@ -42,6 +43,7 @@ export function createApp({ target, withDb, origin, clientIp }: AppDeps) {
   });
   app.use('*', sameOrigin(origin));
   app.use('*', requireUser({ withDb, clientIp }));
+  app.use('*', requireModule);
   app.route('/auth', authRoutes({ withDb, clientIp }));
   app.route('/feedback', feedbackRoutes({ withDb }));
   app.route('/checkins', checkinRoutes({ withDb }));

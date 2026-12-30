@@ -7,9 +7,9 @@ import { REQUEST_TIMEOUT_MS } from './policy';
 
 const timeout = () => AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
-/** Lý do API từ chối (409) thì ném `Rejected`; lỗi khác ném lỗi thường. */
+/** Lý do API từ chối (409, 403) thì ném `Rejected`; lỗi khác ném lỗi thường. */
 async function check(response: Response): Promise<Response> {
-  if (response.status === 409) {
+  if (response.status === 409 || response.status === 403) {
     const { error } = (await response.json()) as { error?: unknown };
     if (typeof error === 'string') throw new Rejected(error);
   }

@@ -30,6 +30,7 @@ import { MAX_NOTE_LENGTH } from '../../src/modules/projects/domain/checkin';
 import { CODE_PATTERNS } from '../../src/modules/projects/domain/identity';
 import { MAX_ABBR_LENGTH, MAX_EVERY, MONTH_MODES, UNITS } from '../../src/modules/projects/domain/recurrence';
 import { STATUSES, TYPES } from '../../src/modules/projects/domain/types';
+import { MODULE_IDS } from '../../src/shared/domain/modules';
 
 /** Danh sách chuỗi cố định của mã nguồn, viết thẳng vào ràng buộc (không phải dữ liệu người dùng). */
 const oneOf = (column: AnyPgColumn, values: readonly string[]): SQL =>
@@ -105,6 +106,8 @@ export const users = authApp.table(
     /** Mặc định cấp thấp nhất: quyền cao hơn phải được ghi rõ. */
     role: text('role').notNull().default('viewer'),
     isActive: boolean('is_active').notNull().default(true),
+    /** Chức năng bị tắt; rỗng là dùng được hết. Superadmin không xét cột này. */
+    blockedModules: text('blocked_modules').array().notNull().default(sql`'{}'::text[]`),
     createdAt: moment('created_at').defaultNow(),
     updatedAt: moment('updated_at').defaultNow(),
   },
@@ -114,6 +117,10 @@ export const users = authApp.table(
       sql`char_length(${table.username}) between 3 and 64 and ${table.username} = lower(${table.username})`,
     ),
     check('users_role_check', oneOf(table.role, ROLES)),
+    check(
+      'users_blocked_modules_check',
+      sql`${table.blockedModules} <@ array[${sql.raw(MODULE_IDS.map((id) => `'${id}'`).join(', '))}]::text[]`,
+    ),
   ],
 );
 

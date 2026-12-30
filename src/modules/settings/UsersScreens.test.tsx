@@ -162,6 +162,37 @@ describe('tab Phân quyền', () => {
     expect(await screen.findByText(/thấy toàn bộ, không cần gán/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Lưu' })).not.toBeInTheDocument();
   });
+
+  const modules = () => within(screen.getByRole('group', { name: 'Chức năng' })).getAllByRole('checkbox');
+  const names = () => modules().map((box) => box.closest('label')!.textContent);
+
+  it('năm chức năng theo quyền đang lưu; tắt một cái rồi Lưu gửi cả hai phần', async () => {
+    api.grants = { u2: ['s2'] };
+    api.modules = { u2: ['projects', 'mindmaps', 'notes', 'settings'] };
+    open('/settings/users/u2/access');
+    await screen.findByRole('group', { name: 'Chức năng' });
+    expect(names()).toEqual(['Dự án', 'Free mindmap', 'Notes', 'Báo cáo', 'Cài đặt']);
+    expect(screen.getByRole('checkbox', { name: 'Báo cáo' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Notes' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Notes' }));
+    click('button', 'Lưu');
+    await waitFor(() => expect(writes()).toEqual(['PUT /api/users/u2/grants']));
+    expect(api.modules.u2).toEqual(['projects', 'mindmaps', 'settings']);
+    expect(api.grants.u2).toEqual(['s2']);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled());
+  });
+
+  it('Superadmin: đủ năm chức năng và khóa, không chỉnh được', async () => {
+    api.modules = { u1: [] };
+    open('/settings/users/u1/access');
+    await screen.findByRole('group', { name: 'Chức năng' });
+    for (const box of modules()) {
+      expect(box).toBeChecked();
+      expect(box).toBeDisabled();
+    }
+  });
 });
 
 describe('tab Cấp lại mật khẩu', () => {

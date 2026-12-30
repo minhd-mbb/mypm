@@ -50,6 +50,7 @@ import { EyeSlashIcon as PhEyeSlash } from '@phosphor-icons/react/dist/csr/EyeSl
 import { FireIcon as PhFire } from '@phosphor-icons/react/dist/csr/Fire';
 import { FloppyDiskIcon as PhFloppyDisk } from '@phosphor-icons/react/dist/csr/FloppyDisk';
 import { FolderIcon as PhFolder } from '@phosphor-icons/react/dist/csr/Folder';
+import { FolderPlusIcon as PhFolderPlus } from '@phosphor-icons/react/dist/csr/FolderPlus';
 import { FoldersIcon as PhFolders } from '@phosphor-icons/react/dist/csr/Folders';
 import { GearIcon as PhGear } from '@phosphor-icons/react/dist/csr/Gear';
 import { InfoIcon as PhInfo } from '@phosphor-icons/react/dist/csr/Info';
@@ -153,6 +154,7 @@ export const EyeOff = icon(PhEyeSlash, 'eye-off');
 export const Flame = icon(PhFire, 'flame');
 export const Folder = icon(PhFolder, 'folder');
 export const FolderKanban = icon(PhFolders, 'folder-kanban');
+export const FolderPlus = icon(PhFolderPlus, 'folder-plus');
 export const FullscreenEnter = icon(PhCornersOut, 'fullscreen-enter');
 export const FullscreenExit = icon(PhCornersIn, 'fullscreen-exit');
 export const GripVertical = icon(PhDotsSixVertical, 'grip-vertical');

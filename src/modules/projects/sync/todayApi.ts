@@ -1,6 +1,7 @@
 /** Gọi API Today. Phản hồi là dữ liệu không tin cậy nên được kiểm tra trước khi dùng. */
 import { apiFetch } from '../../../shared/auth/session';
 import { isItemId } from '../domain/validate';
+import { Rejected } from './api';
 import { REQUEST_TIMEOUT_MS } from './policy';
 
 const timeout = () => AbortSignal.timeout(REQUEST_TIMEOUT_MS);
@@ -18,9 +19,15 @@ export async function saveToday(itemId: string, on: boolean): Promise<void> {
     method: on ? 'PUT' : 'DELETE',
     signal: timeout(),
   });
+  await check(response);
+}
+
+/** API từ chối kèm lý do (ví dụ 403: chức năng đã bị tắt) thì ném `Rejected`. */
+async function check(response: Response): Promise<void> {
   if (response.ok) return;
   const { error } = (await response.json().catch(() => ({}))) as { error?: unknown };
-  throw new Error(typeof error === 'string' ? error : `API trả mã ${response.status}.`);
+  if (typeof error === 'string') throw new Rejected(error);
+  throw new Error(`API trả mã ${response.status}.`);
 }
 
 export async function saveTodayOrder(itemIds: readonly string[]): Promise<void> {
@@ -30,5 +37,5 @@ export async function saveTodayOrder(itemIds: readonly string[]): Promise<void> 
     body: JSON.stringify({ itemIds }),
     signal: timeout(),
   });
-  if (!response.ok) throw new Error(`API trả mã ${response.status}.`);
+  await check(response);
 }

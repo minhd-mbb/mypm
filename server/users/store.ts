@@ -1,6 +1,7 @@
 /** Quản lý user (chỉ Superadmin gọi tới). Mọi giá trị đi bằng tham số; không bao giờ đọc hash ra ngoài. */
 import { sql } from 'drizzle-orm';
 import type { Role } from '../../src/modules/projects/domain/access';
+import { MODULE_IDS, type ModuleId } from '../../src/shared/domain/modules';
 import { revokeSessions } from '../auth/sessions';
 import { newToken } from '../auth/token';
 import { hashOf } from '../auth/users';
@@ -112,17 +113,26 @@ export async function listContainers(db: Database): Promise<Container[]> {
   return [...rows] as unknown as Container[];
 }
 
-export async function readGrants(db: Database, id: string): Promise<string[]> {
-  await findUser(db, id);
+/** Quyền đang lưu của một user: Space, Project được gán và chức năng được dùng. */
+export async function readAccess(db: Database, id: string): Promise<{ itemIds: string[]; modules: ModuleId[] }> {
+  const [user] = await db.execute(sql`
+    select to_json(blocked_modules) as blocked from auth_app.users where id = ${id}`);
+  if (!user) throw new RuleError(NO_USER);
   const rows = await db.execute(sql`select item_id from auth_app.grants where user_id = ${id} order by item_id`);
-  return rows.map((row) => row.item_id as string);
+  const blocked = user.blocked as string[];
+  return { itemIds: rows.map((row) => row.item_id as string), modules: MODULE_IDS.filter((one) => !blocked.includes(one)) };
 }
 
-/** Thay toàn bộ quyền của một user; có mã không hợp lệ thì không đổi gì. */
-export async function writeGrants(db: Database, id: string, itemIds: string[]): Promise<void> {
+/** Thay toàn bộ quyền của một user trong một transaction; có mã không hợp lệ thì không đổi gì. */
+export async function writeAccess(db: Database, id: string, itemIds: string[], modules: readonly ModuleId[]): Promise<void> {
   const wanted = [...new Set(itemIds)];
+  const blocked = MODULE_IDS.filter((one) => !modules.includes(one));
   await db.transaction(async (tx) => {
     await findUser(tx, id);
+    await tx.execute(sql`
+      update auth_app.users
+      set blocked_modules = array(select jsonb_array_elements_text(${JSON.stringify(blocked)}::text::jsonb)), updated_at = now()
+      where id = ${id}`);
     await tx.execute(sql`delete from auth_app.grants where user_id = ${id}`);
     if (wanted.length === 0) return;
     const added = await tx.execute(sql`

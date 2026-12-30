@@ -1,0 +1,2 @@
+ALTER TABLE "auth_app"."users" ADD COLUMN "blocked_modules" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "auth_app"."users" ADD CONSTRAINT "users_blocked_modules_check" CHECK ("auth_app"."users"."blocked_modules" <@ array['projects', 'mindmaps', 'notes', 'reports', 'settings']::text[]);

@@ -1,4 +1,5 @@
 /** Kéo thả trên Calendar để đổi ngày kết thúc. FullCalendar không kéo được trong jsdom nên lưới tháng được giả. */
+import { MODULE_IDS } from '../../../shared/domain/modules';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { act } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -78,7 +79,7 @@ describe('Calendar kéo thả dạng Tháng', () => {
   });
 
   it('người chỉ xem không kéo được', () => {
-    useSession.setState({ user: { id: 'u1', username: 'x', role: 'viewer' } });
+    useSession.setState({ user: { id: 'u1', username: 'x', role: 'viewer', modules: [...MODULE_IDS] } });
     show();
     expect((month.props as unknown as Props).events.every((e) => e.editable === false)).toBe(true);
   });

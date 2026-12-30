@@ -1,6 +1,7 @@
 /** Dấu Today của người đang đăng nhập. Lưu ngay, không qua hàng chờ tự lưu và không nằm trong Hoàn tác. */
 import { create } from 'zustand';
 import { floatMessage } from '../../../shared/lib/floatMessage';
+import { Rejected } from '../sync/api';
 import { fetchToday, saveToday, saveTodayOrder } from '../sync/todayApi';
 
 interface TodayState {
@@ -15,6 +16,10 @@ const FAILED = 'Không lưu được dấu Today. Kiểm tra kết nối rồi t
 
 const withMark = (ids: readonly string[], id: string, on: boolean): readonly string[] =>
   on ? (ids.includes(id) ? ids : [...ids, id]) : ids.filter((other) => other !== id);
+
+/** Server từ chối thì hiện đúng lời của server. */
+const report = (error: unknown, fallback: string) =>
+  floatMessage.show({ content: error instanceof Rejected ? error.message : fallback, highlight: 'error', timeout: 5 });
 
 /** Số lần bật tắt, để bản đọc cũ không đè dấu vừa đổi. */
 let changes = 0;
@@ -39,7 +44,7 @@ export const useToday = create<TodayState>((set, get) => ({
     } catch (error) {
       console.warn('Không lưu được thứ tự Today.', error);
       set({ ids: before });
-      floatMessage.show({ content: 'Không lưu được thứ tự Today. Kiểm tra kết nối rồi thử lại.', highlight: 'error', timeout: 5 });
+      report(error, 'Không lưu được thứ tự Today. Kiểm tra kết nối rồi thử lại.');
     }
   },
   toggle: async (id, on) => {
@@ -50,7 +55,7 @@ export const useToday = create<TodayState>((set, get) => ({
     } catch (error) {
       console.warn('Không lưu được dấu Today.', error);
       set({ ids: withMark(get().ids, id, !on) });
-      floatMessage.show({ content: FAILED, highlight: 'error', timeout: 5 });
+      report(error, FAILED);
     }
   },
 }));
