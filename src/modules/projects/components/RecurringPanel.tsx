@@ -30,7 +30,7 @@ import { RecurrenceField } from './RecurrenceField';
 
 /** Nút ở thanh dưới: cùng kích thước như bảng chi tiết của mục. */
 const BAR_BUTTON = 'w-24';
-const LABEL = 'mb-1 block text-xs font-medium text-slate-500';
+const LABEL = 'mb-1 block text-xs font-medium text-muted';
 const PREVIEW_COUNT = 3;
 const STATE_TEXT: Record<OccurrenceState, string> = {
   done: 'Đã làm',
@@ -176,7 +176,7 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {stored && occurrence && state && (
           <div role="group" aria-label={`Lần ngày ${formatDate(occurrence)}`} className="rounded-lg border border-line bg-hover p-3">
-            <p className="text-xs font-medium text-slate-500">Lần ngày {formatDate(occurrence)}</p>
+            <p className="text-xs font-medium text-muted">Lần ngày {formatDate(occurrence)}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold">{STATE_TEXT[state]}</span>
               <Button

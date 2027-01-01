@@ -5,6 +5,8 @@ import { MODULE_LABEL } from '../../shared/domain/modules';
 import type { ModuleDefinition } from '../../shared/module';
 export { SaveStatus as ProjectsStatus } from './sync/SaveStatus';
 export { DbTarget as ProjectsDbTarget } from './sync/DbTarget';
+// Cho trang Cài đặt → Dữ liệu.
+export { fetchTarget as fetchDbTarget } from './sync/api';
 export { isRole, ROLE_LABEL, ROLES, type Role } from './domain/access';
 // Cho báo cáo check-in.
 export { isCheckInRow, REPORT_LIMIT, type CheckInRow } from './domain/checkin';

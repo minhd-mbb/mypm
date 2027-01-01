@@ -5,7 +5,7 @@ import { ModuleFrame } from './ModuleFrame';
 /** Trang cho URL không tồn tại. Cố ý không in lại đường dẫn người dùng đã nhập. */
 export function NotFoundPage() {
   return (
-    <ModuleFrame title="MyPM" heading={<span className="font-semibold">Không tìm thấy</span>}>
+    <ModuleFrame title="MyPM" heading={<h1 className="font-semibold">Không tìm thấy</h1>}>
       <EmptyState
         title="Trang không tồn tại"
         description="Địa chỉ bạn mở không đúng hoặc đã thay đổi."

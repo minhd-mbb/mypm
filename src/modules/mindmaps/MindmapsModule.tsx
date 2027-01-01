@@ -28,7 +28,7 @@ function Frame({ heading = TITLE, children }: { heading?: string; children: Reac
       title={TITLE}
       sidebarResizable
       sidebar={(onNavigate) => <MapList onNavigate={onNavigate} />}
-      heading={<span className="truncate font-semibold">{heading}</span>}
+      heading={<h1 className="truncate font-semibold">{heading}</h1>}
     >
       {children}
     </ModuleFrame>

@@ -3,6 +3,17 @@
 Nhật ký thay đổi theo ngày, mới nhất ở trên. Mỗi yêu cầu làm thay đổi mã, schema, cấu hình hoặc
 tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng cũ.
 
+## 2027-01-01
+
+- **UI/UX Modernization, đợt audit** (chỉ tài liệu, không đổi mã): thêm [docs/ui-ux/UI_UX_AUDIT.md](docs/ui-ux/UI_UX_AUDIT.md), [docs/ui-ux/COMPONENT_INVENTORY.md](docs/ui-ux/COMPONENT_INVENTORY.md) và ảnh bằng chứng (dữ liệu giả) trong `docs/ui-ux/screenshots/`. Lộ trình đang chờ chủ dự án duyệt.
+- **UI/UX Modernization, triển khai Batch 0–6** (REQ-20270101-01, REQ-20270101-02; [kế hoạch](docs/superpowers/plans/2027-01-01-uiux-modernization.md)). Bản mobile (Batch 7) chưa làm, chờ duyệt riêng.
+- Đúng và rõ: Cài đặt → Dữ liệu chỉ hiện lệnh seed khi database là local; Lịch có icon trạng thái (không chỉ bằng màu); Recurring ở MyPM nói rõ việc gán Project nằm ở đâu; Gantt mở chi tiết bằng cả Enter và Space; màn đăng nhập không còn chữ "Saved"; Excel cắt chữ dài bằng "…" và cột Công việc rộng hơn.
+- Tiếp cận: liên kết "Bỏ qua tới nội dung", mỗi màn một `h1`, `title` đổi sang `Tooltip` (hiện cả khi focus bằng bàn phím); viền ô nhập đậm hơn, thêm token `--color-input` cho cả bốn theme; màu xám viết cứng đổi sang token.
+- Bố cục: Danh sách nới cột Công việc (169 → 221px ở 1280px); Notes giữ chữ tối đa 48rem trên màn rộng, biểu đồ và bảng vẫn rộng hết; bảng tạo mới ghim nút Save ở đáy; Mô tả tự xuống dòng khi hiển thị (dữ liệu vẫn một dòng).
+- Đánh bóng: logo ứng dụng ở màn đăng nhập; nút trên thanh Lịch cùng kiểu viên thuốc, chữ hoa; Kanban ghi cấp của thẻ; Báo cáo tách nhóm tab; các trang Cài đặt canh giữa; nền trang (Sáng) và viền (Tối) rõ hơn.
+- **Notes một thanh bên** (REQ-20270101-03, NOTE-04, NOTE-21; [thiết kế](docs/superpowers/specs/2027-01-01-notes-mot-thanh-ben-design.md)): gộp cây folder và danh sách note; folder đóng sẵn, note chỉ tải khi mở folder (không đổi API); đường dẫn lên header
+- Notes: trình soạn thành trang giấy canh giữa, thanh định dạng chia nhóm; thêm lớp `ui-field`, `ui-focus-ring`, `ui-reading-content`, `ui-truncate` theo `styles/uiux-additions.css` và token `--ui-field-border-hover` cho 4 theme; `ModuleFrame` thêm `sidebarSize`
+
 ## 2026-12-30
 
 - **Phân quyền chức năng** (REQ-20261230-01, BRD USR-12, USR-13): tab Phân quyền thêm 5 ô chức năng (Dự án, Free mindmap, Notes, Báo cáo, Cài đặt), mặc định bật cả; server trả 403 cho API của chức năng đã tắt (`server/auth/modules.ts`), giao diện ẩn menu, địa chỉ và liên kết.

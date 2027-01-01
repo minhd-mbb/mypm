@@ -1,0 +1,80 @@
+/*
+ * MyPM UI/UX additive stylesheet – integration template.
+ *
+ * IMPORTANT:
+ * - Do NOT replace src/shared/styles/tokens.css with this file.
+ * - Map the custom properties below into the real theme selectors in
+ *   src/shared/theme.ts and src/shared/styles/tokens.css before enabling.
+ * - The audit identifies four themes; provide values for all four.
+ * - Class names here are opt-in examples. They do nothing until applied.
+ */
+
+/*
+ * Add these semantic variables to each existing theme block after choosing
+ * values and verifying contrast:
+ *
+ * --ui-field-border: <theme-specific color>;
+ * --ui-field-border-hover: <theme-specific color>;
+ * --ui-field-border-focus: <theme-specific color>;
+ * --ui-focus-ring: <theme-specific color>;
+ *
+ * Target: meaningful component boundary contrast >= 3:1 where applicable.
+ * Do not blindly reuse one value for all themes.
+ */
+
+/* Shared keyboard focus utility. Replace --ui-focus-ring with the mapped token. */
+.ui-focus-ring:focus-visible {
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Input boundary helper. Only use after mapping variables for all four themes. */
+.ui-field {
+  border: 1px solid var(--ui-field-border);
+  border-radius: 6px;
+  background: var(--bg-surface, transparent);
+  color: var(--text-primary, inherit);
+  min-height: 2.375rem;
+  padding-inline: 0.75rem;
+  transition: border-color 120ms ease;
+}
+
+.ui-field:hover:not(:disabled):not([aria-invalid="true"]) {
+  border-color: var(--ui-field-border-hover);
+}
+
+.ui-field:focus-visible {
+  border-color: var(--ui-field-border-focus);
+  outline: 2px solid var(--ui-focus-ring);
+  outline-offset: 2px;
+}
+
+.ui-field[aria-invalid="true"] {
+  border-color: var(--status-error-border, currentColor);
+}
+
+.ui-field:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Reading width: apply only to prose, not tables, charts, canvases or toolbars. */
+.ui-reading-content {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+}
+
+/* Safe truncation helper. Ensure the full value remains accessible to users. */
+.ui-truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Respect reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .ui-field {
+    transition: none;
+  }
+}

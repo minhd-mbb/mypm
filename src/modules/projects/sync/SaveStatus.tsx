@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSession } from '../../../shared/auth/session';
 import { queue, useData } from '../store/data';
 
 const TICK_MS = 1000;
@@ -8,6 +9,8 @@ export function SaveStatus() {
   const [status, setStatus] = useState(() => queue.status());
   const [now, setNow] = useState(() => Date.now());
   const ready = useData((s) => s.loadState === 'ready');
+  // Màn đăng nhập: "Saved" không có nghĩa; thay đổi còn chờ hoặc lỗi thì vẫn hiện.
+  const signedOut = useSession((s) => s.status === 'out');
 
   useEffect(() => {
     const read = () => {
@@ -35,7 +38,7 @@ export function SaveStatus() {
       ) : (
         <span className="truncate">
           {status.state === 'saving' && 'Đang lưu…'}
-          {status.state === 'saved' && 'Saved'}
+          {status.state === 'saved' && !signedOut && 'Saved'}
           {status.state === 'paused' && `${status.count} thay đổi chờ đăng nhập`}
           {status.state === 'pending' && `${status.count} thay đổi chờ lưu (còn ${seconds} giây)`}
         </span>

@@ -118,7 +118,7 @@ export default function MindmapView({ tree }: { tree: Tree }) {
   const [hint] = useState(() => {
     const types = Array.from(new Set(Object.values(tree.byId).map((n) => n.type)));
     const sample = types.includes('task') ? 'task' : 'subtask';
-    return `Kéo một nút thả lên ${TYPE_LABEL[parentTypeOf(sample)!]} khác để chuyển ${TYPE_LABEL[sample]} (tương tự cho các cấp khác); thả vào khoảng giữa các nút cùng cha để đổi thứ tự.`;
+    return `Kéo một node thả lên ${TYPE_LABEL[parentTypeOf(sample)!]} khác để chuyển ${TYPE_LABEL[sample]} (tương tự cho các cấp khác); thả vào khoảng giữa các node cùng cha để đổi thứ tự.`;
   });
 
   return (
@@ -160,9 +160,9 @@ export default function MindmapView({ tree }: { tree: Tree }) {
         </>
       }
       aside={<StatusLegend />}
-      hint={role === 'viewer' ? 'Kéo một nút vào khoảng giữa các nút cùng cha để đổi thứ tự hiển thị.' : hint}
+      hint={role === 'viewer' ? 'Kéo một node vào khoảng giữa các node cùng cha để đổi thứ tự hiển thị.' : hint}
       area={(flow) => (
-        <FilterArea empty={empty} className="border-t border-slate-200 dark:border-slate-800">
+        <FilterArea empty={empty} className="border-t border-line">
           {flow}
         </FilterArea>
       )}

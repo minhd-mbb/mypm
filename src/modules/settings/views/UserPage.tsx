@@ -49,7 +49,7 @@ export function UserPage() {
 
   return (
     <SettingsFrame title={id === undefined ? 'Thêm user' : (user?.username ?? 'Người dùng')}>
-      <section className="max-w-xl space-y-4">
+      <section className="mx-auto max-w-xl space-y-4">
         <Link
           to={LIST}
           onClick={(event) => guard(LIST, event)}

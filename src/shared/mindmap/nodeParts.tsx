@@ -1,10 +1,11 @@
 /** Các phần dùng chung của một node mindmap: tên sửa tại chỗ, nút đóng mở nhánh, nút mở chi tiết, viền. */
 import { useEffect, useRef, useState } from 'react';
 import { Minus, Pencil, Plus } from '../ui/icons';
+import { Tooltip } from '../ui/Tooltip';
 
 /** `idle`: viền khi không được chọn cũng không là đích thả. */
-export const nodeBorder = (target: boolean, selected: boolean, idle = 'border-slate-300 dark:border-slate-700') =>
-  target ? 'border-indigo-500 ring-4 ring-indigo-500/30' : selected ? 'border-primary ring-2 ring-primary' : idle;
+export const nodeBorder = (target: boolean, selected: boolean, idle = 'border-line-strong') =>
+  target ? 'border-primary ring-4 ring-primary/30' : selected ? 'border-primary ring-2 ring-primary' : idle;
 
 export interface NodeTitleProps {
   name: string;
@@ -121,7 +122,7 @@ export function BranchToggle({ name, open, count, onToggle }: { name: string; op
     <button
       type="button"
       aria-label={open ? `Đóng nhánh ${name}` : `Mở nhánh ${name}`}
-      className="nodrag nopan absolute top-1/2 -right-3 z-10 flex h-6 min-w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-bar px-1 text-[11px] font-semibold shadow-sm hover:bg-indigo-50 dark:bg-slate-800"
+      className="nodrag nopan absolute top-1/2 -right-3 z-10 flex h-6 min-w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-bar px-1 text-[11px] font-semibold shadow-sm hover:bg-selected"
       onClick={(e) => {
         e.stopPropagation();
         onToggle();
@@ -142,19 +143,20 @@ export function BranchToggle({ name, open, count, onToggle }: { name: string; op
 /** Dưới nút đóng mở. Cảm ứng không có hover nên chỉ node đang chọn hiện nút. */
 export function DetailButton({ name, selected, onDetail }: { name: string; selected: boolean; onDetail: () => void }) {
   return (
-    <button
-      type="button"
-      aria-label={`Mở chi tiết ${name}`}
-      title="Mở chi tiết"
-      className={`nodrag nopan absolute -right-2.5 -bottom-0.5 z-10 flex size-5 cursor-pointer items-center justify-center rounded-full bg-bar text-secondary opacity-0 shadow-sm group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
-        selected ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
-      }`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onDetail();
-      }}
-    >
-      <Pencil className="size-3" aria-hidden />
-    </button>
+    <Tooltip content="Mở chi tiết">
+      <button
+        type="button"
+        aria-label={`Mở chi tiết ${name}`}
+        className={`nodrag nopan absolute -right-2.5 -bottom-0.5 z-10 flex size-5 cursor-pointer items-center justify-center rounded-full bg-bar text-secondary opacity-0 shadow-sm group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
+          selected ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
+        }`}
+        onClick={(e) => {
+          e.stopPropagation();
+          onDetail();
+        }}
+      >
+        <Pencil className="size-3" aria-hidden />
+      </button>
+    </Tooltip>
   );
 }

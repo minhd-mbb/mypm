@@ -1,23 +1,41 @@
-/** `/notes`: ba cột gồm cây folder, nội dung folder đang chọn, trình soạn. */
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+/** `/notes`: thanh bên là một cây folder kèm note, vùng còn lại là trình soạn. */
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { floatMessage } from '../../shared/lib/floatMessage';
 import { ModuleFrame } from '../../shared/layout/ModuleFrame';
+import type { SidebarSize } from '../../shared/layout/sidebarWidth';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { ResizeHandle } from '../../shared/ui/ResizeHandle';
+import { Breadcrumb } from './components/Breadcrumb';
 import { DeleteDialog } from './components/DeleteDialog';
-import { FolderTree } from './components/FolderTree';
 import { MoveDialog } from './components/MoveDialog';
 import type { Target } from './components/moving';
-import { NoteList } from './components/NoteList';
-import { subtreeOf } from './domain/folders';
+import { NoteTree } from './components/NoteTree';
+import { childrenOf, pathTo, subtreeOf } from './domain/folders';
 import { useFolders } from './store/folders';
-import { useNotes } from './store/notes';
-import { LIST_WIDTH, useListWidth } from './store/view';
+import { folderKey, useNotes } from './store/notes';
+import { LIST_WIDTH, useListWidth, useNotesView } from './store/view';
 import { useNotesRoute } from './url';
 import { NoteEditor } from './views/NoteEditor';
 
 const report = (content: string) => floatMessage.show({ content, highlight: 'warning', timeout: 5 });
+
+/** Thanh bên của Notes rộng hơn các module khác; khóa lưu giữ từ khi còn là cột danh sách. */
+const SIDEBAR: SidebarSize = { useWidth: useListWidth, ...LIST_WIDTH, step: 16 };
+
+/** Dưới ngưỡng `lg`, `ModuleFrame` ẩn thanh bên: cây phải nằm trong vùng nội dung. */
+const NARROW = '(max-width: 63.99rem)';
+const useNarrow = () =>
+  useSyncExternalStore(
+    (notify) => {
+      const media = window.matchMedia?.(NARROW);
+      media?.addEventListener('change', notify);
+      return () => media?.removeEventListener('change', notify);
+    },
+    () => window.matchMedia?.(NARROW).matches ?? false,
+  );
+
+const revealPath = (folderId: string | null) =>
+  useNotesView.getState().reveal(pathTo(useFolders.getState().folders, folderId).map((f) => f.id));
 
 export default function NotesModule() {
   const route = useNotesRoute();
@@ -28,9 +46,12 @@ export default function NotesModule() {
   const foldersState = useFolders((s) => s.state);
   const load = useFolders((s) => s.load);
   const loadList = useNotes((s) => s.loadList);
+  const listState = useNotes((s) => s.listState);
   const open = useNotes((s) => s.open);
-  const width = useListWidth((s) => s.width);
-  const setWidth = useListWidth((s) => s.setWidth);
+  /** Folder chứa note đang mở; `undefined` khi chưa biết. */
+  const noteFolder = useNotes((s) => (noteId ? s.docs[noteId]?.folderId : undefined));
+  const opened = useNotesView((s) => s.opened);
+  const narrow = useNarrow();
   /** Cây đã tải lại kể từ khi mở module: mới kết luận được folder trong địa chỉ có tồn tại hay không. */
   const [fresh, setFresh] = useState(false);
   const [moving, setMoving] = useState<Target | null>(null);
@@ -38,12 +59,36 @@ export default function NotesModule() {
   /** Note tải không được; `attempt` tăng khi bấm thử lại. */
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** Folder đã đọc danh sách kể từ khi mở module. */
+  const requested = useRef(new Set<string>());
 
   useEffect(() => void load().then(() => setFresh(true)), [load]);
-  useEffect(() => void loadList(folderId), [folderId, loadList]);
+
+  // Chỉ đọc danh sách của gốc và các folder đang mở, mỗi folder một lần.
+  useEffect(() => {
+    const openUnder = (parentId: string | null): string[] =>
+      childrenOf(folders, parentId).flatMap((f) => (opened[f.id] ? [f.id, ...openUnder(f.id)] : []));
+    for (const id of [null, ...openUnder(null)]) {
+      const key = folderKey(id);
+      // Không còn trạng thái nghĩa là store vừa được xóa (đổi người dùng): đọc lại.
+      if (requested.current.has(key) && useNotes.getState().listState[key] !== undefined) continue;
+      requested.current.add(key);
+      void loadList(id);
+    }
+  }, [folders, opened, listState, loadList]);
+
+  // Mở tới folder trong địa chỉ và folder chứa note đang mở. Người dùng đóng lại thì giữ đóng.
+  const knowsFolder = folders.some((f) => f.id === folderId);
+  useEffect(() => {
+    if (knowsFolder) revealPath(folderId);
+  }, [folderId, knowsFolder]);
+  const knowsNoteFolder = folders.some((f) => f.id === noteFolder);
+  useEffect(() => {
+    if (knowsNoteFolder) revealPath(noteFolder!);
+  }, [noteId, noteFolder, knowsNoteFolder]);
 
   const lostFolder =
-    invalid.folder || (fresh && foldersState === 'ready' && folderId !== null && !folders.some((f) => f.id === folderId));
+    invalid.folder || (fresh && foldersState === 'ready' && folderId !== null && !knowsFolder);
   useEffect(() => {
     if (!lostFolder) return;
     report('Không tìm thấy folder.');
@@ -70,12 +115,20 @@ export default function NotesModule() {
     });
   }, [noteId, open, attempt]);
 
+  const openFolder = (id: string | null) => {
+    revealPath(id);
+    // Bấm lại một folder đã đọc thì đọc mới, phòng note đổi ở thiết bị khác.
+    if (requested.current.has(folderKey(id))) void loadList(id);
+    go(id);
+  };
+
   const createNote = () =>
     void useNotes
       .getState()
       .create(folderId)
       .then((id) => {
         if (!id) return;
+        revealPath(folderId);
         latest.current.go(folderId, id);
         void load();
       });
@@ -87,7 +140,10 @@ export default function NotesModule() {
         .getState()
         .move(target.id, to)
         .then((moved) => {
-          if (moved) void load();
+          if (!moved) return;
+          // Note đang mở: địa chỉ theo nó sang folder mới.
+          if (latest.current.noteId === target.id) latest.current.go(to, target.id, true);
+          void load();
         });
   };
 
@@ -100,9 +156,9 @@ export default function NotesModule() {
   /** Rời chỗ sắp bị xóa trước khi xóa; xóa không được thì quay lại. */
   const remove = async (target: Target) => {
     const gone = target.kind === 'folder' ? subtreeOf(folders, target.id) : [];
-    const noteFolder = noteId ? useNotes.getState().docs[noteId]?.folderId : null;
+    const heldBy = noteId ? useNotes.getState().docs[noteId]?.folderId : null;
     const leavesFolder = folderId !== null && gone.includes(folderId);
-    const closesNote = target.kind === 'note' ? noteId === target.id : !!noteFolder && gone.includes(noteFolder);
+    const closesNote = target.kind === 'note' ? noteId === target.id : !!heldBy && gone.includes(heldBy);
     if (leavesFolder || closesNote) go(leavesFolder ? target.from : folderId, closesNote ? null : noteId, true);
     const done =
       target.kind === 'folder' ? await useFolders.getState().remove(target.id) : await useNotes.getState().remove(target.id);
@@ -111,21 +167,40 @@ export default function NotesModule() {
     } else if (target.kind === 'note') void load();
   };
 
+  const tree = (onNavigate: () => void) => (
+    <NoteTree
+      folderId={folderId}
+      noteId={noteId}
+      onOpenFolder={(id) => {
+        openFolder(id);
+        onNavigate();
+      }}
+      onOpenNote={(from, id) => {
+        go(from, id);
+        onNavigate();
+      }}
+      onCreateNote={() => {
+        createNote();
+        onNavigate();
+      }}
+      onMove={move}
+      onMoveRequest={setMoving}
+      onRemoveRequest={askRemove}
+    />
+  );
+
   return (
     <ModuleFrame
       title="Notes"
       sidebarResizable
-      sidebar={(onNavigate) => (
-        <FolderTree
-          selected={folderId}
-          onOpen={(id) => {
-            go(id);
-            onNavigate();
-          }}
-          onMove={move}
-        />
-      )}
-      heading={<span className="truncate font-semibold">Notes</span>}
+      sidebarSize={SIDEBAR}
+      sidebar={tree}
+      heading={
+        <>
+          <h1 className="sr-only">Notes</h1>
+          <Breadcrumb folders={folders} folderId={noteFolder === undefined ? folderId : noteFolder} onOpen={openFolder} />
+        </>
+      }
     >
       {foldersState === 'loading' ? (
         <EmptyState tone="loading" title="Đang tải…" />
@@ -136,57 +211,30 @@ export default function NotesModule() {
           description="Kiểm tra kết nối rồi thử lại."
           action={<Button onClick={() => void load()}>Thử lại</Button>}
         />
+      ) : narrow && !noteId ? (
+        <div className="h-full overflow-y-auto bg-surface">{tree(() => {})}</div>
       ) : (
-        <div className="flex h-full min-h-0">
-          {/* Dưới 768px hiện một cột: danh sách, hoặc trình soạn khi đã chọn note. */}
-          <section
-            aria-label="Danh sách"
-            className={`flex min-h-0 w-full shrink-0 flex-col bg-surface md:w-(--notes-list-width) ${noteId ? 'max-md:hidden' : ''}`}
-            style={{ '--notes-list-width': `${width}px` } as CSSProperties}
-          >
-            <NoteList
-              folderId={folderId}
-              noteId={noteId}
-              onOpenFolder={(id) => go(id)}
-              onOpenNote={(id) => go(folderId, id)}
-              onCreateNote={createNote}
-              onMove={move}
-              onMoveRequest={setMoving}
-              onRemoveRequest={askRemove}
+        <section aria-label="Trình soạn" className="h-full min-h-0 min-w-0">
+          {noteId && failed === noteId ? (
+            <EmptyState
+              tone="error"
+              title="Không tải được note"
+              description="Kiểm tra kết nối rồi thử lại."
+              action={<Button onClick={() => setAttempt((n) => n + 1)}>Thử lại</Button>}
             />
-          </section>
-          <ResizeHandle
-            label="Độ rộng cột danh sách"
-            value={width}
-            min={LIST_WIDTH.min}
-            max={LIST_WIDTH.max}
-            step={16}
-            resetValue={LIST_WIDTH.initial}
-            onChange={setWidth}
-            className="hidden shrink-0 border-l border-line md:block"
-          />
-          <section aria-label="Trình soạn" className={`min-h-0 min-w-0 flex-1 ${noteId ? '' : 'max-md:hidden'}`}>
-            {noteId && failed === noteId ? (
-              <EmptyState
-                tone="error"
-                title="Không tải được note"
-                description="Kiểm tra kết nối rồi thử lại."
-                action={<Button onClick={() => setAttempt((n) => n + 1)}>Thử lại</Button>}
-              />
-            ) : noteId ? (
-              <NoteEditor key={noteId} id={noteId} onBack={() => go(folderId)} onGone={noteGone} />
-            ) : (
-              <EmptyState
-                title="Chưa chọn note"
-                action={
-                  <Button variant="primary" onClick={createNote}>
-                    Note mới
-                  </Button>
-                }
-              />
-            )}
-          </section>
-        </div>
+          ) : noteId ? (
+            <NoteEditor key={noteId} id={noteId} onBack={() => go(folderId)} onGone={noteGone} />
+          ) : (
+            <EmptyState
+              title="Chưa chọn note"
+              action={
+                <Button variant="primary" onClick={createNote}>
+                  Note mới
+                </Button>
+              }
+            />
+          )}
+        </section>
       )}
       {moving && <MoveDialog target={moving} onClose={() => setMoving(null)} onMove={(to) => move(moving, to)} />}
       {removing && <DeleteDialog target={removing} onClose={() => setRemoving(null)} onConfirm={() => void remove(removing)} />}

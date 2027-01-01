@@ -50,7 +50,7 @@ export function LineNumbers({ editor }: { editor: Editor }) {
       ref={gutter}
       aria-hidden="true"
       data-line-numbers
-      className="relative w-11 shrink-0 overflow-hidden border-r border-line bg-bar text-xs text-secondary tabular-nums select-none"
+      className="relative w-11 shrink-0 overflow-hidden border-r border-line bg-bar text-xs text-secondary tabular-nums select-none sm:rounded-l-[7px]"
     >
       {tops.map((top, index) => (
         <span key={index} className="absolute right-2 -translate-y-1/2" style={{ top }}>

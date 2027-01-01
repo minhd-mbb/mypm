@@ -80,7 +80,7 @@ function Editing({ id, full, onFull, onBack }: { id: string; full: boolean; onFu
   return (
     <div data-fullscreen={full} className={`flex flex-col ${full ? 'fixed inset-0 z-45 bg-page' : 'h-full'}`}>
       <div className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-3 py-2">
-        <Button variant="icon" size="sm" className="md:hidden" aria-label="Quay lại danh sách" onClick={onBack}>
+        <Button variant="icon" size="sm" className="lg:hidden" aria-label="Quay lại danh sách" onClick={onBack}>
           <ArrowLeft className="size-5" />
         </Button>
         <input
@@ -90,7 +90,7 @@ function Editing({ id, full, onFull, onBack }: { id: string; full: boolean; onFu
           // Note mới: bắt đầu từ tiêu đề.
           autoFocus={initial.title === ''}
           value={title}
-          className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-1 text-lg font-semibold focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none"
+          className="ui-focus-ring min-w-0 flex-1 rounded-md bg-transparent px-1 py-1 text-xl font-semibold"
           onChange={(event) => useNotes.getState().edit(id, { title: event.target.value })}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.nativeEvent.isComposing) editor.commands.focus();
@@ -119,8 +119,9 @@ function Editing({ id, full, onFull, onBack }: { id: string; full: boolean; onFu
         </div>
       )}
       <EditorToolbar editor={editor} />
-      <div className="min-h-0 flex-1 overflow-y-auto bg-editor">
-        <div className="flex min-h-full">
+      <div className="min-h-0 flex-1 overflow-y-auto bg-page sm:p-3 lg:p-4">
+        {/* Trang giấy: gồm cả cột số dòng, canh giữa khi vùng soạn rộng. */}
+        <div className="ui-reading-content flex min-h-full border-line bg-editor [--ui-reading-width:72rem] sm:rounded-lg sm:border">
           <LineNumbers editor={editor} />
           <EditorContent editor={editor} className="flex min-w-0 flex-1 flex-col *:flex-1" />
         </div>

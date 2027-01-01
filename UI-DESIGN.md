@@ -27,14 +27,15 @@ Giá trị màu (hex)  →  token ngữ nghĩa (CSS variable, :root và :root.da
 
 | Token | Sáng | Tối | Dùng cho |
 |---|---|---|---|
-| `--color-bg-page` | `#F8FAFC` | `#020617` | Nền trang, thanh công cụ |
+| `--color-bg-page` | `#F3F5F9` | `#020617` | Nền trang, thanh công cụ |
 | `--color-bg-surface` | `#FFFFFF` | `#0F172A` | Card, bảng, sidebar, header |
 | `--color-bg-editor` | `#FDF8E3` | `#172A45` | Vùng gõ nội dung note; theme Tokyo `#1A120E`, Grey `#F4F2E6` |
 | `--color-bg-hover` | `#F1F5F9` | `#1E293B` | Hover hàng, mục menu |
 | `--color-bg-selected` | `#E0E7FF` | `#312E81` | Mục đang chọn |
 | `--color-bg-overlay` | `rgba(2,6,23,.4)` | `rgba(2,6,23,.6)` | Nền mờ sau drawer, modal |
-| `--color-border-default` | `#E2E8F0` | `#1E293B` | Viền card, đường chia |
-| `--color-border-strong` | `#CBD5E1` | `#334155` | Viền input, nút |
+| `--color-border-default` | `#E2E8F0` | `#263449` | Viền card, đường chia |
+| `--color-border-strong` | `#CBD5E1` | `#334155` | Viền nút, khung nổi |
+| `--color-border-input` (`border-input`) | `#7C8AA0` | `#64748B` | Viền ô nhập, đạt 3:1; Pastel Brown `#9A8272`, Grey `#6E6E6A` |
 | `--color-bg-lock`, `--color-text-lock` | `#F97316`, `#0F172A` | như sáng | Badge khóa phạm vi ở thanh trạng thái |
 | `--color-border-contrast` | `#94A3B8` | `#475569` | Viền ô, đường nối cây ở bảng số liệu dày (Báo cáo) |
 | `--color-border-focus` | `#4F46E5` | `#818CF8` | Vòng focus |
@@ -223,7 +224,15 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `Tooltip` | `content`, `side`; hiện ngay khi trỏ hoặc focus; Radix Tooltip |
 
 Khung bố cục (`src/shared/layout/`): `ModuleFrame` (`sidebarResizable`: thanh bên kéo được từ 160 đến 256px, nhớ độ
-rộng; module Dự án bật), `NotFoundPage`.
+rộng; module Dự án và Notes bật, Notes có khoảng riêng 200–480px qua `sidebarSize`), `NotFoundPage`.
+
+**Lớp bổ sung** (`shared/styles/index.css`, theo `styles/uiux-additions.css`): `ui-field` (ô nhập, viền khi trỏ dùng
+`--ui-field-border-hover`, khai theo từng theme), `ui-focus-ring` (vòng focus bằng `outline`), `ui-reading-content`
+(khối đọc canh giữa, đổi bề rộng bằng `--ui-reading-width`), `ui-truncate`. Đang dùng ở Notes.
+
+**Notes:** một cây folder kèm note trên thanh bên; tên note tối đa 2 dòng, ngày giờ ở dòng dưới. Trình soạn là
+một "trang giấy" (`bg-editor`, viền) canh giữa trên nền trang, rộng tối đa 72rem gồm cột số dòng; chữ tối đa 52rem.
+Thanh định dạng chia nhóm bằng vạch `line-strong`, vạch không hiện ở đầu hàng.
 
 Cấp ứng dụng (`src/app/auth/`, không dùng lại ở module): `AuthGate`, `LoginPage`, `UserMenu` (`layout` rail/list: avatar chữ cái đầu,
 Đổi mật khẩu, Đăng xuất), `ChangePasswordDialog`, `ReloginDialog`.
@@ -271,7 +280,7 @@ Dùng chung cho menu và tự lưu (2026-12-15): `Menu` (thả xuống; dùng �
 - Không ghi loại thì là `outline`, không phải `primary`.
 - Nút phụ bên trái, nút chính bên phải.
 - Dùng `min-height`, không `height` cứng, để nhãn không bị cắt.
-- Focus: vòng đặc 2px `--color-border-focus`, cách điều khiển 1px bằng màu nền (`focus-visible:ring-2 ring-offset-1 ring-focus ring-offset-surface`). Không dùng vòng mờ: vòng mờ 40% chỉ đạt khoảng 1,9:1, dưới ngưỡng 3:1. Ô nhập đổi màu viền khi focus.
+- Focus: vòng đặc 2px `--color-border-focus`, cách điều khiển 1px bằng màu nền (`focus-visible:ring-2 ring-offset-1 ring-focus ring-offset-surface`). Không dùng vòng mờ: vòng mờ 40% chỉ đạt khoảng 1,9:1, dưới ngưỡng 3:1. Ô nhập (`.field`) dùng viền `border-input`; khi focus đổi sang viền `focus` và có cùng vòng này.
 
 ### 5.2. Trạng thái, badge, tag
 
@@ -319,7 +328,8 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 
 - `nowrap` một mình không cắt gì; luôn đi kèm giới hạn chiều rộng.
 - Tooltip dùng component `Tooltip` (nổi trên cùng, lật khi hết chỗ). Chữ bị cắt: chỉ hiện khi thật sự
-  bị cắt. Nút chỉ có hình hoặc một chữ, như chữ trạng thái: luôn hiện tên. Không dùng thuộc tính `title`.
+  bị cắt. Nút chỉ có hình hoặc một chữ, như chữ trạng thái: luôn hiện tên. Không dùng thuộc tính `title`,
+  trừ nơi chỉ để lộ tên bị cắt (`title={name}`) và rãnh Gantt.
 - Trên cảm ứng không có hover: thông tin bị cắt phải xem được ở màn hình chi tiết.
 
 ## 7. Bố cục, điều hướng, responsive
@@ -384,6 +394,9 @@ Quy tắc chung:
 - Tương phản chữ đạt AA cả hai chế độ.
 - Dùng được bằng bàn phím, focus nhìn thấy rõ.
 - Dùng thẻ đúng nghĩa (`button`, `table`, `nav`); thêm `aria-*` khi cần.
+- Mỗi màn hình có một `h1` (ẩn bằng `sr-only` khi chỗ đó là đường dẫn).
+- Điểm Tab đầu tiên sau khi đăng nhập là **Bỏ qua tới nội dung**, đưa focus vào `main` mà không đổi URL.
+- Thành phần tự dựng có `role="button"` nhận cả Enter và Space.
 
 ## 10. Theme
 

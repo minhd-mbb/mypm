@@ -1,6 +1,6 @@
 /** Độ rộng cột của bảng Excel, tính bằng phần trăm bề rộng bảng nên bảng luôn vừa khung. */
 /** TT, Cấp rồi các cột theo `SHEET_FIELDS`. */
-export const DEFAULT_WIDTHS: readonly number[] = [4, 6, 19.5, 9, 15, 10, 6, 10.5, 10.5, 5.5, 4];
+export const DEFAULT_WIDTHS: readonly number[] = [4, 6, 24.5, 8, 11, 10, 6, 10.5, 10.5, 5.5, 4];
 const MIN_WIDTH = 3;
 
 /** Kéo mép phải cột `index` thêm `delta` phần trăm; cột bên phải bù lại. */

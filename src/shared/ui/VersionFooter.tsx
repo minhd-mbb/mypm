@@ -17,7 +17,7 @@ interface Props {
 /** Thanh trạng thái ở đáy ứng dụng. Màn hình hẹp thì chữ dài bị cắt, không xuống dòng. */
 export function VersionFooter({ info, action, badge, notice, status }: Props) {
   return (
-    <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-3 pb-[env(safe-area-inset-bottom)] text-[11px] leading-5 text-slate-500 tabular-nums dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+    <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-surface px-3 pb-[env(safe-area-inset-bottom)] text-[11px] leading-5 text-muted tabular-nums">
       <div className="flex min-w-0 items-center gap-2">
         <span className="min-w-0 truncate">
           {info}MyPM · Build {version.build}

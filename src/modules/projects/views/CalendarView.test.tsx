@@ -1,5 +1,5 @@
 /** Calendar: ngày kết thúc của các mục trong phạm vi, dạng Tháng và dạng Tuần. */
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, todayIso } from '../../../shared/lib/dates';
@@ -76,5 +76,44 @@ describe('Calendar theo ngày kết thúc', () => {
   it('cây bên trái mở tới Task', () => {
     open(T1);
     expect(within(tree()).getByRole('button', { name: name(T1) })).toBeInTheDocument();
+  });
+});
+
+describe('Calendar: gợi ý', () => {
+  it('focus vào mục ở dạng Tuần thì hiện tên, ngày, trạng thái', async () => {
+    only({ [U1]: TODAY });
+    open(T1);
+    fireEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
+    const badge = document.querySelector<HTMLElement>(`[data-end="${U1}"]`)!;
+    act(() => badge.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(badge.getAttribute('aria-label')!);
+  });
+});
+
+describe('Calendar: trạng thái không chỉ bằng màu', () => {
+  const U2 = `${T1}-u2`;
+  const icon = (id: string) => document.querySelector(`[data-end="${id}"] svg`)?.innerHTML;
+  const twoStatuses = () => {
+    only({ [U1]: TODAY, [U2]: TODAY });
+    useData.getState().update(U1, { status: 'done' });
+    useData.getState().update(U2, { status: 'todo' });
+  };
+
+  it('tháng: mỗi trạng thái một hình icon', async () => {
+    twoStatuses();
+    open(T1);
+    await waitFor(() => expect(badges()).toEqual(expect.arrayContaining([U1, U2])), { timeout: 4000 });
+    expect(icon(U1)).toBeDefined();
+    expect(icon(U2)).toBeDefined();
+    expect(icon(U1)).not.toBe(icon(U2));
+  });
+
+  it('tuần: mỗi trạng thái một hình icon', () => {
+    twoStatuses();
+    open(T1);
+    fireEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
+    expect(icon(U1)).toBeDefined();
+    expect(icon(U2)).toBeDefined();
+    expect(icon(U1)).not.toBe(icon(U2));
   });
 });

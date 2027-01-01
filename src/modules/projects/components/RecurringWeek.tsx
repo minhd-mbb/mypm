@@ -75,7 +75,7 @@ export function RecurringWeek({ scopeId, onOpen, onAdd }: Props) {
         ) : (
           <table className="w-max min-w-full table-fixed border-collapse text-sm">
             <thead className="sticky top-0 z-20">
-              <tr className="text-center text-[11px] text-slate-500 dark:text-slate-400">
+              <tr className="text-center text-[11px] text-muted">
                 <th scope="col" className="sticky left-0 z-30 w-48 bg-surface px-3 py-2 text-left font-medium uppercase">
                   Công việc
                 </th>

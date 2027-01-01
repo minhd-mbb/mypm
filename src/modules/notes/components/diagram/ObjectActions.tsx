@@ -90,19 +90,23 @@ export function ColorAction({
 function KindAction({ value, onChange }: { value: ShapeKind; onChange: (kind: ShapeKind) => void }) {
   return (
     <Popover.Root>
-      <Popover.Trigger asChild>
-        <Button variant="icon" size="sm" aria-label="Đổi hình" title="Đổi hình">
-          <Diagram className={ICON} />
-        </Button>
-      </Popover.Trigger>
+      <Tooltip content="Đổi hình">
+        <Popover.Trigger asChild>
+          <Button variant="icon" size="sm" aria-label="Đổi hình">
+            <Diagram className={ICON} />
+          </Button>
+        </Popover.Trigger>
+      </Tooltip>
       <Popover.Portal>
         <Popover.Content sideOffset={6} collisionPadding={8} className="z-[60] flex gap-0.5 rounded-full border border-line bg-surface p-0.5 shadow-lg">
           {SHAPES.map(({ kind, label, icon }) => (
-            <Popover.Close asChild key={kind}>
-              <Button variant="icon" size="sm" aria-label={label} title={label} aria-pressed={kind === value} className="aria-pressed:bg-ink/15" onClick={() => onChange(kind)}>
-                {icon}
-              </Button>
-            </Popover.Close>
+            <Tooltip content={label} key={kind}>
+              <Popover.Close asChild>
+                <Button variant="icon" size="sm" aria-label={label} aria-pressed={kind === value} className="aria-pressed:bg-ink/15" onClick={() => onChange(kind)}>
+                  {icon}
+                </Button>
+              </Popover.Close>
+            </Tooltip>
           ))}
         </Popover.Content>
       </Popover.Portal>

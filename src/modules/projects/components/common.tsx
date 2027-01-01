@@ -18,7 +18,7 @@ const TYPE_STYLE: Record<ItemType, string> = {
   project: 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200',
   epic: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-500/20 dark:text-fuchsia-200',
   task: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
-  subtask: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+  subtask: 'bg-letter text-body',
 };
 
 const TYPE_SHORT: Record<ItemType, string> = { space: 'SP', project: 'P', epic: 'E', task: 'T', subtask: 'ST' };
@@ -26,7 +26,7 @@ const TYPE_SHORT: Record<ItemType, string> = { space: 'SP', project: 'P', epic: 
 /** `compact`: chỉ chữ viết tắt, cho ô hẹp như ngày trên lịch. */
 export function TypeBadge({ type, compact = false }: { type: ItemType; compact?: boolean }) {
   return (
-    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${TYPE_STYLE[type]}`}>
+    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase ${TYPE_STYLE[type]}`}>
       {compact ? TYPE_SHORT[type] : TYPE_LABEL[type]}
     </span>
   );
@@ -147,18 +147,19 @@ function FilterToggle({
 }) {
   return (
     <li>
-      <button
-        type="button"
-        aria-label={mode === 'out' ? `Loại trừ ${label}` : label}
-        aria-pressed={mode !== 'off'}
-        data-mode={mode}
-        title={mode === 'out' ? `Đang loại trừ ${label}` : undefined}
-        className="group inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-1 text-xs text-secondary hover:bg-ink/8 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[mode=in]:bg-primary data-[mode=in]:text-inverse data-[mode=out]:bg-ink/15 data-[mode=out]:[&>span]:line-through data-[mode=out]:[&>span]:opacity-60 pointer-coarse:min-h-11"
-        onClick={onClick}
-      >
-        {mode === 'out' && <Ban className="size-3.5 text-(--color-status-error-text)" aria-hidden />}
-        {children}
-      </button>
+      <Tooltip content={`Đang loại trừ ${label}`} disabled={mode !== 'out'}>
+        <button
+          type="button"
+          aria-label={mode === 'out' ? `Loại trừ ${label}` : label}
+          aria-pressed={mode !== 'off'}
+          data-mode={mode}
+          className="group inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-1 text-xs text-secondary hover:bg-ink/8 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[mode=in]:bg-primary data-[mode=in]:text-inverse data-[mode=out]:bg-ink/15 data-[mode=out]:[&>span]:line-through data-[mode=out]:[&>span]:opacity-60 pointer-coarse:min-h-11"
+          onClick={onClick}
+        >
+          {mode === 'out' && <Ban className="size-3.5 text-(--color-status-error-text)" aria-hidden />}
+          {children}
+        </button>
+      </Tooltip>
     </li>
   );
 }
@@ -191,3 +192,6 @@ export function StatusLegend() {
     </div>
   );
 }
+
+/** Chữ dán nhiều dòng vào ô một dòng dữ liệu. */
+export const oneLine = (text: string) => text.replace(/\r\n|\r|\n/g, ' ');

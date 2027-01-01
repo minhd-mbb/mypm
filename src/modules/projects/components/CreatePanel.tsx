@@ -1,5 +1,5 @@
 import { Flame, X } from '../../../shared/ui/icons';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useId } from 'react';
 import { addDays, dayCount, todayIso } from '../../../shared/lib/dates';
 import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
@@ -21,6 +21,7 @@ import { useRightsOf, useRole } from '../store/rights';
 import { useProjectsUi } from '../store/ui';
 import { ROOT_PARENT } from '../url';
 import { BulkReview } from './BulkReview';
+import { oneLine } from './common';
 import { NumberInput } from './NumberInput';
 
 /** Mục mới để trống hai ngày. */
@@ -35,7 +36,7 @@ const defaults = (): CreateDraft => ({
   bulk: '',
 });
 
-const LABEL = 'mb-1 block text-xs font-medium text-slate-500';
+const LABEL = 'mb-1 block text-xs font-medium text-muted';
 const EXAMPLE = 'Phân tích, 05/10, 3\n-Khảo sát\n--Phỏng vấn, 05/10, 06/10\n-Viết tài liệu, , 15/10';
 
 type Mode = 'one' | 'many';
@@ -167,6 +168,7 @@ function Form({ parent }: { parent: Computed | null }) {
     if (mounted.current) openCreate(null);
   };
 
+  const formId = useId();
   const submit = () => {
     if (!ready || saving) return;
     if (many) {
@@ -182,7 +184,24 @@ function Form({ parent }: { parent: Computed | null }) {
   const requestClose = () => (dirty ? setLeaving(true) : close());
 
   return (
-    <Drawer open side="right" title={title} onClose={requestClose}>
+    <Drawer
+      open
+      side="right"
+      title={title}
+      onClose={requestClose}
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {error && !reviewing && (
+            <span role="alert" className="text-sm font-semibold text-danger">
+              {error}
+            </span>
+          )}
+          <Button type="submit" form={formId} size="sm" variant="primary" disabled={!ready} loading={saving && !reviewing}>
+            Save
+          </Button>
+        </div>
+      }
+    >
       <header className="flex items-center gap-2 border-b border-line px-4 py-3">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
         <Button variant="icon" size="sm" aria-label="Đóng" onClick={requestClose}>
@@ -191,6 +210,7 @@ function Form({ parent }: { parent: Computed | null }) {
       </header>
 
       <form
+        id={formId}
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(e) => {
           e.preventDefault();
@@ -328,27 +348,22 @@ function Form({ parent }: { parent: Computed | null }) {
 
               <label className="block">
                 <span className={LABEL}>Mô tả</span>
-                <input
-                  type="text"
-                  className="field w-full"
+                <textarea
+                  className="field field-sizing-content w-full resize-none"
+                  rows={2}
                   value={values.description}
                   maxLength={MAX_DESCRIPTION_LENGTH}
-                  onChange={(e) => change({ description: e.target.value })}
+                  onChange={(e) => change({ description: oneLine(e.target.value) })}
+                  onKeyDown={(e) => {
+                    // Dữ liệu một dòng: Enter vẫn lưu như ô một dòng.
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    submit();
+                  }}
                 />
               </label>
             </>
           )}
-
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            {error && !reviewing && (
-              <span role="alert" className="text-sm font-semibold text-danger">
-                {error}
-              </span>
-            )}
-            <Button type="submit" size="sm" variant="primary" disabled={!ready} loading={saving && !reviewing}>
-              Save
-            </Button>
-          </div>
         </div>
       </form>
 

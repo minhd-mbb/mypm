@@ -16,7 +16,7 @@ import { useLock } from '../store/useLock';
 import { changedText, hasBlankName, useDrafts } from '../store/drafts';
 import { useProjectRoute } from '../routing';
 import { useRightsOf } from '../store/rights';
-import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
+import { oneLine, rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
 import { NumberInput } from './NumberInput';
 import { StatusField } from './StatusField';
 import { DependencyLinks } from './DependencyLinks';
@@ -113,7 +113,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
 
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         <div>
-          <span id="item-key-label" className="mb-1 block text-xs font-medium text-slate-500">
+          <span id="item-key-label" className="mb-1 block text-xs font-medium text-muted">
             Key
           </span>
           {/* Bấm một lần là bôi chọn cả key để sao chép. Không dùng <output>: nó là vùng thông báo. */}
@@ -133,7 +133,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         <fieldset disabled={!rights.edit} className="min-w-0 space-y-4">
         <div>
           <label className="block">
-            <span className="required mb-1 block text-xs font-medium text-slate-500">Tên</span>
+            <span className="required mb-1 block text-xs font-medium text-muted">Tên</span>
             <input
               className="field w-full text-base font-medium"
               aria-required
@@ -152,7 +152,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-500">Assignee</span>
+          <span className="mb-1 block text-xs font-medium text-muted">Assignee</span>
           <input
             className="field w-full"
             value={draft?.assignee ?? node.assignee ?? ''}
@@ -162,7 +162,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         </label>
 
         <div>
-          <span className="mb-1 block text-xs font-medium text-slate-500">Trạng thái</span>
+          <span className="mb-1 block text-xs font-medium text-muted">Trạng thái</span>
           <div className="flex flex-wrap items-center gap-2">
             {/* key: đổi mục thì bỏ hộp xác nhận đang mở. */}
             <StatusField key={node.id} node={node} />
@@ -191,7 +191,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-500">Bắt đầu</span>
+            <span className="mb-1 block text-xs font-medium text-muted">Bắt đầu</span>
             <DateInput
               key={node.id}
               className="field w-full"
@@ -203,7 +203,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-500">Kết thúc</span>
+            <span className="mb-1 block text-xs font-medium text-muted">Kết thúc</span>
             <DateInput
               key={node.id}
               className="field w-full"
@@ -215,7 +215,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-500">Số ngày</span>
+            <span className="mb-1 block text-xs font-medium text-muted">Số ngày</span>
             <NumberInput
               key={node.id}
               className="field w-full"
@@ -227,7 +227,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-xs font-medium text-slate-500">% hoàn thành</span>
+            <span className="mb-1 block text-xs font-medium text-muted">% hoàn thành</span>
             {!isParent && node.status !== 'cancelled' && percent !== null ? (
               <NumberInput
                 key={node.id}
@@ -244,7 +244,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           </label>
         </div>
         {(isParent || noProgress) && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted">
             {isParent && !noProgress && `${node.doneLeaves}/${node.totalLeaves} mục cuối nhánh đã xong. `}
             {noProgress && 'Không có mục nào để tính tiến độ. '}
             {isParent && rights.edit && 'Ngày và trạng thái tính từ cấp con; sửa ngày sẽ co giãn cấp con.'}
@@ -252,14 +252,18 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         )}
 
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-slate-500">Mô tả</span>
-          <input
-            type="text"
-            className="field w-full"
+          <span className="mb-1 block text-xs font-medium text-muted">Mô tả</span>
+          <textarea
+            className="field field-sizing-content w-full resize-none"
+            rows={2}
             placeholder={`Ghi chú cho ${TYPE_LABEL[node.type].toLowerCase()} này…`}
             value={draft?.description ?? node.description}
             maxLength={MAX_DESCRIPTION_LENGTH}
-            onChange={(e) => edit(node.id, 'description', e.target.value)}
+            onChange={(e) => edit(node.id, 'description', oneLine(e.target.value))}
+            onKeyDown={(e) => {
+              // Dữ liệu một dòng.
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.preventDefault();
+            }}
           />
         </label>
 
@@ -267,21 +271,21 @@ export function DetailPanel({ tree }: { tree: Tree }) {
 
         {isParent && (
           <div>
-            <span className="mb-1 block text-xs font-medium text-slate-500">Mục con ({node.childIds.length})</span>
-            <ul className="divide-y divide-slate-100 rounded-md border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            <span className="mb-1 block text-xs font-medium text-muted">Mục con ({node.childIds.length})</span>
+            <ul className="divide-y divide-line rounded-md border border-line">
               {node.childIds.map((id) => {
                 const child = tree.byId[id];
                 return (
                   <li key={id}>
                     <button
                       type="button"
-                      className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800 ${rowTone(child).row}`}
+                      className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-hover ${rowTone(child).row}`}
                       onClick={() => go(id)}
                     >
                       <StatusIcon status={child.status} />
                       <span className={`min-w-0 flex-1 truncate ${rowTone(child).name}`}>{child.name}</span>
                       <UrgentFlag node={child} compact />
-                      <span className="shrink-0 text-xs text-slate-500">
+                      <span className="shrink-0 text-xs text-muted">
                         {formatDate(child.start)} – {formatDate(child.end)}
                       </span>
                     </button>

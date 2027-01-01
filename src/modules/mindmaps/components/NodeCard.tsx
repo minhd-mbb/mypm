@@ -1,6 +1,7 @@
 import { NODE_H, NODE_W, type MindState } from '../../../shared/mindmap/MindmapCanvas';
 import { BranchToggle, DetailButton, nodeBorder, NodeTitle } from '../../../shared/mindmap/nodeParts';
 import { ScrollText } from '../../../shared/ui/icons';
+import { Tooltip } from '../../../shared/ui/Tooltip';
 import { PlusButton } from '../../../shared/ui/PlusButton';
 import { MAX_NAME, type MindColor } from '../domain/doc';
 
@@ -36,7 +37,7 @@ export function NodeCard({ state, content }: { state: MindState; content: NodeCo
     <div
       data-card={state.id}
       data-selected={selected}
-      className={`group relative flex items-center gap-1.5 rounded-xl border bg-white pr-4 pl-3 shadow-sm dark:bg-slate-900 ${nodeBorder(target, selected, color && COLOR_BORDER[color])}`}
+      className={`group relative flex items-center gap-1.5 rounded-xl border bg-surface pr-4 pl-3 shadow-sm ${nodeBorder(target, selected, color && COLOR_BORDER[color])}`}
       style={{ width: NODE_W, height: NODE_H }}
     >
       <NodeTitle
@@ -50,9 +51,11 @@ export function NodeCard({ state, content }: { state: MindState; content: NodeCo
         onRename={onRename}
       />
       {hasNote && (
-        <span role="img" aria-label="Có ghi chú" title="Có ghi chú" className="shrink-0 text-secondary">
-          <ScrollText className="size-3.5" />
-        </span>
+        <Tooltip content="Có ghi chú">
+          <span role="img" aria-label="Có ghi chú" className="shrink-0 text-secondary">
+            <ScrollText className="size-3.5" />
+          </span>
+        </Tooltip>
       )}
       <PlusButton tip="Thêm node" label={`Thêm node vào ${name}`} className="nodrag nopan absolute -top-3 -right-3 z-10 bg-bar shadow-sm" onClick={onAdd} />
       {!root && childCount > 0 && <BranchToggle name={name} open={open} count={childCount} onToggle={onToggle} />}

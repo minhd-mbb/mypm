@@ -279,14 +279,15 @@ export function DiagramBlock({ editor, node, getPos, selected: blockSelected, de
         onKeyDown={keys}
       >
         <div data-diagram-head className="flex flex-wrap items-center gap-1 border-b border-line bg-bar px-2 py-1">
-          <button
-            type="button"
-            title="Chọn cả khối để chép, cắt"
-            className="mr-2 cursor-pointer rounded px-1 text-xs font-semibold text-secondary focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none"
-            onClick={selectBlock}
-          >
-            Biểu đồ
-          </button>
+          <Tooltip content="Chọn cả khối để chép, cắt">
+            <button
+              type="button"
+              className="mr-2 cursor-pointer rounded px-1 text-xs font-semibold text-secondary focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none"
+              onClick={selectBlock}
+            >
+              Biểu đồ
+            </button>
+          </Tooltip>
           {editing ? (
             <>
               {SHAPES.map(({ kind, label, icon }) => (

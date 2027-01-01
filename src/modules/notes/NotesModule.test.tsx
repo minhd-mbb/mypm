@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { formatDateTime } from '../../shared/lib/dates';
 import { useFloatMessages } from '../../shared/lib/floatMessage';
 import { resetStore, type FakeApi } from '../../test/api';
@@ -11,6 +11,7 @@ import { useNotesView } from './store/view';
 
 let api: FakeApi;
 let url = '';
+let requests: MockInstance<typeof fetch>;
 function Probe() {
   const location = useLocation();
   url = location.pathname + location.search;
@@ -26,14 +27,18 @@ const show = (start = '/notes') =>
     </MemoryRouter>,
   );
 
-const list = () => screen.getByRole('list', { name: 'Nội dung folder' });
 const tree = () => screen.getByRole('list', { name: 'Cây folder' });
-/** Tên các dòng trong cột danh sách, theo thứ tự hiện. */
-const rows = () => within(list()).queryAllByTestId('row-name').map((row) => row.textContent);
-const inList = (name: string) => within(list()).getByRole('button', { name });
+/** Tên folder, note đang hiện trên cây (không kể dòng gốc), theo thứ tự. */
+const rows = () => within(tree()).queryAllByTestId('row-name').map((row) => row.textContent);
 const inTree = (name: string) => within(tree()).getByRole('button', { name });
+const expand = (name: string) => userEvent.click(within(tree()).getByRole('button', { name: `Mở nhánh ${name}` }));
+const collapse = (name: string) => userEvent.click(within(tree()).getByRole('button', { name: `Đóng nhánh ${name}` }));
+const path = () => screen.getByRole('navigation', { name: 'Đường dẫn' });
+/** Các lần đã đọc danh sách note, theo folder. */
+const listed = () =>
+  requests.mock.calls.map((call) => String(call[0])).flatMap((u) => (u.startsWith('/api/notes?folder=') ? [u.split('=')[1]] : []));
 const menuOf = async (name: string, action: string) => {
-  await userEvent.click(within(list()).getByRole('button', { name: `Thao tác với ${name}` }));
+  await userEvent.click(within(tree()).getByRole('button', { name: `Thao tác với ${name}` }));
   await userEvent.click(screen.getByRole('menuitem', { name: action }));
 };
 const messages = () => useFloatMessages.getState().items.map((m) => m.content);
@@ -44,10 +49,13 @@ const note = (title: string, folderId: string | null, day: number) => ({
   version: 1,
   updatedAt: `2026-12-${String(day).padStart(2, '0')}T00:00:00.000Z`,
 });
+const ROOT_ROWS = ['Cá nhân', 'Công việc', 'Không có tiêu đề', 'Anh', 'Bánh'];
+const ready = () => waitFor(() => expect(rows()).toEqual(ROOT_ROWS));
 
 beforeEach(() => {
   api = resetStore();
-  useNotesView.setState({ closed: {}, sort: 'updated' });
+  requests = vi.spyOn(globalThis, 'fetch');
+  useNotesView.setState({ opened: {}, sort: 'updated' });
   api.noteFolders = [
     { id: 'a', parentId: null, name: 'Công việc' },
     { id: 'b', parentId: 'a', name: 'Năm' },
@@ -56,13 +64,27 @@ beforeEach(() => {
   ];
   api.notes = { n1: note('Bánh', null, 1), n2: note('', null, 3), n3: note('Anh', null, 2), n4: note('Trong năm', 'b', 1) };
 });
+afterEach(() => {
+  requests.mockRestore();
+  delete (window as { matchMedia?: unknown }).matchMedia;
+});
 
-describe('Notes: cây folder và danh sách', () => {
+describe('Notes: một cây folder kèm note', () => {
   it('gốc: folder trước, note sau, mới sửa trước; tiêu đề trống có chữ thay', async () => {
     show();
-    await waitFor(() => expect(rows()).toEqual(['Cá nhân', 'Công việc', 'Không có tiêu đề', 'Anh', 'Bánh']));
-    expect(inTree('Công việc')).toBeInTheDocument();
-    expect(inTree('Họp')).toBeInTheDocument();
+    await ready();
+  });
+
+  it('folder đóng sẵn và chưa đọc danh sách của nó; mở ra mới đọc, đúng một lần', async () => {
+    show();
+    await ready();
+    expect(listed()).toEqual(['root']);
+    await expand('Công việc');
+    await expand('Năm');
+    await waitFor(() => expect(rows()).toEqual(['Cá nhân', 'Công việc', 'Năm', 'Họp', 'Trong năm', ...ROOT_ROWS.slice(2)]));
+    await collapse('Năm');
+    await expand('Năm');
+    expect(listed().sort()).toEqual(['a', 'b', 'root']);
   });
 
   it('sắp theo ngày sửa theo thời điểm thật, không theo chữ (múi giờ khác nhau)', async () => {
@@ -76,60 +98,100 @@ describe('Notes: cây folder và danh sách', () => {
 
   it('sắp theo tên', async () => {
     show();
-    await waitFor(() => expect(rows()).toHaveLength(5));
+    await ready();
     await userEvent.click(screen.getByRole('radio', { name: 'Tên' }));
     expect(rows()).toEqual(['Cá nhân', 'Công việc', 'Anh', 'Bánh', 'Không có tiêu đề']);
   });
 
-  it('dòng note hiện ngày giờ cập nhật sau tiêu đề; folder thì không', async () => {
+  it('dòng note mô tả bằng ngày giờ; dòng folder mô tả bằng số note nằm trực tiếp', async () => {
     show();
-    await waitFor(() => expect(rows()).toHaveLength(5));
+    await ready();
     const when = formatDateTime(api.notes.n3.updatedAt);
-    expect(when).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
-    // Tên nút vẫn là tiêu đề; ngày giờ là phần mô tả.
-    expect(inList('Anh')).toHaveTextContent(`Anh${when}`);
-    expect(inList('Anh')).toHaveAccessibleDescription(when);
-    expect(inList('Công việc')).toHaveTextContent(/^Công việc$/);
+    expect(inTree('Anh')).toHaveAccessibleDescription(when);
+    await expand('Công việc');
+    expect(inTree('Năm')).toHaveAccessibleDescription('1 note');
+    expect(inTree('Công việc')).not.toHaveAccessibleDescription();
   });
 
-  it('Folder mới, Note mới chỉ có icon, cùng hàng với đường dẫn; nhóm sắp xếp có chữ', async () => {
+  it('hàng trên cùng: chữ Sắp xếp, hai nút icon; tooltip nói tạo vào folder nào', async () => {
     show('/notes?folder=a');
-    const path = await screen.findByRole('navigation', { name: 'Đường dẫn' });
-    const header = within(path.parentElement!);
+    await waitFor(() => expect(inTree('Năm')).toBeInTheDocument());
     for (const name of ['Folder mới', 'Note mới']) {
-      expect(header.getByRole('button', { name })).toHaveTextContent(/^$/);
+      expect(screen.getAllByRole('button', { name })[0]).toHaveTextContent(/^$/);
     }
-    await userEvent.hover(header.getByRole('button', { name: 'Note mới' }));
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Note mới');
+    await userEvent.hover(screen.getAllByRole('button', { name: 'Note mới' })[0]);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Note mới trong Công việc');
     expect(screen.getByText('Sắp xếp')).toBeInTheDocument();
   });
 
-  it('bấm folder: đổi địa chỉ, đường dẫn và danh sách; đường dẫn bấm quay lại được', async () => {
+  it('bấm folder: chọn và mở; đường dẫn ở header theo folder, bấm quay lại được', async () => {
     show();
-    await waitFor(() => expect(rows()).toHaveLength(5));
-    await userEvent.click(inList('Công việc'));
+    await ready();
+    await userEvent.click(inTree('Công việc'));
     expect(url).toBe('/notes?folder=a');
-    await userEvent.click(inTree('Năm'));
+    await userEvent.click(await within(tree()).findByRole('button', { name: 'Năm' }));
     expect(url).toBe('/notes?folder=b');
-    await waitFor(() => expect(rows()).toEqual(['Họp', 'Trong năm']));
-    const path = screen.getByRole('navigation', { name: 'Đường dẫn' });
-    expect(path).toHaveTextContent('Notes/Công việc/Năm');
-    await userEvent.click(within(path).getByRole('button', { name: 'Công việc' }));
+    expect(path()).toHaveTextContent('Notes/Công việc/Năm');
+    await userEvent.click(within(path()).getByRole('button', { name: 'Công việc' }));
     expect(url).toBe('/notes?folder=a');
+    expect(screen.getByRole('heading', { level: 1, name: 'Notes' })).toBeInTheDocument();
   });
 
-  it('thu gọn nhánh trên cây', async () => {
+  it('địa chỉ trỏ tới folder sâu thì cấp cha tự mở; đóng lại thì giữ đóng', async () => {
+    show('/notes?folder=b');
+    await waitFor(() => expect(rows()).toContain('Trong năm'));
+    await collapse('Công việc');
+    expect(rows()).toEqual(ROOT_ROWS);
+  });
+
+  it('địa chỉ chỉ có note trong folder: cây mở tới note, đường dẫn theo folder chứa note', async () => {
+    show('/notes?note=n4');
+    await waitFor(() => expect(rows()).toContain('Trong năm'));
+    expect(inTree('Trong năm')).toHaveAttribute('aria-current', 'true');
+    expect(path()).toHaveTextContent('Notes/Công việc/Năm');
+    await collapse('Năm');
+    expect(rows()).not.toContain('Trong năm');
+  });
+
+  it('bấm note trong folder: địa chỉ là folder chứa note', async () => {
     show();
-    await waitFor(() => expect(inTree('Năm')).toBeInTheDocument());
-    await userEvent.click(within(tree()).getByRole('button', { name: 'Đóng nhánh Công việc' }));
-    expect(within(tree()).queryByRole('button', { name: 'Năm' })).not.toBeInTheDocument();
+    await ready();
+    await expand('Công việc');
+    await expand('Năm');
+    await userEvent.click(await within(tree()).findByRole('button', { name: 'Trong năm' }));
+    expect(url).toBe('/notes?folder=b&note=n4');
+  });
+
+  it('folder trống, đọc lỗi thì có Thử lại', async () => {
+    show();
+    await ready();
+    api.failReads = true;
+    await expand('Cá nhân');
+    expect(await within(tree()).findByText('Không tải được.')).toBeInTheDocument();
+    api.failReads = false;
+    await userEvent.click(within(tree()).getByRole('button', { name: 'Thử lại' }));
+    expect(await within(tree()).findByText('Folder trống')).toBeInTheDocument();
   });
 
   it('cấp 3 không có nút Folder mới', async () => {
     show('/notes?folder=c');
-    await waitFor(() => expect(screen.getByRole('navigation', { name: 'Đường dẫn' })).toHaveTextContent('Họp'));
+    await waitFor(() => expect(path()).toHaveTextContent('Họp'));
     expect(screen.queryByRole('button', { name: 'Folder mới' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Note mới' }).length).toBeGreaterThan(0);
+  });
+
+  it('dưới 1024px: chưa chọn note thì cây nằm trong vùng nội dung; đã chọn thì có nút quay lại', async () => {
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('max-width'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    show();
+    const main = within(screen.getByRole('main'));
+    expect(await main.findByRole('list', { name: 'Cây folder' })).toBeInTheDocument();
+    await userEvent.click(await main.findByRole('button', { name: 'Anh' }));
+    expect(await main.findByRole('button', { name: 'Quay lại danh sách' })).toBeInTheDocument();
+    expect(main.queryByRole('list', { name: 'Cây folder' })).not.toBeInTheDocument();
   });
 
   it('địa chỉ trỏ tới folder, note không có thì bỏ và báo', async () => {
@@ -160,15 +222,16 @@ describe('Notes: tạo, đổi tên, chuyển, xóa', () => {
 
   it('Note mới: tạo ở folder đang chọn và mở ngay', async () => {
     show('/notes?folder=d');
-    await waitFor(() => expect(list()).toBeInTheDocument());
+    await waitFor(() => expect(tree()).toBeInTheDocument());
     await userEvent.click(screen.getAllByRole('button', { name: 'Note mới' })[0]);
     await waitFor(() => expect(url).toMatch(/^\/notes\?folder=d&note=.+/));
     expect(Object.values(api.notes).filter((n) => n.folderId === 'd')).toHaveLength(1);
+    await waitFor(() => expect(rows()).toEqual(['Cá nhân', 'Không có tiêu đề', ...ROOT_ROWS.slice(1)]));
   });
 
   it('đổi tên folder và note ngay trên dòng; Esc thì bỏ', async () => {
     show();
-    await waitFor(() => expect(rows()).toHaveLength(5));
+    await ready();
     await menuOf('Công việc', 'Đổi tên');
     const folder = screen.getByRole('textbox', { name: 'Tên folder' });
     expect(folder).toHaveFocus();
@@ -190,14 +253,14 @@ describe('Notes: tạo, đổi tên, chuyển, xóa', () => {
 
   it('bấm chuột phải mở cùng menu', async () => {
     show();
-    await waitFor(() => expect(rows()).toHaveLength(5));
-    fireEvent.contextMenu(inList('Bánh'));
+    await ready();
+    fireEvent.contextMenu(inTree('Bánh'));
     expect(screen.getByRole('menuitem', { name: 'Đổi tên' })).toBeInTheDocument();
   });
 
   it('xóa folder: nêu đúng số bị xóa theo; đang xem bên trong thì về folder cha', async () => {
     show('/notes?folder=a&note=n4');
-    await waitFor(() => expect(rows()).toEqual(['Năm']));
+    await waitFor(() => expect(rows()).toContain('Trong năm'));
     await menuOf('Năm', 'Xóa');
     expect(await screen.findByRole('dialog')).toHaveTextContent('“Năm” cùng 1 folder con và 1 note sẽ bị xóa. Không hoàn tác được.');
     await userEvent.click(screen.getByRole('button', { name: 'Xóa' }));
@@ -209,19 +272,19 @@ describe('Notes: tạo, đổi tên, chuyển, xóa', () => {
 
   it('xóa folder đang đứng bên trong (qua cây) không báo "không tìm thấy"', async () => {
     show('/notes');
-    await waitFor(() => expect(rows()).toHaveLength(5));
+    await ready();
     await menuOf('Công việc', 'Xóa');
     await userEvent.click(await screen.findByRole('button', { name: 'Hủy' }));
     expect(api.noteFolders).toHaveLength(4);
     await menuOf('Công việc', 'Xóa');
     await userEvent.click(await screen.findByRole('button', { name: 'Xóa' }));
-    await waitFor(() => expect(rows()).toHaveLength(4));
+    await waitFor(() => expect(rows()).toEqual(['Cá nhân', ...ROOT_ROWS.slice(2)]));
     expect(messages()).toEqual([]);
   });
 
   it('xóa note đang mở thì đóng trình soạn', async () => {
     show('/notes?note=n1');
-    await waitFor(() => expect(rows()).toHaveLength(5));
+    await ready();
     await menuOf('Bánh', 'Xóa');
     expect(await screen.findByRole('dialog')).toHaveTextContent('“Bánh” sẽ bị xóa. Không hoàn tác được.');
     await userEvent.click(screen.getByRole('button', { name: 'Xóa' }));
@@ -232,7 +295,7 @@ describe('Notes: tạo, đổi tên, chuyển, xóa', () => {
 
   it('Chuyển tới…: đích không hợp lệ bị khóa', async () => {
     show();
-    await waitFor(() => expect(rows()).toHaveLength(5));
+    await ready();
     await menuOf('Công việc', 'Chuyển tới…');
     const dialog = await screen.findByRole('dialog');
     const target = (name: string) => within(dialog).getByRole('radio', { name });
@@ -243,7 +306,7 @@ describe('Notes: tạo, đổi tên, chuyển, xóa', () => {
 
   it('Chuyển tới…: chuyển note sang folder khác', async () => {
     show();
-    await waitFor(() => expect(rows()).toHaveLength(5));
+    await ready();
     await menuOf('Bánh', 'Chuyển tới…');
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('radio', { name: 'Notes' })).toBeDisabled();
@@ -251,20 +314,25 @@ describe('Notes: tạo, đổi tên, chuyển, xóa', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Chuyển' }));
     await waitFor(() => expect(api.notes.n1.folderId).toBe('b'));
     await waitFor(() => expect(rows()).not.toContain('Bánh'));
+    // Folder đích đang đóng: mở ra thì thấy note vừa chuyển tới.
+    await expand('Công việc');
+    await expand('Năm');
+    await waitFor(() => expect(rows()).toContain('Bánh'));
   });
 
   it('kéo note thả lên folder trên cây; kéo folder vào con của nó thì không nhận', async () => {
     show();
-    await waitFor(() => expect(rows()).toHaveLength(5));
+    await ready();
     const data = new Map<string, string>();
     const dataTransfer = { setData: (type: string, value: string) => data.set(type, value), getData: (type: string) => data.get(type) ?? '' };
 
-    fireEvent.dragStart(inList('Công việc'), { dataTransfer });
+    await expand('Công việc');
+    fireEvent.dragStart(inTree('Công việc'), { dataTransfer });
     // `fireEvent` trả `false` khi đích gọi `preventDefault`, tức là nhận thả.
     expect(fireEvent.dragOver(inTree('Năm'), { dataTransfer })).toBe(true);
-    fireEvent.dragEnd(inList('Công việc'), { dataTransfer });
+    fireEvent.dragEnd(inTree('Công việc'), { dataTransfer });
 
-    fireEvent.dragStart(inList('Bánh'), { dataTransfer });
+    fireEvent.dragStart(inTree('Bánh'), { dataTransfer });
     expect(fireEvent.dragOver(inTree('Cá nhân'), { dataTransfer })).toBe(false);
     fireEvent.drop(inTree('Cá nhân'), { dataTransfer });
     await waitFor(() => expect(api.notes.n1.folderId).toBe('d'));

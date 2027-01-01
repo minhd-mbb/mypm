@@ -210,8 +210,19 @@ export function GanttView() {
     };
   };
 
+  /** Thanh và huy hiệu hành xử như nút: Enter mở ngay; Space không cuộn trang khi nhấn, mở khi nhả. */
+  const openKeys = (id: string) => ({
+    onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+      if (e.key === 'Enter') openDetail(id);
+      else if (e.key === ' ') e.preventDefault();
+    },
+    onKeyUp: (e: { key: string }) => {
+      if (e.key === ' ') openDetail(id);
+    },
+  });
+
   const nameColumn =
-    'sticky left-0 z-20 w-40 shrink-0 border-r border-slate-200 bg-white md:w-(--name-w) dark:border-slate-800 dark:bg-slate-900';
+    'sticky left-0 z-20 w-40 shrink-0 border-r border-line bg-surface md:w-(--name-w)';
 
   return (
     <div className="flex h-full flex-col">
@@ -265,17 +276,17 @@ export function GanttView() {
           <div
             ref={scrollRef}
             {...{ [REORDER_AREA]: '' }}
-            className="min-h-0 flex-1 overflow-auto border-t border-slate-200 bg-white select-none dark:border-slate-800 dark:bg-slate-900"
+            className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface select-none"
           >
             <div className="w-max" style={{ '--name-w': `${nameWidth}px` } as CSSProperties}>
               {/* Tiêu đề thời gian */}
-              <div className="sticky top-0 z-30 flex border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                <div className={`${nameColumn} flex items-end px-3 pb-1 text-xs font-medium text-slate-500`}>Tên</div>
+              <div className="sticky top-0 z-30 flex border-b border-line bg-surface">
+                <div className={`${nameColumn} flex items-end px-3 pb-1 text-xs font-medium text-muted`}>Tên</div>
                 <div className="relative h-12" style={{ width }}>
                   {months.map((m) => (
                     <div
                       key={m.key}
-                      className="absolute top-0 h-6 overflow-clip border-l border-slate-200 text-xs leading-6 font-semibold whitespace-nowrap dark:border-slate-700"
+                      className="absolute top-0 h-6 overflow-clip border-l border-line text-xs leading-6 font-semibold whitespace-nowrap"
                       style={{ left: m.from * dayW, width: m.length * dayW }}
                     >
                       {/* Nhãn tháng bám theo mép trái khi cuộn ngang. */}
@@ -289,7 +300,7 @@ export function GanttView() {
                     return (
                       <div
                         key={d}
-                        className="absolute top-6 h-6 overflow-hidden border-l border-slate-100 text-center text-[11px] leading-6 text-slate-500 dark:border-slate-800"
+                        className="absolute top-6 h-6 overflow-hidden border-l border-line text-center text-[11px] leading-6 text-muted"
                         style={{ left: i * dayW, width: dayW * (zoom === 'week' ? 7 : 1) }}
                       >
                         {zoom === 'week' ? formatShort(d) : Number(d.slice(8))}
@@ -308,12 +319,12 @@ export function GanttView() {
                       <div key={d}>
                         {zoom !== 'month' && (day === 0 || day === 6) && (
                           <div
-                            className="absolute inset-y-0 bg-slate-100/70 dark:bg-slate-800/40"
+                            className="absolute inset-y-0 bg-hover/70"
                             style={{ left: i * dayW, width: dayW }}
                           />
                         )}
                         {(day === 1 || zoom === 'day') && (
-                          <div className="absolute inset-y-0 w-px bg-slate-100 dark:bg-slate-800" style={{ left: i * dayW }} />
+                          <div className="absolute inset-y-0 w-px bg-line" style={{ left: i * dayW }} />
                         )}
                       </div>
                     );
@@ -381,7 +392,7 @@ export function GanttView() {
                       }}
                       {...{ [REORDER_ROW]: node.id }}
                       data-drop={dropEdge ?? undefined}
-                      className={`relative flex border-b border-slate-100 dark:border-slate-800 ${beingMoved ? 'opacity-50' : ''}`}
+                      className={`relative flex border-b border-line ${beingMoved ? 'opacity-50' : ''}`}
                       style={{ height: ROW_H }}
                     >
                       {dropEdge && (
@@ -446,25 +457,24 @@ export function GanttView() {
                         })}
                       >
                         {detailed && single && (
-                          <div
-                            data-badge={node.id}
-                            role="button"
-                            tabIndex={0}
-                            aria-label={`${node.name}: ${node.start ? 'bắt đầu' : 'kết thúc'} ${formatDate(single)}, chưa có ngày ${node.start ? 'kết thúc' : 'bắt đầu'}, ${statusSummary(node)}${done}`}
-                            title={`${node.name}\n${node.start ? 'Bắt đầu' : 'Kết thúc'} ${formatDate(single)}`}
-                            className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} absolute top-2 z-10 grid size-5 place-items-center rounded-full border border-(--st-border) bg-(--st-bg) text-(--st-text) ${rights(node.id).edit ? 'cursor-ew-resize' : 'cursor-pointer'}`}
-                            style={{ left: x(single) + dayW / 2 - 10 }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') openDetail(node.id);
-                            }}
-                            onClick={(e) => {
-                              const touch = (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch';
-                              if (touch || !rights(node.id).edit) openDetail(node.id);
-                            }}
-                            {...dragProps(node, 'badge')}
-                          >
-                            <StatusIcon status={node.status} decorative />
-                          </div>
+                          <Tooltip content={`${node.name}\n${node.start ? 'Bắt đầu' : 'Kết thúc'} ${formatDate(single)}`} disabled={dragging}>
+                            <div
+                              data-badge={node.id}
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`${node.name}: ${node.start ? 'bắt đầu' : 'kết thúc'} ${formatDate(single)}, chưa có ngày ${node.start ? 'kết thúc' : 'bắt đầu'}, ${statusSummary(node)}${done}`}
+                              className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} absolute top-2 z-10 grid size-5 place-items-center rounded-full border border-(--st-border) bg-(--st-bg) text-(--st-text) ${rights(node.id).edit ? 'cursor-ew-resize' : 'cursor-pointer'}`}
+                              style={{ left: x(single) + dayW / 2 - 10 }}
+                              {...openKeys(node.id)}
+                              onClick={(e) => {
+                                const touch = (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch';
+                                if (touch || !rights(node.id).edit) openDetail(node.id);
+                              }}
+                              {...dragProps(node, 'badge')}
+                            >
+                              <StatusIcon status={node.status} decorative />
+                            </div>
+                          </Tooltip>
                         )}
                         {single && dragging && drag.days !== 0 && (() => {
                           const next = isParent
@@ -479,66 +489,65 @@ export function GanttView() {
                               className="pointer-events-none absolute top-1.5 h-6 rounded-md border-2 border-dashed border-primary"
                               style={{ left: x(first), width: duration(first, last) * dayW }}
                             >
-                              <span className="absolute top-1/2 left-full ml-1.5 -translate-y-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white dark:bg-slate-100 dark:text-slate-900">
+                              <span className="absolute top-1/2 left-full ml-1.5 -translate-y-1/2 rounded bg-ink px-1.5 py-0.5 text-[11px] whitespace-nowrap text-surface">
                                 {formatShort(next.start)} – {formatShort(next.end)}
                               </span>
                             </div>
                           );
                         })()}
                         {detailed && dated && (
-                        <div
-                          data-bar={node.id}
-                          role="button"
-                          tabIndex={0}
-                          aria-label={`${node.name}: ${formatDate(node.start)} đến ${formatDate(node.end)}, ${statusSummary(node)}${done}`}
-                          title={`${node.name}\n${formatDate(node.start)} – ${formatDate(node.end)} (${dayCount(node.start, node.end)} ngày)${done}`}
-                          className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} group absolute z-10 overflow-hidden bg-(--st-bg) text-(--st-text) ${rights(node.id).edit ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
-                            isParent ? 'top-2.5 h-4 rounded-sm' : 'top-1.5 h-6 rounded-md'
-                          } ${dragging ? 'ring-2 ring-indigo-400' : ''}`}
-                          style={{ left, width: barWidth }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') openDetail(node.id);
-                          }}
-                          onClick={(e) => {
-                            // Chuột đã được xử lý ở pointerup; click này dành cho cảm ứng.
-                            // Thanh chỉ xem không có thao tác kéo nên mọi cú bấm đều mở chi tiết.
-                            const touch = (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch';
-                            if (touch || !rights(node.id).edit) openDetail(node.id);
-                          }}
-                          {...dragProps(node, 'move')}
-                        >
-                          {/* Phần đã hoàn thành: dải đậm hơn nền, tính từ mép trái. */}
-                          {percent !== null && (
-                            <span
-                              data-progress
-                              aria-hidden
-                              className="gantt-fill pointer-events-none absolute inset-y-0 left-0"
-                              style={{ width: `${percent}%` }}
-                            />
-                          )}
-                          {barWidth >= 18 && (
-                            <span className="gantt-icons pointer-events-none absolute inset-y-0 left-0.5 flex items-center gap-0.5">
-                              {node.urgentShown && barWidth >= 34 && (
-                                <Flame className="size-3.5 text-(--color-flag-urgent-border)" aria-hidden />
-                              )}
-                              <StatusIcon status={node.status} decorative />
-                            </span>
-                          )}
-                          {rights(node.id).edit && (['start', 'end'] as const).map((side) => (
-                            <span
-                              key={side}
-                              data-handle={side}
-                              className={`absolute inset-y-0 w-1/4 max-w-2 cursor-ew-resize rounded-md group-hover:bg-white/50 pointer-coarse:hidden ${
-                                side === 'start' ? 'left-0' : 'right-0'
-                              }`}
-                              {...dragProps(node, side)}
-                            />
-                          ))}
-                        </div>
+                        <Tooltip content={`${node.name}\n${formatDate(node.start)} – ${formatDate(node.end)} (${dayCount(node.start, node.end)} ngày)${done}`} disabled={dragging}>
+                          <div
+                            data-bar={node.id}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`${node.name}: ${formatDate(node.start)} đến ${formatDate(node.end)}, ${statusSummary(node)}${done}`}
+                            className={`${markClass(node, filtering)} ${context ? 'mark-context' : ''} group absolute z-10 overflow-hidden bg-(--st-bg) text-(--st-text) ${rights(node.id).edit ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'} ${
+                              isParent ? 'top-2.5 h-4 rounded-sm' : 'top-1.5 h-6 rounded-md'
+                            } ${dragging ? 'ring-2 ring-focus' : ''}`}
+                            style={{ left, width: barWidth }}
+                            {...openKeys(node.id)}
+                            onClick={(e) => {
+                              // Chuột đã được xử lý ở pointerup; click này dành cho cảm ứng.
+                              // Thanh chỉ xem không có thao tác kéo nên mọi cú bấm đều mở chi tiết.
+                              const touch = (e.nativeEvent as globalThis.PointerEvent).pointerType === 'touch';
+                              if (touch || !rights(node.id).edit) openDetail(node.id);
+                            }}
+                            {...dragProps(node, 'move')}
+                          >
+                            {/* Phần đã hoàn thành: dải đậm hơn nền, tính từ mép trái. */}
+                            {percent !== null && (
+                              <span
+                                data-progress
+                                aria-hidden
+                                className="gantt-fill pointer-events-none absolute inset-y-0 left-0"
+                                style={{ width: `${percent}%` }}
+                              />
+                            )}
+                            {barWidth >= 18 && (
+                              <span className="gantt-icons pointer-events-none absolute inset-y-0 left-0.5 flex items-center gap-0.5">
+                                {node.urgentShown && barWidth >= 34 && (
+                                  <Flame className="size-3.5 text-(--color-flag-urgent-border)" aria-hidden />
+                                )}
+                                <StatusIcon status={node.status} decorative />
+                              </span>
+                            )}
+                            {rights(node.id).edit && (['start', 'end'] as const).map((side) => (
+                              <span
+                                key={side}
+                                data-handle={side}
+                                className={`absolute inset-y-0 w-1/4 max-w-2 cursor-ew-resize rounded-md group-hover:bg-surface/50 pointer-coarse:hidden ${
+                                  side === 'start' ? 'left-0' : 'right-0'
+                                }`}
+                                {...dragProps(node, side)}
+                              />
+                            ))}
+                          </div>
+                        </Tooltip>
                         )}
                         {dated && dragging && (
                           <span
-                            className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded bg-slate-900 px-1.5 py-0.5 text-[11px] whitespace-nowrap text-white dark:bg-slate-100 dark:text-slate-900"
+                            className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded bg-ink px-1.5 py-0.5 text-[11px] whitespace-nowrap text-surface"
                             style={{ left: left + barWidth + 6 }}
                           >
                             {formatShort(node.start)} – {formatShort(node.end)}

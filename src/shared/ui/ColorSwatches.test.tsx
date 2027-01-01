@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ColorSwatches } from './ColorSwatches';
 
 const OPTIONS = [
@@ -23,6 +23,23 @@ describe('ColorSwatches', () => {
     expect(radio('Đỏ')).toBeChecked();
     await userEvent.click(radio('Không màu'));
     expect(radio('Không màu')).toBeChecked();
+  });
+
+  it('trỏ vào chấm màu là hiện tên màu; focus bàn phím cũng vậy', async () => {
+    render(<Demo />);
+    const dot = radio('Đỏ').closest('label')!.querySelector('[aria-hidden]')!;
+    await userEvent.hover(dot);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Đỏ');
+    await userEvent.unhover(dot);
+    await userEvent.tab();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Không màu');
+  });
+
+  it('danh sách chấm màu có key', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<Demo />);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
   });
 
   it('phím mũi tên đổi màu', async () => {

@@ -24,3 +24,7 @@ describe('độ rộng cột bảng Excel (phần trăm)', () => {
     expect(isWidths('x')).toBe(false);
   });
 });
+
+it('mặc định cột Công việc rộng ít nhất gấp đôi cột Mô tả', () => {
+  expect(DEFAULT_WIDTHS[2]).toBeGreaterThanOrEqual(DEFAULT_WIDTHS[4] * 2);
+});

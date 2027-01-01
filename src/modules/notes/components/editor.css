@@ -10,6 +10,10 @@
 .note-content > * + * {
   margin-top: 0.5rem;
 }
+/* Dòng chữ tối đa 52rem cho dễ đọc, canh trái cạnh số dòng; bảng và biểu đồ được dùng hết trang. */
+.note-content > :not(.tableWrapper, table, .node-diagram) {
+  max-width: 52rem;
+}
 .note-content h1 {
   font-size: 1.5rem;
   font-weight: 700;

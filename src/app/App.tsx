@@ -1,6 +1,7 @@
 import { Suspense, useEffect, type ComponentType } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { NotFoundPage } from '../shared/layout/NotFoundPage';
+import { MAIN_ID } from '../shared/layout/ModuleFrame';
 import { ShellContext } from '../shared/layout/ShellContext';
 import { themeOf, useTheme } from '../shared/theme';
 import { EmptyState } from '../shared/ui/EmptyState';
@@ -69,6 +70,7 @@ function Shell() {
       <div className="flex h-full flex-col">
         <div className="flex min-h-0 flex-1">
           <AuthGate login={<LoginPage />}>
+            <SkipLink />
             <aside className="hidden w-16 shrink-0 flex-col items-center justify-between border-r border-line bg-surface pb-2 lg:flex">
               <ModuleSwitcher layout="rail" />
               <div className="flex flex-col items-center gap-2">
@@ -107,6 +109,28 @@ function Shell() {
         <FloatMessages />
       </div>
     </ShellContext.Provider>
+  );
+}
+
+/** Điểm Tab đầu tiên: đưa bàn phím qua khỏi thanh chức năng, cây và thanh trên. */
+function SkipLink() {
+  return (
+    <a
+      href={`#${MAIN_ID}`}
+      className="sr-only rounded-full bg-primary text-sm font-bold tracking-wide text-inverse uppercase focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:px-4 focus:py-2"
+      onClick={(e) => {
+        // Không đổi địa chỉ: tham số đang xem nằm trên URL.
+        e.preventDefault();
+        const main = document.getElementById(MAIN_ID);
+        if (!main) return;
+        // Chỉ nhận focus trong lúc này, để bấm chuột vào nội dung không chuyển focus về đây.
+        main.tabIndex = -1;
+        main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
+        main.focus();
+      }}
+    >
+      Bỏ qua tới nội dung
+    </a>
   );
 }
 

@@ -1,0 +1,153 @@
+/* =========================================================
+   Notes App – Design Tokens (Light + Dark)
+   Nguyên tắc: không dùng trắng/đen thuần, 3 lớp nền rõ ràng,
+   1 màu nhấn olive, nội dung dùng serif để đọc lâu không mỏi.
+   ========================================================= */
+
+@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Geist:wght@400;500;600&family=Geist+Mono&display=swap");
+
+:root {
+  /* Lớp nền */
+  --bg: #f3f4f5;          /* Nền ngoài – light grey */
+  --surface: #e7eae4;     /* Sidebar, panel, toolbar */
+  --paper: #eee9de;       /* Trang giấy của editor */
+  --line: #cdd3ca;        /* Viền, divider */
+
+  /* Chữ */
+  --ink: #2e2f2a;         /* Chữ chính (~11.9:1 trên --paper) */
+  --muted: #676b62;       /* Chữ phụ, meta, icon */
+  --hint: #8d9187;        /* Placeholder, gợi ý */
+
+  /* Nhấn */
+  --accent: #55663a;      /* Olive – active, link, primary button */
+  --accent-soft: #d6ddc6; /* Nền item đang chọn, badge */
+  --accent-contrast: var(--paper); /* Chữ trên nền --accent */
+  --brand: #f26a1b;       /* Chỉ dùng cho logo */
+  --callout: rgba(85, 102, 58, 0.08);
+
+  /* Hiệu ứng */
+  --shadow: rgba(40, 50, 30, 0.35);
+  --inset: rgba(255, 255, 255, 0.5);
+  --shadow-card: 0 1px 0 var(--inset) inset, 0 12px 30px -20px var(--shadow);
+  --shadow-float: 0 6px 16px -10px var(--shadow);
+
+  /* Typography */
+  --font-ui: "Geist", system-ui, sans-serif;
+  --font-content: "Source Serif 4", Georgia, serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --text-ui: 14px;
+  --text-content: 16.5px;
+  --text-title: 28px;
+  --leading-content: 1.6;
+
+  /* Hình khối & layout */
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --rail-w: 56px;
+  --sidebar-w: 260px;
+  --content-max: 720px;
+
+  color-scheme: light;
+}
+
+/* Dark mode: bật bằng <html data-theme="dark"> */
+[data-theme="dark"] {
+  --bg: #1b1d19;
+  --surface: #23261f;
+  --paper: #2a2924;
+  --line: #383c33;
+
+  --ink: #e3e1d6;
+  --muted: #a0a395;
+  --hint: #7d8174;
+
+  --accent: #a7b981;
+  --accent-soft: #333b27;
+  --accent-contrast: #1b1d19;
+  --callout: rgba(167, 185, 129, 0.1);
+
+  --shadow: rgba(0, 0, 0, 0.55);
+  --inset: rgba(255, 255, 255, 0.04);
+
+  color-scheme: dark;
+}
+
+/* Theo hệ điều hành nếu user chưa chọn */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1b1d19; --surface: #23261f; --paper: #2a2924; --line: #383c33;
+    --ink: #e3e1d6; --muted: #a0a395; --hint: #7d8174;
+    --accent: #a7b981; --accent-soft: #333b27; --accent-contrast: #1b1d19;
+    --callout: rgba(167, 185, 129, 0.1);
+    --shadow: rgba(0, 0, 0, 0.55); --inset: rgba(255, 255, 255, 0.04);
+    color-scheme: dark;
+  }
+}
+
+/* ---------- Base ---------- */
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+/* ---------- Layout ---------- */
+.app { display: grid; grid-template-columns: var(--rail-w) var(--sidebar-w) 1fr; min-height: 100vh; }
+.rail { background: var(--surface); border-right: 1px solid var(--line); }
+.sidebar { background: var(--surface); border-right: 1px solid var(--line); }
+.editor { background: var(--bg); }
+
+/* ---------- Components ---------- */
+.nav-item { color: var(--muted); border-radius: 10px; }
+.nav-item[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+
+.note-item { padding: 8px 10px; border-radius: var(--radius); }
+.note-item[aria-selected="true"] { background: var(--accent-soft); }
+.note-item[aria-selected="true"] .note-title { color: var(--accent); }
+.note-title { font-weight: 600; font-size: 13px; }
+.note-preview, .note-time { color: var(--muted); font-size: 12px; }
+
+.search {
+  background: var(--bg); border: 1px solid var(--line);
+  border-radius: var(--radius); color: var(--muted); padding: 7px 10px;
+}
+
+.doc {
+  background: var(--paper);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 28px 40px 40px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-content);
+  font-size: var(--text-content);
+  line-height: var(--leading-content);
+}
+.doc h1 { font-size: var(--text-title); font-weight: 600; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.callout { background: var(--callout); border-radius: var(--radius); padding: 10px 14px; }
+
+.bubble-menu {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; padding: 3px; box-shadow: var(--shadow-float);
+}
+.bubble-menu [data-active="true"] { background: var(--accent-soft); color: var(--accent); }
+
+.banner-lock {
+  background: var(--accent-soft); color: var(--accent);
+  border-radius: var(--radius); padding: 8px 12px;
+}
+
+.btn-primary { background: var(--accent); color: var(--accent-contrast); border-radius: 999px; }
+.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 760px) {
+  .app { grid-template-columns: 48px 1fr; }
+  .sidebar { display: none; }
+  .doc { padding: 16px; }
+}

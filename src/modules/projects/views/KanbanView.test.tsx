@@ -56,6 +56,16 @@ beforeEach(() => {
   HTMLElement.prototype.setPointerCapture = () => {};
 });
 
+describe('Kanban: đang xem cấp nào', () => {
+  it.each([
+    ['', 'Thẻ: cấp Space'],
+    [T1, 'Thẻ: cấp Subtask'],
+  ])('phạm vi "%s" thì báo %s', async (scope, text) => {
+    await open(scope);
+    expect(await screen.findByText(new RegExp(`^${text}`))).toBeInTheDocument();
+  });
+});
+
 describe('Kanban', () => {
   it('5 cột trạng thái và cột Today; card là cấp ngay dưới node đang chọn, theo Rank', async () => {
     await open(T1);

@@ -1,4 +1,5 @@
 import { Eye, EyeOff } from './icons';
+import { Tooltip } from './Tooltip';
 import { useState, type InputHTMLAttributes } from 'react';
 
 export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
@@ -24,16 +25,17 @@ export function PasswordInput({ size = 'md', className = '', disabled, ...input 
         type={shown ? 'text' : 'password'}
         className={`field w-full pr-11! ${SIZE[size]} ${className}`}
       />
-      <button
-        type="button"
-        aria-label={label}
-        title={label}
-        disabled={disabled}
-        onClick={() => setShown(!shown)}
-        className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-full text-secondary hover:text-ink focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none disabled:opacity-60"
-      >
-        <Icon className="size-5" aria-hidden />
-      </button>
+      <Tooltip content={label}>
+        <button
+          type="button"
+          aria-label={label}
+          disabled={disabled}
+          onClick={() => setShown(!shown)}
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-full text-secondary hover:text-ink focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none disabled:opacity-60"
+        >
+          <Icon className="size-5" aria-hidden />
+        </button>
+      </Tooltip>
     </span>
   );
 }

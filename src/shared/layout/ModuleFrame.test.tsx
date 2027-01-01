@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createStoredWidth } from '../lib/storedWidth';
 import { ModuleFrame } from './ModuleFrame';
 import { SIDEBAR_MAX, SIDEBAR_MIN, useSidebarCollapsed, useSidebarWidth } from './sidebarWidth';
 
@@ -104,6 +105,29 @@ describe('thanh bên co giãn', () => {
     const { container } = show(false);
     expect(screen.queryByRole('separator')).not.toBeInTheDocument();
     expect(container.querySelector('aside')!.style.width).toBe('256px');
+  });
+});
+
+describe('thanh bên có khoảng độ rộng riêng', () => {
+  const size = { useWidth: createStoredWidth('test-sidebar', { min: 200, max: 480, initial: 288 }), min: 200, max: 480, initial: 288, step: 16 };
+  const showWide = () =>
+    render(
+      <ModuleFrame title="Notes" heading="Notes" sidebar={() => <p>Cây</p>} sidebarResizable sidebarSize={size}>
+        nội dung
+      </ModuleFrame>,
+    );
+
+  it('dùng độ rộng, giới hạn và giá trị mặc định của module', async () => {
+    showWide();
+    expect(width()).toBe('288px');
+    expect(handle()).toHaveAttribute('aria-valuemin', '200');
+    expect(handle()).toHaveAttribute('aria-valuemax', '480');
+    await press('{End}');
+    expect(width()).toBe('480px');
+    await userEvent.dblClick(handle());
+    expect(width()).toBe('288px');
+    // Không đụng độ rộng thanh bên của module khác.
+    expect(useSidebarWidth.getState().width).toBe(SIDEBAR_MAX);
   });
 });
 

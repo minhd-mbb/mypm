@@ -207,3 +207,30 @@ describe('Lịch theo mục đang chọn', () => {
     expect(screen.getByRole('combobox', { name: 'Gán cho' })).toHaveValue('s1-p1');
   });
 });
+
+describe('Recurring ở MyPM', () => {
+  const hint = /công việc lặp lại đang gán cho Project/;
+  const assigned = (...itemIds: string[]) => {
+    api.recurring = Object.fromEntries(itemIds.map((itemId, i) => [`r${i}`, task({ id: `r${i}`, itemId, start: MONTH_START })]));
+  };
+
+  it('báo số việc gán Project đang không hiện', async () => {
+    assigned('s1-p1', 's1-p1', 's1');
+    show();
+    expect(await screen.findByText(/^2 công việc lặp lại đang gán cho Project/)).toBeInTheDocument();
+  });
+
+  it('đang chọn Project, hoặc không có việc bị ẩn: không báo', async () => {
+    assigned('s1-p1');
+    const { unmount } = show('?scope=s1-p1');
+    await waitForBadges(/./);
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+    unmount();
+
+    useRecurring.setState({ tasks: {}, marks: {}, range: null, loadError: false });
+    assigned('s1');
+    show();
+    await waitForBadges(/./);
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
+  });
+});

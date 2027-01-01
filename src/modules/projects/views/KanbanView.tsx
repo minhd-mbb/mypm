@@ -11,7 +11,7 @@ import { RemoveToday } from '../components/TodayButton';
 import { useStatusChanger } from '../components/useStatusChange';
 import { dropSlot, placeAmong, sameList, stepAmong } from '../domain/order';
 import { progressPercent, type Tree } from '../domain/tree';
-import { isClosed, STATUS_LABEL, type Computed, type Status } from '../domain/types';
+import { isClosed, STATUS_LABEL, TYPE_LABEL, type Computed, type Status } from '../domain/types';
 import { useProjectRoute } from '../routing';
 import { useData } from '../store/data';
 import { todayOrder } from '../domain/today';
@@ -49,6 +49,9 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
   const cards = scopeId && tree.byId[scopeId] ? childrenOf(scopeId) : visibleRoots;
   const inColumn = (status: Status) => cards.filter((id) => tree.byId[id].status === status);
   const childless = !!scopeId && tree.byId[scopeId]?.childIds.length === 0;
+  // Nói rõ card đang là cấp nào: ở MyPM chỉ thấy Space, dễ tưởng thiếu việc.
+  const levels = [...new Set(cards.map((id) => TYPE_LABEL[tree.byId[id].type]))].join(', ');
+  const deeper = cards.some((id) => tree.byId[id].childIds.length > 0);
 
   const board = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
@@ -165,7 +168,15 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 px-3 py-2">
-        <PathBar />
+        <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3">
+          <PathBar />
+          {levels && (
+            <p className="text-xs text-muted">
+              {`Thẻ: cấp ${levels}`}
+              {deeper && '. Chọn một mục ở cây bên trái để xem cấp dưới.'}
+            </p>
+          )}
+        </div>
         <StatusLegend />
       </div>
       <div ref={board} className="flex min-h-0 flex-1 items-stretch overflow-auto border-t border-line">

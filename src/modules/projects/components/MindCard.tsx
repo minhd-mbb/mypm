@@ -51,7 +51,7 @@ export function MindCard({ state, content }: { state: MindState; content: MindCo
     <div
       data-card={item?.id}
       data-selected={selected}
-      className={`group relative flex flex-col justify-center gap-1 rounded-xl border bg-white px-3 dark:bg-slate-900 ${context ? 'border-dashed text-muted' : tone.row || 'shadow-sm'} ${border}`}
+      className={`group relative flex flex-col justify-center gap-1 rounded-xl border bg-surface px-3 ${context ? 'border-dashed text-muted' : tone.row || 'shadow-sm'} ${border}`}
       style={{ width: NODE_W, height: NODE_H }}
     >
       {item ? (
@@ -61,7 +61,7 @@ export function MindCard({ state, content }: { state: MindState; content: MindCo
             <ItemTitle item={item} className={tone.name} autoEdit={editing} onEdited={onEdited} onSelect={onSelect} />
             <UrgentFlag node={item} compact />
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+          <div className="flex items-center gap-1.5 text-[11px] text-muted">
             <TypeBadge type={item.type} />
             <span className="tabular-nums">
               {item.start || item.end ? `${formatShort(item.start)} – ${formatShort(item.end)}` : 'Chưa đặt ngày'}

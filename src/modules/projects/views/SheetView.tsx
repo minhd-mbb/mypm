@@ -62,7 +62,7 @@ const SORTABLE: Partial<Record<SheetField, SortKey>> = {
 };
 
 const INPUT =
-  'block min-h-8 w-full min-w-0 bg-transparent px-1 py-1 outline-none focus:bg-surface focus:ring-2 focus:ring-focus focus:ring-inset disabled:text-muted';
+  'block min-h-8 w-full min-w-0 text-ellipsis bg-transparent px-1 py-1 outline-none focus:bg-surface focus:ring-2 focus:ring-focus focus:ring-inset disabled:text-muted';
 
 interface CellProps {
   field: SheetField;

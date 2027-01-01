@@ -145,24 +145,27 @@ function ViewPage() {
       sidebar={(onNavigate) => <Sidebar tree={tree} onNavigate={onNavigate} />}
       sidebarResizable
       heading={
-        <nav aria-label="Phạm vi" className="flex min-w-0 items-center gap-1 text-sm">
-          {crumbs.length === 0 && <span className="font-semibold">MyPM</span>}
-          {crumbs.map((p, i) => {
-            const last = i === crumbs.length - 1;
-            return (
-              <span key={p.id} className={`min-w-0 items-center gap-1 ${last ? 'flex' : 'hidden md:flex'}`}>
-                {i > 0 && <span className="hidden text-muted md:inline">/</span>}
-                <button
-                  type="button"
-                  className={`cursor-pointer truncate hover:underline ${last ? 'font-semibold' : 'text-secondary'}`}
-                  onClick={() => setScope(p.id)}
-                >
-                  {p.name}
-                </button>
-              </span>
-            );
-          })}
-        </nav>
+        <>
+          <h1 className="sr-only">{`Dự án: ${VIEWS[view].label}`}</h1>
+          <nav aria-label="Phạm vi" className="flex min-w-0 items-center gap-1 text-sm">
+            {crumbs.length === 0 && <span className="font-semibold">MyPM</span>}
+            {crumbs.map((p, i) => {
+              const last = i === crumbs.length - 1;
+              return (
+                <span key={p.id} className={`min-w-0 items-center gap-1 ${last ? 'flex' : 'hidden md:flex'}`}>
+                  {i > 0 && <span className="hidden text-muted md:inline">/</span>}
+                  <button
+                    type="button"
+                    className={`cursor-pointer truncate hover:underline ${last ? 'font-semibold' : 'text-secondary'}`}
+                    onClick={() => setScope(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                </span>
+              );
+            })}
+          </nav>
+        </>
       }
       actions={<ViewLinks placement="header" />}
       bottomNav={<ViewLinks placement="bottom" />}

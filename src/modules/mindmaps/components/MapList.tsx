@@ -4,6 +4,7 @@ import { NavLink, useMatch, useNavigate } from 'react-router';
 import { Button } from '../../../shared/ui/Button';
 import { Dialog } from '../../../shared/ui/Dialog';
 import { Pencil, Plus, Trash2 } from '../../../shared/ui/icons';
+import { Tooltip } from '../../../shared/ui/Tooltip';
 import { isName, MAX_NAME } from '../domain/doc';
 import { useMaps } from '../store/maps';
 import type { MapSummary } from '../sync/api';
@@ -79,12 +80,16 @@ export function MapList({ onNavigate }: { onNavigate: () => void }) {
                 >
                   {map.name}
                 </NavLink>
-                <button type="button" className={ACTION} aria-label={`Đổi tên bản vẽ ${map.name}`} title="Đổi tên" onClick={() => setRenaming(map.id)}>
-                  <Pencil className="size-3.5" aria-hidden />
-                </button>
-                <button type="button" className={ACTION} aria-label={`Xóa bản vẽ ${map.name}`} title="Xóa" onClick={() => setRemoving(map)}>
-                  <Trash2 className="size-3.5" aria-hidden />
-                </button>
+                <Tooltip content="Đổi tên">
+                  <button type="button" className={ACTION} aria-label={`Đổi tên bản vẽ ${map.name}`} onClick={() => setRenaming(map.id)}>
+                    <Pencil className="size-3.5" aria-hidden />
+                  </button>
+                </Tooltip>
+                <Tooltip content="Xóa">
+                  <button type="button" className={ACTION} aria-label={`Xóa bản vẽ ${map.name}`} onClick={() => setRemoving(map)}>
+                    <Trash2 className="size-3.5" aria-hidden />
+                  </button>
+                </Tooltip>
               </>
             )}
           </li>

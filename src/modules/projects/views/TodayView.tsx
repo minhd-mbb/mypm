@@ -270,9 +270,12 @@ function TodayCard({ tree, node, path, onOpen, onHistory, onLocate, holidays, ha
   // Ngày nằm ngoài khung card: hai bên; màn hình hẹp thì một dòng phía trên.
   return (
     <li data-item={node.id} className="grid grid-cols-2 items-start gap-x-2 gap-y-1 text-sm sm:grid-cols-[3rem_minmax(0,1fr)_5rem]">
-      <span data-start title="Ngày bắt đầu" className="text-xs text-secondary tabular-nums sm:pt-4 sm:text-right">
-        {formatShort(node.start)}
-      </span>
+      <Tooltip content="Ngày bắt đầu">
+        <span data-start className="text-xs text-secondary tabular-nums sm:pt-4 sm:text-right">
+          <span className="sr-only">Bắt đầu </span>
+          {formatShort(node.start)}
+        </span>
+      </Tooltip>
       <div
         data-card
         className={`order-last col-span-2 min-w-0 sm:order-none sm:col-span-1 rounded-xl border border-line bg-surface ${tone.row} ${dragging ? 'opacity-50' : ''} ${
@@ -324,14 +327,19 @@ function TodayCard({ tree, node, path, onOpen, onHistory, onLocate, holidays, ha
       </div>
       {hasChildren && open(node.id) && <div className="border-t border-line py-1">{branch(node.childIds, 0)}</div>}
       </div>
-      <span data-end title="Ngày kết thúc" className="text-right text-xs text-secondary tabular-nums sm:pt-4 sm:text-left">
-        {formatShort(node.end)}
+      <span data-end className="text-right text-xs text-secondary tabular-nums sm:pt-4 sm:text-left">
+        <span className="sr-only">Kết thúc </span>
+        <Tooltip content="Ngày kết thúc">
+          <span>{formatShort(node.end)}</span>
+        </Tooltip>
         {left !== null && (
           <>
             {' '}
-            <span title="Số ngày làm việc còn lại" className={overdue ? 'font-bold text-danger' : undefined}>
-              ({left})
-            </span>
+            <Tooltip content="Số ngày làm việc còn lại">
+              <span className={overdue ? 'font-bold text-danger' : undefined}>
+                ({left})<span className="sr-only"> ngày làm việc còn lại</span>
+              </span>
+            </Tooltip>
           </>
         )}
       </span>

@@ -2,7 +2,7 @@ import { Dialog } from '../../../shared/ui/Dialog';
 import { countInside } from '../domain/folders';
 import { useFolders } from '../store/folders';
 import type { Target } from './moving';
-import { UNTITLED } from './NoteList';
+import { UNTITLED } from './NoteTree';
 
 /** Xác nhận xóa hẳn; folder có nội dung thì nêu số bị xóa theo. */
 export function DeleteDialog({ target, onConfirm, onClose }: { target: Target; onConfirm: () => void; onClose: () => void }) {

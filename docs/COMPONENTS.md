@@ -155,7 +155,8 @@ float message.
 
 `shared/ui/Tooltip.tsx`: `content: string`, `children` (một phần tử nhận focus), `side?`
 `'top'` \| `'bottom'` \| `'left'` \| `'right'` (mặc định `'top'`), `disabled?` (tạm không hiện nhãn, không dựng lại
-nút; dùng khi có bảng khác đang mở cạnh nút).
+nút; dùng khi có bảng khác đang mở cạnh nút). `content` rộng tối đa 320px, xuống dòng ở `\n`. Muốn hiện khi trỏ vào một
+vùng bọc radio hoặc checkbox ẩn thì đặt quanh cả `<label>`, không quanh ô ẩn.
 
 ## PasswordInput
 
@@ -300,6 +301,7 @@ Notes rê chuột hiện bảng folder); nhận `className` của mục và `onN
 hẹp vẫn dùng liên kết thường.
 
 `shared/layout/ModuleFrame.tsx`, khung chung của mọi module. Header luôn có nút đổi theme, xoay vòng theo `THEMES` (`shared/theme.ts`).
+Nội dung nằm trong `<main id={MAIN_ID}>`, đích của liên kết bỏ qua ở `app/App.tsx`; `heading` của mỗi màn chứa một `h1`.
 
 | Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|
@@ -307,6 +309,7 @@ hẹp vẫn dùng liên kết thường.
 | `heading`, `children` | `ReactNode` | bắt buộc | Header trái, nội dung |
 | `sidebar?` | `(onNavigate) => ReactNode` | | Gọi `onNavigate` sau khi chọn để đóng menu trượt |
 | `sidebarResizable?` | `boolean` | `false` | Kéo được 160–256px; có nút ẩn, hiện thanh bên trên màn hình rộng (nhớ trên trình duyệt) |
+| `sidebarSize?` | `SidebarSize` | `SIDEBAR_SIZE` | Khoảng độ rộng riêng của module: `{ useWidth, min, max, initial, step }`, `useWidth` tạo bằng `createStoredWidth`. Truyền hằng số (Notes: 200–480px). Chỉ dùng khi `sidebarResizable` |
 | `actions?`, `bottomNav?` | `ReactNode` | | Header phải; thanh dưới trên điện thoại |
 
 ## NotFoundPage

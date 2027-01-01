@@ -335,7 +335,7 @@ thành **Recurring**, chức năng giữ nguyên.
 | NAV-02 | Màn hình rộng: ẩn, hiện cây thư mục của module Dự án bằng nút ở dòng tiêu đề và ở header; nhớ trên trình duyệt |
 | NAV-03 | Thanh bên trái (trên avatar; điện thoại: trong menu) có nút phóng to, về 100%, thu nhỏ (80–150%) và toàn màn hình; nhớ trên trình duyệt. Trình duyệt không cho tự vào toàn màn hình khi tải trang: nếu lần trước đang bật thì bật lại ở cú bấm đầu tiên. Khung vẽ Mindmap giữ cỡ riêng |
 | UIX-02 | Mọi nút dạng viên thuốc, không viền, chữ IN HOA, icon Phosphor bên phải |
-| UIX-03 | Ô nhập trong form giữ cỡ thường; ô chọn (dropdown) cùng dạng viên thuốc với nút; Mô tả là một dòng, tối đa 256 ký tự |
+| UIX-03 | Ô nhập trong form giữ cỡ thường; ô chọn (dropdown) cùng dạng viên thuốc với nút; Mô tả là dữ liệu một dòng, tối đa 256 ký tự; bảng chi tiết và bảng tạo mới tự xuống dòng khi hiển thị, Enter không tạo dòng mới |
 | UIX-04 | Cột Today của Kanban: khung ngoài như các cột khác, khung chứa card nền đậm hơn các cột khác, ở mọi theme |
 | UIX-05 | Cây thư mục bên trái, Danh sách và Gantt có đường chấm nối cha con, mở, đóng bằng dấu `+`/`−`; Danh sách có cột khoanh riêng ngay sau cột TT (Folder mode không kẻ đường) |
 | UIX-06 | Nút chọn view trên cùng chỉ có icon, trỏ vào hiện ngay tên view ở bên trái icon; thanh dưới trên điện thoại giữ chữ |
@@ -444,14 +444,15 @@ Sơ đồ cây tự do, không gắn với Space, Project hay công việc. Chi 
 ### 3.23. Notes — Đã làm (local)
 
 Khu ghi chép riêng của từng người, tổ chức như folder trên Windows. Chi tiết:
-[thiết kế](../docs/superpowers/specs/2026-12-15-notes-design.md).
+[thiết kế](../docs/superpowers/specs/2026-12-15-notes-design.md),
+[thiết kế một thanh bên](../docs/superpowers/specs/2027-01-01-notes-mot-thanh-ben-design.md).
 
 | ID | Yêu cầu |
 |---|---|
 | NOTE-01 | Module **Notes** ở menu bên trái, dưới Free mindmap. Bấm icon vào folder gốc; rê chuột (hoặc phím mũi tên) hiện bảng các folder cấp 1 |
 | NOTE-02 | Note và folder của ai người đó thấy và dùng, kể cả Superadmin cũng không xem được của người khác; viewer vẫn dùng được note của mình |
 | NOTE-03 | Folder tối đa 3 cấp dưới gốc; note đặt được ở gốc và mọi cấp. Tối đa 200 folder, 1.000 note mỗi người |
-| NOTE-04 | Ba cột (cây folder, nội dung folder, trình soạn): tạo, đổi tên, chuyển (kéo thả hoặc hộp thoại), xóa hẳn có xác nhận; đường dẫn phân cấp; sắp theo Tên hoặc Ngày sửa |
+| NOTE-04 | Hai cột: **một cây trên thanh bên gồm folder và note** (kéo đổi độ rộng 200–480 px, ẩn hiện được), và trình soạn. Tạo, đổi tên, chuyển (kéo thả hoặc hộp thoại), xóa hẳn có xác nhận; đường dẫn phân cấp trên header; sắp theo Tên hoặc Ngày sửa. Folder đóng sẵn, note của folder chỉ tải khi mở; folder đã mở được nhớ |
 | NOTE-05 | Soạn thảo WYSIWYG có bảng; vùng gõ có màu nền riêng và cột số dòng bên trái (mỗi dòng gõ Enter, hàng bảng, dòng khối mã một số); nội dung tối đa 200 KB, không có ảnh và file đính kèm |
 | NOTE-06 | Mỗi note có tiêu đề (tối đa 200 ký tự) và nội dung; chỉ lưu định dạng trong danh sách cho phép |
 | NOTE-07 | Tự lưu sau 15 giây không sửa (tối đa 60 giây), nút **Save** và `Ctrl+S` lưu ngay; bản đã sửa hoặc xóa ở nơi khác thì không ghi đè: báo và cho **Tải lại** |
@@ -468,7 +469,7 @@ Khu ghi chép riêng của từng người, tổ chức như folder trên Window
 | NOTE-18 | Zoom trong khung: ba nút **Thu nhỏ**, **Về 100%**, **Phóng to** (bước 1,25 lần, từ 0,25 đến 2) chỉ tác động lên các hình bên trong khung, có cả khi xem và khi sửa; mức zoom không lưu vào note |
 | NOTE-19 | Công cụ **Textbox**: ô chữ tự do (tối đa 100 ô, mỗi ô tối đa 200 ký tự, rộng 40–600) dùng làm nhãn hoặc chú thích; không có điểm nối; bấm nút để thêm ở giữa vùng nhìn, kéo để dời, kéo điểm giữa cạnh phải để đổi rộng, bấm đúp để gõ, `Delete`, `Ctrl+D` như hình |
 | NOTE-20 | Bảng nhỏ của textbox: đậm (bật/tắt), nghiêng, gạch chân, màu chữ, giảm/tăng cỡ chữ (10–32, bước 2), màu nền ô (6 màu hoặc không màu), nhân bản, xóa |
-| NOTE-21 | Danh sách note hiện ngày giờ cập nhật (`dd/MM/yyyy HH:mm`) sau tiêu đề, căn phải; nút **Folder mới**, **Note mới** chỉ có icon, cùng dòng với đường dẫn folder; nhóm sắp xếp có chữ **Sắp xếp** |
+| NOTE-21 | Dòng note trên cây: tên tối đa 2 dòng, ngày giờ cập nhật (`dd/MM/yyyy HH:mm`) ở dòng dưới; dòng folder hiện số note nằm trực tiếp. Nút **Folder mới**, **Note mới** chỉ có icon, cùng hàng với nhóm **Sắp xếp**, tạo trong folder đang chọn |
 
 ---
 

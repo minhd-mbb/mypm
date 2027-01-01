@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { useSession } from '../../shared/auth/session';
 import { NotFoundPage } from '../../shared/layout/NotFoundPage';
@@ -6,6 +6,7 @@ import { THEMES, useTheme } from '../../shared/theme';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import { THEME_ICONS } from '../../shared/ui/themeIcons';
+import { fetchDbTarget } from '../projects';
 import { SettingsFrame } from './components/SettingsFrame';
 
 const UsersRoutes = lazy(() => import('./views/UsersRoutes'));
@@ -14,7 +15,7 @@ const HolidaysPage = lazy(() => import('./views/HolidaysPage').then((m) => ({ de
 function Page({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
     <SettingsFrame title={title}>
-      <section className="max-w-xl space-y-3 rounded-xl border border-line bg-surface p-5">
+      <section className="mx-auto max-w-xl space-y-3 rounded-xl border border-line bg-surface p-5">
         <p className="text-sm text-secondary">{description}</p>
         {children}
       </section>
@@ -48,11 +49,24 @@ function AppearancePage() {
 }
 
 function DataPage() {
+  const [target, setTarget] = useState<Awaited<ReturnType<typeof fetchDbTarget>>>(null);
+  useEffect(() => {
+    let active = true;
+    void fetchDbTarget().then((value) => active && setTarget(value));
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <Page title="Dữ liệu" description="Dữ liệu dự án được lưu trong database, qua API.">
-      <p className="text-sm text-body">
-        Nạp lại dữ liệu mẫu bằng lệnh trên máy chạy ứng dụng: <code>npm run db:seed -- --reset</code>.
-      </p>
+      {/* Lệnh nạp mẫu xóa dữ liệu: chỉ đưa ra khi API đang dùng database trên máy. */}
+      {target === 'local' ? (
+        <p className="text-sm text-body">
+          Nạp lại dữ liệu mẫu bằng lệnh trên máy chạy ứng dụng: <code>npm run db:seed -- --reset</code>.
+        </p>
+      ) : (
+        target && <p className="text-sm text-body">Dữ liệu được quản lý trên máy chủ, ở đây không có thao tác nào.</p>
+      )}
     </Page>
   );
 }

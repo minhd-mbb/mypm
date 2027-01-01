@@ -1,6 +1,6 @@
 /* Token màu của MyPM (UI-DESIGN.md mục 1). Giá trị hex chỉ khai báo ở file này. */
 :root {
-  --color-bg-page: #f8fafc;
+  --color-bg-page: #f3f5f9;
   --color-bg-editor: #fdf8e3;
   --color-bg-surface: #ffffff;
   --color-bg-hover: #f1f5f9;
@@ -11,6 +11,9 @@
   --color-bg-overlay: rgba(2, 6, 23, 0.4);
   --color-border-default: #e2e8f0;
   --color-border-strong: #cbd5e1;
+  /* Viền ô nhập: đạt 3:1 để nhận ra được ô. */
+  --color-border-input: #7c8aa0;
+  --ui-field-border-hover: #55647c;
   /* Viền cho bảng số liệu dày: đủ đậm để tách ô trên nền trắng. */
   --color-border-contrast: #94a3b8;
   --color-border-focus: #4f46e5;
@@ -72,8 +75,11 @@
   --color-bg-bar: #1c273a;
   --color-bg-selected: #312e81;
   --color-bg-overlay: rgba(2, 6, 23, 0.6);
-  --color-border-default: #1e293b;
+  --color-border-default: #263449;
   --color-border-strong: #334155;
+  /* Viền ô nhập: đạt 3:1 để nhận ra được ô. */
+  --color-border-input: #64748b;
+  --ui-field-border-hover: #94a3b8;
   --color-border-contrast: #475569;
   --color-border-focus: #818cf8;
   --color-text-primary: #f1f5f9;
@@ -129,6 +135,9 @@
   --color-bg-overlay: rgba(10, 10, 16, 0.6);
   --color-border-default: #4d3d33;
   --color-border-strong: #67534a;
+  /* Viền ô nhập: đạt 3:1 để nhận ra được ô. */
+  --color-border-input: #9a8272;
+  --ui-field-border-hover: #bda594;
   --color-border-contrast: #8a7264;
   --color-border-focus: #e3bd9a;
   --color-text-primary: #f5e9dd;
@@ -197,6 +206,9 @@
   --color-bg-overlay: rgba(20, 20, 19, 0.4);
   --color-border-default: #c3c3c0;
   --color-border-strong: #ababa7;
+  /* Viền ô nhập: đạt 3:1 để nhận ra được ô. */
+  --color-border-input: #6e6e6a;
+  --ui-field-border-hover: #4d4d49;
   --color-border-contrast: #82827e;
   --color-border-focus: #4a5058;
   --color-text-primary: #1f1f1e;
@@ -214,7 +226,7 @@
   --color-bg-letter: #cbcbc9;
   --color-status-todo-bg: #d0d0ce;
   --color-status-todo-text: #3c3e42;
-  --color-status-todo-border: #66686c;
+  --color-status-todo-border: #5f6165;
   --color-status-progress-bg: #cad1da;
   --color-status-progress-text: #25406b;
   --color-status-progress-border: #3f5a86;
@@ -223,7 +235,7 @@
   --color-status-done-border: #3a6b49;
   --color-status-cancelled-bg: #d6d3bf;
   --color-status-cancelled-text: #55450f;
-  --color-status-cancelled-border: #7a6626;
+  --color-status-cancelled-border: #736021;
   --color-status-pending-bg: #d2cdd9;
   --color-status-pending-text: #43326b;
   --color-status-pending-border: #65528f;
@@ -280,6 +292,7 @@
   --color-overlay: var(--color-bg-overlay);
   --color-line: var(--color-border-default);
   --color-line-strong: var(--color-border-strong);
+  --color-input: var(--color-border-input);
   --color-line-contrast: var(--color-border-contrast);
   --color-focus: var(--color-border-focus);
   --color-ink: var(--color-text-primary);

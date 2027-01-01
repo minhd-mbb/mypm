@@ -15,6 +15,23 @@ export const useSidebarWidth = createStoredWidth('mypm-sidebar-width', {
   initial: SIDEBAR_MAX,
 });
 
+/** Khoảng độ rộng của một thanh bên và nơi nhớ độ rộng đã kéo. */
+export interface SidebarSize {
+  useWidth: typeof useSidebarWidth;
+  min: number;
+  max: number;
+  initial: number;
+  step: number;
+}
+
+export const SIDEBAR_SIZE: SidebarSize = {
+  useWidth: useSidebarWidth,
+  min: SIDEBAR_MIN,
+  max: SIDEBAR_MAX,
+  initial: SIDEBAR_MAX,
+  step: SIDEBAR_STEP,
+};
+
 export const useSidebarCollapsed = create<{ collapsed: boolean; setCollapsed: (collapsed: boolean) => void }>()(
   persist((set) => ({ collapsed: false, setCollapsed: (collapsed) => set({ collapsed }) }), {
     name: 'mypm-sidebar-collapsed',

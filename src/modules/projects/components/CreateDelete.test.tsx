@@ -97,6 +97,9 @@ describe('bảng thêm mới', () => {
 
   it('Save tạo mục, đóng bảng, mở nhánh cha', async () => {
     await start();
+    // Save nằm ở chân bảng, luôn thấy khi form dài; vẫn gửi đúng form này.
+    expect(button('Save').closest('form')).toBeNull();
+    expect((button('Save') as HTMLButtonElement).form).not.toBeNull();
     await userEvent.type(field('Tên'), '  Việc mới  ');
     await click(button('Save'));
     await waitFor(() => expect(panel()).not.toBeInTheDocument());

@@ -38,7 +38,7 @@ export function RecurrenceField({ value, start, onChange }: Props) {
 
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-1 text-xs font-medium text-slate-500">Lặp lại</legend>
+      <legend className="mb-1 text-xs font-medium text-muted">Lặp lại</legend>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm">Lặp lại mỗi</span>
         <input

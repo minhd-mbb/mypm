@@ -62,31 +62,31 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
   });
   const chain = () => editor.chain().focus();
 
-  const groups: Command[][] = [
-    [
+  const groups: { name: string; commands: Command[] }[] = [
+    { name: 'Lịch sử', commands: [
       { label: 'Hoàn tác', face: <Undo className={ICON} />, run: () => chain().undo().run(), disabled: !at.undo },
       { label: 'Làm lại', face: <Redo className={ICON} />, run: () => chain().redo().run(), disabled: !at.redo },
-    ],
-    [
+    ] },
+    { name: 'Kiểu đoạn', commands: [
       { label: 'Đoạn văn', face: 'Đoạn', run: () => chain().setParagraph().run(), active: at.paragraph },
       { label: 'Tiêu đề 1', face: 'H1', run: () => chain().toggleHeading({ level: 1 }).run(), active: at.h1 },
       { label: 'Tiêu đề 2', face: 'H2', run: () => chain().toggleHeading({ level: 2 }).run(), active: at.h2 },
       { label: 'Tiêu đề 3', face: 'H3', run: () => chain().toggleHeading({ level: 3 }).run(), active: at.h3 },
-    ],
-    [
+    ] },
+    { name: 'Kiểu chữ', commands: [
       { label: 'Đậm', face: <Bold className={ICON} />, run: () => chain().toggleBold().run(), active: at.bold },
       { label: 'Nghiêng', face: <Italic className={ICON} />, run: () => chain().toggleItalic().run(), active: at.italic },
       { label: 'Gạch chân', face: <Underline className={ICON} />, run: () => chain().toggleUnderline().run(), active: at.underline },
       { label: 'Gạch ngang', face: <Strikethrough className={ICON} />, run: () => chain().toggleStrike().run(), active: at.strike },
-    ],
-    [
+    ] },
+    { name: 'Khối', commands: [
       { label: 'Danh sách chấm', face: <ListBullets className={ICON} />, run: () => chain().toggleBulletList().run(), active: at.bullet },
       { label: 'Danh sách số', face: <ListNumbers className={ICON} />, run: () => chain().toggleOrderedList().run(), active: at.ordered },
       { label: 'Danh sách việc', face: <ListChecks className={ICON} />, run: () => chain().toggleTaskList().run(), active: at.task },
       { label: 'Trích dẫn', face: <Quotes className={ICON} />, run: () => chain().toggleBlockquote().run(), active: at.quote },
       { label: 'Khối mã', face: <Code className={ICON} />, run: () => chain().toggleCodeBlock().run(), active: at.code },
-    ],
-    [
+    ] },
+    { name: 'Chèn', commands: [
       { label: 'Liên kết', face: <LinkSimple className={ICON} />, run: () => setLinking(true), active: at.link },
       { label: 'Đường kẻ', face: <Minus className={ICON} />, run: () => chain().setHorizontalRule().run() },
       {
@@ -96,7 +96,7 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
         disabled: at.table,
       },
       { label: 'Chèn biểu đồ', face: <Diagram className={ICON} />, run: () => chain().insertDiagram().run() },
-    ],
+    ] },
   ];
   const table: Command[] = [
     { label: 'Thêm dòng', face: 'Thêm dòng', run: () => chain().addRowAfter().run() },
@@ -108,7 +108,7 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
     { label: 'Dòng tiêu đề', face: 'Dòng tiêu đề', run: () => chain().toggleHeaderRow().run() },
     { label: 'Xóa bảng', face: 'Xóa bảng', run: () => chain().deleteTable().run() },
   ];
-  if (at.table) groups.push(table);
+  if (at.table) groups.push({ name: 'Bảng', commands: table });
 
   return (
     <>
@@ -117,20 +117,31 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
       <div
         role="toolbar"
         aria-label="Định dạng"
-        className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-1"
+        className="shrink-0 border-b border-line bg-surface px-3 py-1"
         onMouseDown={(event) => event.preventDefault()}
       >
-        {groups.map((group) => (
-          <div key={group[0].label} className="flex flex-wrap items-center gap-0.5">
-            {group.map(({ label, face, run, active, disabled }) => (
-              <Tooltip key={label} content={label}>
-                <ToolbarButton aria-label={label} aria-pressed={active} disabled={disabled} onClick={run}>
-                  {face}
-                </ToolbarButton>
-              </Tooltip>
-            ))}
-          </div>
-        ))}
+        {/*
+         * Vạch chia vẽ trong khe trước mỗi nhóm. Nhóm đứng đầu hàng (kể cả khi xuống dòng) có vạch nằm ngoài
+         * khung cắt nên không hiện; khung chừa 3px cho viền focus.
+         */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 [clip-path:inset(-3px)]">
+          {groups.map(({ name, commands }) => (
+            <div
+              key={name}
+              role="group"
+              aria-label={name}
+              className="relative flex flex-wrap items-center gap-0.5 before:absolute before:inset-y-1 before:-left-[5px] before:border-l before:border-line-strong"
+            >
+              {commands.map(({ label, face, run, active, disabled }) => (
+                <Tooltip key={label} content={label}>
+                  <ToolbarButton aria-label={label} aria-pressed={active} disabled={disabled} onClick={run}>
+                    {face}
+                  </ToolbarButton>
+                </Tooltip>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </>
   );
@@ -171,7 +182,7 @@ function LinkDialog({ editor, onClose }: { editor: Editor; onClose: () => void }
         <input
           autoFocus
           value={value}
-          className="min-h-10 rounded-md border border-line bg-surface px-2 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none"
+          className="ui-field min-h-10 px-2"
           onChange={(event) => {
             setValue(event.target.value);
             setError('');

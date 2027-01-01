@@ -69,11 +69,22 @@ describe('Danh sách: cột', () => {
     const { container } = show();
     const head = (text: string) => heads().find((th) => th.textContent === text)!;
     for (const text of ['Bắt đầu', 'Kết thúc']) expect(head(text).className).toContain('md:w-27');
-    expect(head('Check-In').className).toContain('w-17');
-    expect(head('Tiến độ').className).toContain('w-16');
+    expect(head('Check-In').className).toContain('w-15');
+    expect(head('Tiến độ').className).toContain('w-14');
     const area = container.querySelector('[data-reorder-area]')!;
     expect(area.className).toContain('md:min-w-[940px]');
     expect(area.className).not.toContain('1020');
+  });
+
+  // Ở 1280px bảng rộng khoảng 944px: các cột phụ cố định phải chừa cho tên ít nhất 220px.
+  it('cột phụ chừa đủ chỗ cho cột Công việc', () => {
+    show();
+    const fixed = heads()
+      .map((th) => /(?:^| )md:w-(\d+)/.exec(th.className)?.[1] ?? /(?:^| )w-(\d+)/.exec(th.className)?.[1])
+      .filter(Boolean)
+      .map((n) => Number(n) * 4);
+    expect(fixed).toHaveLength(10);
+    expect(944 - fixed.reduce((a, b) => a + b, 0)).toBeGreaterThanOrEqual(220);
   });
 
   it('nhãn cấp chỉ ẩn khi bảng hẹp hơn 1000px (quy tắc đang có hiệu lực vì bảng có thể hẹp tới 940px)', () => {

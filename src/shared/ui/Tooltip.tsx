@@ -22,7 +22,7 @@ export function Tooltip({ content, children, side = 'top', disabled }: TooltipPr
               side={side}
               sideOffset={4}
               collisionPadding={8}
-              className="z-[70] rounded-md bg-ink px-2 py-1 text-xs font-medium whitespace-nowrap text-surface"
+              className="z-[70] max-w-80 rounded-md bg-ink px-2 py-1 text-xs font-medium whitespace-pre-line text-surface"
             >
               {content}
             </RadixTooltip.Content>

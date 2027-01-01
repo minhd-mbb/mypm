@@ -13,7 +13,7 @@ import { useLoad } from '../store/useLoad';
 
 const WEEKDAY = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 const INPUT =
-  'min-h-10 rounded-lg border border-line bg-surface px-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none';
+  'min-h-10 rounded-lg border border-input bg-surface px-2 text-sm focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none';
 
 const shortDate = (iso: string) => iso.split('-').reverse().join('/');
 
@@ -69,7 +69,7 @@ export function HolidaysPage() {
 
   return (
     <SettingsFrame title="Ngày lễ">
-      <section className="max-w-2xl space-y-4">
+      <section className="mx-auto max-w-2xl space-y-4">
         <p className="text-sm text-secondary">Ngày lễ được đánh dấu như ngày nghỉ trong file Excel xuất từ Gantt.</p>
         <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-xs font-medium text-secondary">

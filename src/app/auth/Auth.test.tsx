@@ -428,3 +428,18 @@ describe('buộc đăng nhập lại', () => {
     expect(await popup()).toBeInTheDocument();
   });
 });
+
+describe('thanh trạng thái khi chưa đăng nhập', () => {
+  it('màn đăng nhập mang logo của ứng dụng', async () => {
+    openSignedOut('/login');
+    await screen.findByRole('button', { name: 'Đăng nhập' });
+    expect(document.querySelector('form img[src="/apps.png"]')).not.toBeNull();
+  });
+
+  it('màn đăng nhập không báo "Saved"', async () => {
+    useData.setState({ loadState: 'ready' });
+    openSignedOut('/login');
+    await screen.findByRole('button', { name: 'Đăng nhập' });
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+  });
+});

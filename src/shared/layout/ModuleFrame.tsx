@@ -7,7 +7,10 @@ import { THEME_ICONS } from '../ui/themeIcons';
 import { Tooltip } from '../ui/Tooltip';
 import { ShellContext } from './ShellContext';
 import { SidebarHandle } from './SidebarHandle';
-import { SIDEBAR_MAX, useSidebarCollapsed, useSidebarWidth } from './sidebarWidth';
+import { SIDEBAR_MAX, SIDEBAR_SIZE, useSidebarCollapsed, type SidebarSize } from './sidebarWidth';
+
+/** Đích của liên kết "Bỏ qua tới nội dung". */
+export const MAIN_ID = 'noi-dung';
 
 export interface ModuleFrameProps {
   /** Tên module, hiển thị đầu sidebar. */
@@ -16,6 +19,8 @@ export interface ModuleFrameProps {
   sidebar?: (onNavigate: () => void) => ReactNode;
   /** Cho kéo mép phải để thu nhỏ, hoặc ẩn hẳn thanh bên trên màn hình rộng. */
   sidebarResizable?: boolean;
+  /** Khoảng độ rộng riêng của module (khi co giãn được); bỏ trống thì dùng chung với các module khác. */
+  sidebarSize?: SidebarSize;
   /** Phần bên trái header (đường dẫn, tiêu đề). */
   heading: ReactNode;
   /** Phần bên phải header, trước nút đổi theme. */
@@ -30,6 +35,7 @@ export function ModuleFrame({
   title,
   sidebar,
   sidebarResizable = false,
+  sidebarSize = SIDEBAR_SIZE,
   heading,
   actions,
   bottomNav,
@@ -43,7 +49,7 @@ export function ModuleFrame({
   const NextIcon = THEME_ICONS[next.id];
   const switchLabel = `Chuyển sang giao diện ${next.label}`;
   const close = () => setMenuOpen(false);
-  const chosenWidth = useSidebarWidth((s) => s.width);
+  const chosenWidth = sidebarSize.useWidth((s) => s.width);
   const sidebarWidth = sidebarResizable ? chosenWidth : SIDEBAR_MAX;
   const stored = useSidebarCollapsed((s) => s.collapsed);
   const setCollapsed = useSidebarCollapsed((s) => s.setCollapsed);
@@ -71,7 +77,7 @@ export function ModuleFrame({
             )}
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">{sidebar(close)}</div>
-          {sidebarResizable && <SidebarHandle />}
+          {sidebarResizable && <SidebarHandle size={sidebarSize} />}
         </aside>
       )}
       <Drawer open={menuOpen} onClose={close} side="left" title="Menu">
@@ -110,7 +116,7 @@ export function ModuleFrame({
             </Button>
           </Tooltip>
         </header>
-        <main className="min-h-0 flex-1">{children}</main>
+        <main id={MAIN_ID} className="min-h-0 flex-1 outline-none">{children}</main>
         {bottomNav}
       </div>
     </div>

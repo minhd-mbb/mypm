@@ -69,12 +69,13 @@ function RecurringMonth({ scopeId, onOpen, onAdd }: MonthProps) {
   };
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto border-t border-slate-200 bg-white p-2 md:p-3 dark:border-slate-800 dark:bg-slate-900">
+    <div className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface p-2 md:p-3">
       <FullCalendar
         plugins={[dayGridPlugin, classicTheme]}
         initialView="dayGridMonth"
         locale={viLocale}
         buttonClass="toolbar-chip"
+        toolbarTitleClass="calendar-title"
         height="100%"
         headerToolbar={{ left: 'title', right: onAdd ? 'add today prev,next' : 'today prev,next' }}
         buttons={onAdd ? { add: { text: 'Thêm Công việc', click: onAdd } } : {}}
@@ -112,6 +113,11 @@ export default function RecurringView() {
   const { scopeId } = useProjectRoute();
   const items = useData((s) => s.items);
   const onAdd = useRole() === 'viewer' ? undefined : () => open(null, null);
+  const tasks = useRecurring((s) => s.tasks);
+  // Ở MyPM chỉ hiện việc gán Space: nói rõ phần còn lại ở đâu, để lưới trống không bị hiểu là mất dữ liệu.
+  const inProjects = scopeId
+    ? 0
+    : Object.values(tasks).filter((t) => t.itemId !== null && Object.hasOwn(items, t.itemId) && items[t.itemId].type === 'project').length;
 
   return (
     <div className="flex h-full flex-col">
@@ -135,6 +141,11 @@ export default function RecurringView() {
             Thử lại
           </Button>
         </div>
+      )}
+      {inProjects > 0 && (
+        <p className="mx-3 mb-2 text-sm text-secondary">
+          {`${inProjects} công việc lặp lại đang gán cho Project nên không hiện ở MyPM. Chọn Space hoặc Project ở cây bên trái để xem.`}
+        </p>
       )}
       {mode === 'month' ? (
         <RecurringMonth scopeId={scopeId} onOpen={open} onAdd={onAdd} />

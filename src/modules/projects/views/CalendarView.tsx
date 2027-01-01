@@ -7,10 +7,11 @@ import classicTheme from '@fullcalendar/react/themes/classic';
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { formatDate, formatShort, isoOfLocalDate, todayIso, weekday } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
+import { Tooltip } from '../../../shared/ui/Tooltip';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
-import { rowTone, StatusLegend, TypeBadge } from '../components/common';
+import { rowTone, StatusIcon, StatusLegend, TypeBadge } from '../components/common';
 import { weekWindow } from '../components/RecurringWeek';
 import { isFiltering, matchesFilter } from '../domain/filter';
 import { endMoveProblem, subtreeIds, type Tree } from '../domain/tree';
@@ -117,6 +118,7 @@ function Month({ due, onOpen }: Props) {
         initialView="dayGridMonth"
         locale={viLocale}
         buttonClass="toolbar-chip"
+        toolbarTitleClass="calendar-title"
         height="100%"
         headerToolbar={{ left: 'title', right: 'today prev,next' }}
         events={events}
@@ -126,17 +128,20 @@ function Month({ due, onOpen }: Props) {
           const node = byId.get(event.id);
           if (!node) return true;
           return (
-            <button
-              type="button"
-              data-end={node.id}
-              aria-label={summary(node)}
-              title={summary(node)}
-              className={`status-${node.status} flex w-full min-w-0 cursor-pointer items-center gap-1 rounded border-l-4 border-(--st-border) bg-hover px-1 text-left text-xs text-ink ${FOCUS} ${rowTone(node).row}`}
-              onClick={() => onOpen(node.id)}
-            >
-              <TypeBadge type={node.type} compact />
-              <span className={`truncate ${rowTone(node).name}`}>{node.name}</span>
-            </button>
+            <Tooltip content={summary(node)}>
+              <button
+                type="button"
+                data-end={node.id}
+                aria-label={summary(node)}
+                className={`status-${node.status} flex w-full min-w-0 cursor-pointer items-center gap-1 rounded border-l-4 border-(--st-border) bg-hover px-1 text-left text-xs text-ink ${FOCUS} ${rowTone(node).row}`}
+                onClick={() => onOpen(node.id)}
+              >
+                {/* Trạng thái không chỉ bằng màu: mỗi trạng thái một hình. */}
+                <StatusIcon status={node.status} decorative />
+                <TypeBadge type={node.type} compact />
+                <span className={`truncate ${rowTone(node).name}`}>{node.name}</span>
+              </button>
+            </Tooltip>
           );
         }}
       />
@@ -251,17 +256,20 @@ function Week({ due, onOpen }: Props) {
                     className={`text-center ${cellTone(day)} ${drag?.id === node.id && drag.over === day ? 'bg-selected!' : ''}`}
                   >
                     {node.end === day && (
-                      <button
-                        type="button"
-                        data-end={node.id}
-                        aria-label={summary(node)}
-                        title={summary(node)}
-                        className={`status-${node.status} inline-block size-4 rounded-full bg-(--st-border) align-middle ${FOCUS} ${
-                          rightsOf(node.id).edit ? 'cursor-grab' : 'cursor-pointer'
-                        } ${drag?.id === node.id ? 'relative z-20 cursor-grabbing! shadow-lg' : 'transition-transform duration-200'}`}
-                        style={drag?.id === node.id ? { transform: `translateX(${toCssPx(drag.dx)}px) scale(1.25)` } : undefined}
-                        {...dragProps(node)}
-                      />
+                      <Tooltip content={summary(node)}>
+                        <button
+                          type="button"
+                          data-end={node.id}
+                          aria-label={summary(node)}
+                          className={`inline-flex size-5 items-center justify-center rounded-full bg-surface align-middle ${FOCUS} ${
+                            rightsOf(node.id).edit ? 'cursor-grab' : 'cursor-pointer'
+                          } ${drag?.id === node.id ? 'relative z-20 cursor-grabbing! shadow-lg' : 'transition-transform duration-200'}`}
+                          style={drag?.id === node.id ? { transform: `translateX(${toCssPx(drag.dx)}px) scale(1.25)` } : undefined}
+                          {...dragProps(node)}
+                        >
+                          <StatusIcon status={node.status} size="md" decorative />
+                        </button>
+                      </Tooltip>
                     )}
                   </td>
                 ))}

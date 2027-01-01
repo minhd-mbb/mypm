@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useCanUse } from '../../../shared/auth/session';
 import { ModuleFrame } from '../../../shared/layout/ModuleFrame';
 import { addDays, formatShort, todayIso } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
+import { Tooltip } from '../../../shared/ui/Tooltip';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import {
@@ -46,9 +47,12 @@ function Row({ row, today, holidays }: { row: DueRow; today: string; holidays: R
         {blocker && <p className="truncate text-xs text-secondary">Chờ “{blocker}” xong</p>}
       </div>
       <StatusPill status={node.status} />
-      <span title="Hoàn thành" className="w-10 text-right text-xs text-secondary tabular-nums">
-        {leafProgress(node)}%
-      </span>
+      <Tooltip content="Hoàn thành">
+        <span className="w-10 text-right text-xs text-secondary tabular-nums">
+          <span className="sr-only">Hoàn thành </span>
+          {leafProgress(node)}%
+        </span>
+      </Tooltip>
       <span className="min-w-44 text-right text-xs text-secondary tabular-nums">
         {node.end ? formatShort(node.end) : 'Chưa có hạn'}
         {left !== null && (
@@ -147,9 +151,13 @@ export default function DueReportView() {
         <ReportTabs active="due" scope={wanted} />
         <div role="group" aria-label="Tiêu chí" className="flex shrink-0 flex-wrap gap-1 border-b border-line-contrast bg-surface px-3 py-2">
           {DUE_FILTERS.map(({ value, label }) => (
-            <ToolbarButton key={value} aria-pressed={value === filter} onClick={() => set('filter', value)}>
-              {`${label} ${value === 'stale' && unknown ? unknown : due[value].length}`}
-            </ToolbarButton>
+            <Fragment key={value}>
+              {/* Bốn mục đầu chia theo hạn; từ đây là các dấu hiệu cần chú ý. */}
+              {value === 'late-start' && <span role="separator" aria-orientation="vertical" className="mx-1 w-px self-stretch bg-line-strong" />}
+              <ToolbarButton aria-pressed={value === filter} onClick={() => set('filter', value)}>
+                {`${label} ${value === 'stale' && unknown ? unknown : due[value].length}`}
+              </ToolbarButton>
+            </Fragment>
           ))}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto bg-bar p-3">

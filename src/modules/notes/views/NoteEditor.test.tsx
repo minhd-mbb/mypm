@@ -50,6 +50,32 @@ beforeEach(() => {
   api.notes = { n1: note('Một'), n2: note('Hai') };
 });
 
+describe('giao diện trình soạn', () => {
+  it('số dòng và vùng gõ nằm chung một trang giấy canh giữa', async () => {
+    await show();
+    const paper = body().closest('.ui-reading-content')!;
+    expect(paper).toHaveClass('bg-editor');
+    expect(paper.querySelector('[data-line-numbers]')).not.toBeNull();
+  });
+
+  it('thanh định dạng chia nhóm có tên; đứng trong bảng thì thêm nhóm bảng', async () => {
+    await show();
+    const names = () =>
+      within(screen.getByRole('toolbar', { name: 'Định dạng' }))
+        .getAllByRole('group')
+        .map((group) => group.getAttribute('aria-label'));
+    expect(names()).toEqual(['Lịch sử', 'Kiểu đoạn', 'Kiểu chữ', 'Khối', 'Chèn']);
+    await userEvent.click(button('Chèn bảng'));
+    await waitFor(() => expect(names()).toEqual(['Lịch sử', 'Kiểu đoạn', 'Kiểu chữ', 'Khối', 'Chèn', 'Bảng']));
+  });
+
+  it('ô địa chỉ liên kết dùng kiểu ô nhập chung', async () => {
+    await show();
+    await userEvent.click(button('Liên kết'));
+    expect(screen.getByRole('textbox', { name: 'Địa chỉ liên kết' })).toHaveClass('ui-field');
+  });
+});
+
 describe('trình soạn note', () => {
   it('mở note: hiện tiêu đề, nội dung và không tự ghi lại', async () => {
     await show();
@@ -84,7 +110,7 @@ describe('trình soạn note', () => {
     await userEvent.type(title(), ' mới');
     await userEvent.keyboard('{Control>}s{/Control}');
     await waitFor(() => expect(api.notes.n1.title).toBe('Một mới'));
-    expect(within(screen.getByRole('list', { name: 'Nội dung folder' })).getByText('Một mới')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Cây folder' })).getByText('Một mới')).toBeInTheDocument();
   });
 
   it('toàn màn hình và Esc', async () => {
@@ -199,7 +225,7 @@ describe('trình soạn note', () => {
     await show();
     await userEvent.type(title(), ' sửa');
     expect(api.noteSaves).toEqual([]);
-    await userEvent.click(within(screen.getByRole('list', { name: 'Nội dung folder' })).getByRole('button', { name: 'Hai' }));
+    await userEvent.click(within(screen.getByRole('list', { name: 'Cây folder' })).getByRole('button', { name: 'Hai' }));
     await waitFor(() => expect(api.notes.n1.title).toBe('Một sửa'));
     await waitFor(() => expect(body()).toHaveTextContent('Nội dung Hai'));
     expect(title()).toHaveValue('Hai');
@@ -209,7 +235,7 @@ describe('trình soạn note', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await show('/notes');
     api.failReads = true;
-    await userEvent.click(within(screen.getByRole('list', { name: 'Nội dung folder' })).getByRole('button', { name: 'Một' }));
+    await userEvent.click(within(screen.getByRole('list', { name: 'Cây folder' })).getByRole('button', { name: 'Một' }));
     const retry = await screen.findByRole('button', { name: 'Thử lại' });
     api.failReads = false;
     await act(async () => retry.click());

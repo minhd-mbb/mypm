@@ -3,7 +3,7 @@ import { Dialog } from '../../../shared/ui/Dialog';
 import { childrenOf, depthOf } from '../domain/folders';
 import { useFolders } from '../store/folders';
 import { canMove, type Target } from './moving';
-import { UNTITLED } from './NoteList';
+import { UNTITLED } from './NoteTree';
 
 /** Chọn folder đích (dùng được bằng bàn phím); đích không hợp lệ bị khóa. */
 export function MoveDialog({ target, onMove, onClose }: { target: Target; onMove: (to: string | null) => void; onClose: () => void }) {

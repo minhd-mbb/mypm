@@ -90,7 +90,7 @@ export function CheckInHistory({ node, onClose }: { node: Computed; onClose: () 
               </p>
             )}
             <table className="w-full table-fixed border-collapse text-sm">
-              <thead className="text-[11px] text-slate-500 uppercase dark:text-slate-400">
+              <thead className="text-[11px] text-muted uppercase">
                 <tr className="text-left [&>th]:px-2 [&>th]:py-2 [&>th]:font-medium">
                   <th className="w-36">Ngày giờ</th>
                   <th>Ghi chú</th>

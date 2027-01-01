@@ -36,18 +36,12 @@ body {
 
 @layer components {
   .field {
-    @apply rounded-md border border-slate-300 bg-white px-2 py-1 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900;
+    @apply rounded-md border border-input bg-surface px-2 py-1 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus focus:ring-offset-1 focus:ring-offset-surface disabled:opacity-60;
   }
   /* Dấu * của ô bắt buộc; không nằm trong chữ của nhãn. Ô nhập mang `aria-required`. */
   .required::after {
     content: ' *';
     color: var(--color-bg-danger);
-  }
-  .btn {
-    @apply inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800;
-  }
-  .icon-btn {
-    @apply inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100;
   }
 }
 
@@ -82,6 +76,62 @@ body {
     --st-bg: var(--color-flag-urgent-bg);
     --st-text: var(--color-flag-urgent-text);
     --st-border: var(--color-flag-urgent-border);
+  }
+}
+
+/*
+ * Lớp bổ sung theo `styles/uiux-additions.css`. Biến của file mẫu nối vào token sẵn có; chỉ màu viền khi trỏ
+ * (`--ui-field-border-hover`) là token mới, khai theo từng theme trong `tokens.css`.
+ */
+:root {
+  --ui-field-border: var(--color-border-input);
+  --ui-field-border-focus: var(--color-border-focus);
+  --ui-focus-ring: var(--color-border-focus);
+}
+@layer components {
+  .ui-focus-ring:focus-visible {
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+  .ui-field {
+    border: 1px solid var(--ui-field-border);
+    border-radius: 6px;
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    min-height: 2.375rem;
+    padding-inline: 0.75rem;
+    transition: border-color 120ms ease;
+  }
+  .ui-field:hover:not(:disabled):not([aria-invalid='true']) {
+    border-color: var(--ui-field-border-hover);
+  }
+  .ui-field:focus-visible {
+    border-color: var(--ui-field-border-focus);
+    outline: 2px solid var(--ui-focus-ring);
+    outline-offset: 2px;
+  }
+  .ui-field[aria-invalid='true'] {
+    border-color: var(--color-bg-danger);
+  }
+  .ui-field:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+  /* Khối đọc canh giữa; nơi dùng đổi bề rộng bằng `--ui-reading-width`. */
+  .ui-reading-content {
+    width: min(100%, var(--ui-reading-width, 52rem));
+    margin-inline: auto;
+  }
+  .ui-truncate {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-field {
+    transition: none;
   }
 }
 
@@ -139,15 +189,12 @@ body {
 
 /* Phần trống dưới bảng Danh sách: đường kẻ ngang cùng màu và khoảng cách với dòng dữ liệu (`--row-h`). */
 .list-filler {
-  --row-line: var(--color-slate-100);
+  --row-line: var(--color-border-default);
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0 calc(var(--row-h) - 1px),
     var(--row-line) calc(var(--row-h) - 1px) var(--row-h)
   );
-}
-.dark .list-filler {
-  --row-line: var(--color-slate-800);
 }
 
 /* Thanh Gantt. Đặt ngoài @layer để thắng class tiện ích. */
@@ -233,13 +280,19 @@ button.toolbar-chip {
   min-height: 1.75rem !important;
   padding: 0.125rem 0.625rem !important;
   border: 1px solid transparent !important;
-  border-radius: var(--radius-md) !important;
-  background: var(--color-bg-hover) !important;
+  border-radius: 9999px !important;
+  background: color-mix(in srgb, var(--color-text-primary) 8%, transparent) !important;
   color: var(--color-text-primary) !important;
   font-size: 11px !important;
-  font-weight: 600 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.025em !important;
+  text-transform: uppercase !important;
   line-height: 1rem !important;
   box-shadow: none !important;
+}
+/* Tiêu đề tháng do FullCalendar sinh, viết thường chữ đầu. */
+.calendar-title::first-letter {
+  text-transform: uppercase;
 }
 button.toolbar-chip:hover {
   border-color: var(--color-primary) !important;

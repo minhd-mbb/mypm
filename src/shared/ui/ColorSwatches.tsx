@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { Tooltip } from './Tooltip';
 
 export interface ColorSwatchOption {
   id: string;
@@ -24,21 +25,20 @@ export function ColorSwatches({ label, value, options, onChange }: ColorSwatches
     <fieldset className="flex flex-wrap items-center gap-1">
       <legend className="mb-1 text-sm font-medium">{label}</legend>
       {[NONE, ...options].map((option) => (
-        <label
-          key={option.id}
-          title={option.label}
-          className="flex size-8 cursor-pointer items-center justify-center rounded-full has-checked:ring-2 has-checked:ring-ink has-focus-visible:ring-2 has-focus-visible:ring-offset-1 has-focus-visible:ring-focus has-focus-visible:ring-offset-surface pointer-coarse:size-11"
-        >
-          <input
-            type="radio"
-            className="sr-only"
-            name={name}
-            aria-label={option.label}
-            checked={(value ?? '') === option.id}
-            onChange={() => onChange(option.id || null)}
-          />
-          <span aria-hidden className={`size-5 rounded-full ${option.className}`} />
-        </label>
+        // Gắn vào cả nhãn: trỏ vào chấm màu hay focus vào radio ẩn bên trong đều hiện tên màu.
+        <Tooltip content={option.label} key={option.id}>
+          <label className="flex size-8 cursor-pointer items-center justify-center rounded-full has-checked:ring-2 has-checked:ring-ink has-focus-visible:ring-2 has-focus-visible:ring-offset-1 has-focus-visible:ring-focus has-focus-visible:ring-offset-surface pointer-coarse:size-11">
+            <input
+              type="radio"
+              className="sr-only"
+              name={name}
+              aria-label={option.label}
+              checked={(value ?? '') === option.id}
+              onChange={() => onChange(option.id || null)}
+            />
+            <span aria-hidden className={`size-5 rounded-full ${option.className}`} />
+          </label>
+        </Tooltip>
       ))}
     </fieldset>
   );

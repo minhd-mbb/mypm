@@ -52,8 +52,8 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
   const itemClass = (active: boolean) =>
     `flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm ${
       active
-        ? 'bg-indigo-100 font-medium text-indigo-900 dark:bg-indigo-500/25 dark:text-indigo-100'
-        : 'hover:bg-slate-100 dark:hover:bg-slate-800'
+        ? 'bg-selected font-medium text-selected-ink'
+        : 'hover:bg-hover'
     }`;
 
   /** Cấp trên của node đang chọn, mở sẵn để thấy node đó trên cây sâu tới Task. */

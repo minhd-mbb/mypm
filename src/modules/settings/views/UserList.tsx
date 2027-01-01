@@ -11,7 +11,7 @@ export function UserList() {
   const [users, reload] = useLoad(listUsers);
   return (
     <SettingsFrame title="Người dùng">
-      <section className="max-w-2xl space-y-3">
+      <section className="mx-auto max-w-2xl space-y-3">
         <div className="flex justify-end">
           <Link
             to="/settings/users/new"

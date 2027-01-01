@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Đề xuất cải thiện UI/UX Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f4f5; --surface:#e7eae4; --paper:#eee9de; --line:#cdd3ca; --muted:#676b62; --ink:#2e2f2a;
+    --accent:#55663a; --accent-soft:#d6ddc6; --brand:#f26a1b;
+    --serif:"Source Serif 4",Georgia,serif;
+    --hint:#8d9187; --callout:rgba(85,102,58,.08);
+    --shadow:rgba(40,50,30,.35); --inset:rgba(255,255,255,.5);
+    color-scheme:light;
+  }
+  [data-theme=dark]{
+    --bg:#1b1d19; --surface:#23261f; --paper:#2a2924; --line:#383c33; --muted:#a0a395; --ink:#e3e1d6;
+    --accent:#a7b981; --accent-soft:#333b27; --brand:#f26a1b;
+    --hint:#7d8174; --callout:rgba(167,185,129,.10);
+    --shadow:rgba(0,0,0,.55); --inset:rgba(255,255,255,.04);
+    color-scheme:dark;
+  }
+  body{transition:background .2s,color .2s}
+  .theme-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;cursor:pointer}
+  .theme-btn svg{width:15px;height:15px}
+  .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Geist,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;font-size:14px}
+  .serif{font-family:var(--serif)}
+  .pal{display:flex;flex-wrap:wrap;gap:10px}
+  .sw{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 6px;font-size:12px}
+  .sw i{width:26px;height:26px;border-radius:6px;border:1px solid rgba(0,0,0,.08)}
+  .sw code{color:var(--muted);font-family:'Geist Mono',monospace}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px;display:flex;flex-direction:column;gap:24px}
+  h1{font-size:22px;margin:0;text-wrap:balance}
+  h2{font-size:16px;margin:0 0 10px}
+  p{margin:0}
+  .sub{color:var(--muted)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:999px;font:inherit;cursor:pointer;color:var(--ink)}
+  .tabs button[aria-selected=true]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+
+  /* mockup */
+  .mock{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 40px -24px var(--shadow)}
+  .app{display:grid;grid-template-columns:56px 260px 1fr;min-height:520px}
+  .rail{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+  .logo{width:28px;height:28px;border-radius:8px;background:var(--brand);margin-bottom:10px}
+  .ri{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}
+  .ri.on{background:var(--accent-soft);color:var(--accent)}
+  .ri svg{width:18px;height:18px}
+  .rail .sp{flex:1}
+  .av{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--paper);display:grid;place-items:center;font-size:12px;font-weight:600}
+
+  .side{border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--surface);min-width:0}
+  .search{margin:12px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 10px;color:var(--muted)}
+  .kbd{margin-left:auto;font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+  .sec{font-size:11px;color:var(--muted);padding:6px 16px;text-transform:none;letter-spacing:.02em;display:flex;justify-content:space-between}
+  .fold{display:flex;align-items:center;gap:8px;padding:6px 16px;color:var(--ink)}
+  .fold .n{margin-left:auto;color:var(--muted);font-size:12px}
+  .fold.on{font-weight:600}
+  .notes{border-top:1px solid var(--line);margin-top:6px;padding:8px;display:flex;flex-direction:column;gap:2px;overflow:auto}
+  .note{padding:8px 10px;border-radius:8px;display:flex;flex-direction:column;gap:2px}
+  .note.on{background:var(--accent-soft)}
+  .note.on b{color:var(--accent)}
+  .note b{font-weight:600;font-size:13px}
+  .note span{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .note time{color:var(--muted);font-size:11px}
+
+  .ed{display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+  .top{display:flex;align-items:center;gap:10px;padding:10px 20px;color:var(--muted);font-size:13px}
+  .top .st{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .lock{margin:0 24px 12px;padding:8px 12px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:13px;display:flex;gap:8px;align-items:center}
+  .lock svg{width:15px;height:15px;flex:none}
+  .lock a{margin-left:auto;color:var(--accent);font-weight:600}
+  .doc{padding:28px 40px 40px;max-width:720px;width:calc(100% - 48px);margin:0 auto 24px;display:flex;flex-direction:column;gap:12px;background:var(--paper);border-radius:12px;box-shadow:0 1px 0 var(--inset) inset,0 12px 30px -20px var(--shadow)}
+  .doc h3{font-family:var(--serif);font-size:28px;font-weight:600;margin:0;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .meta{color:var(--muted);font-size:12px}
+  .tb{display:inline-flex;gap:2px;align-self:flex-start;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--surface);box-shadow:0 6px 16px -10px var(--shadow)}
+  .tb span{padding:3px 8px;border-radius:6px;font-size:13px;color:var(--muted)}
+  .tb span.on{background:var(--accent-soft);color:var(--accent)}
+  .doc ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-family:var(--serif);font-size:16.5px;line-height:1.6}
+  .callout{background:var(--callout);border-radius:8px;padding:10px 14px;font-family:var(--serif);font-size:16px}
+  .hint{color:var(--hint);font-size:14px}
+
+  /* issues */
+  .grid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+  .card h4{margin:0;font-size:14px}
+  .tag{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;align-self:flex-start}
+  .hi{background:var(--accent-soft);color:var(--accent)}
+  .md{background:var(--bg);color:var(--muted)}
+  .row{display:flex;gap:6px;font-size:13px}
+  .row em{font-style:normal;color:var(--muted);min-width:52px}
+  table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:var(--bg);font-weight:600}
+  .hidden{display:none}
+
+  @media(max-width:760px){
+    .app{grid-template-columns:48px 1fr}
+    .side{display:none}
+    .doc{padding:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <h1>Đề xuất cải thiện UI/UX cho màn hình Notes</h1>
+      <p class="sub">Mockup hướng thiết kế mới, 12 vấn đề ưu tiên và bộ công cụ AI để rà soát.</p>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <span>Dark mode</span>
+    </button>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-t="mock">Mockup đề xuất</button>
+    <button role="tab" aria-selected="false" data-t="issues">Vấn đề & cách sửa</button>
+    <button role="tab" aria-selected="false" data-t="tools">Công cụ AI</button>
+  </div>
+
+  <!-- MOCKUP -->
+  <section id="mock" class="mock" aria-label="Mockup giao diện đề xuất">
+    <div class="app">
+      <nav class="rail" aria-label="Điều hướng chính">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="ri" title="Dự án"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h6l2 2h10v10H3z"/></svg></div>
+        <div class="ri on" title="Notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></div>
+        <div class="ri" title="Báo cáo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></div>
+        <div class="sp"></div>
+        <div class="ri" title="Cài đặt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
+        <div class="av">M</div>
+      </nav>
+
+      <aside class="side" aria-label="Thư mục và ghi chú">
+        <div class="search">⌕ Tìm ghi chú… <span class="kbd">Ctrl K</span></div>
+        <div class="sec"><span>Thư mục</span><span>+</span></div>
+        <div class="fold">ALM <span class="n">12</span></div>
+        <div class="fold">Multi DC <span class="n">8</span></div>
+        <div class="fold">Phòng QLDA <span class="n">5</span></div>
+        <div class="fold on">▾ Vibe Code <span class="n">4</span></div>
+        <div class="notes">
+          <div class="note"><b>TTM Tool – Bug list</b><span>Fix filter khi epic rỗng…</span><time>22:59 hôm qua</time></div>
+          <div class="note on"><b>TTM Tool – Idea</b><span>Với các epic không có start date…</span><time>18:17 hôm qua</time></div>
+          <div class="note"><b>Tool crawl release</b><span>Lấy released sau 1/1/27…</span><time>17:52 hôm qua</time></div>
+          <div class="note"><b>Template báo cáo kỳ</b><span>Audit lại dữ liệu kỳ…</span><time>15/12</time></div>
+        </div>
+      </aside>
+
+      <main class="ed">
+        <div class="top">
+          <span>Vibe Code / TTM Tool – Idea</span>
+          <span class="st"><span class="dot"></span>Đã lưu tự động</span>
+          <span>⋯</span>
+        </div>
+        <div class="lock" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Bạn đang khoá node <b>Multi DC 2026</b> — người khác chỉ xem được. <a href="#">Mở khoá</a></div>
+        <article class="doc">
+          <h3>TTM Tool – Idea</h3>
+          <div class="callout"><b>Quan trọng:</b> chốt cách tính TTM cho epic thiếu start date trước kỳ báo cáo.</div>
+          <div class="meta">Sửa lần cuối 18:17 · 4 mục việc cần làm</div>
+          <div class="tb" aria-label="Thanh định dạng nổi khi bôi đen">
+            <span class="on">Đoạn ▾</span><span><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span>🔗</span><span>•≡</span><span>☑</span>
+          </div>
+          <ul>
+            <li>Với các epic không có start date thì tính TTM và baseline theo created date như QA</li>
+            <li>Sửa crawl tool lấy released sau 1/1/27 và bổ sung thông tin kỳ?</li>
+            <li>Điều chỉnh lại size filter ở màn hình quản trị epic</li>
+            <li>Audit lại dữ liệu kỳ</li>
+          </ul>
+          <p class="hint">Gõ “/” để chèn heading, bảng, code, checklist…</p>
+        </article>
+      </main>
+    </div>
+  </section>
+
+  <section id="palette" aria-label="Bảng màu đề xuất" style="display:flex;flex-direction:column;gap:10px">
+    <h2>Bảng màu dịu mắt (lấy cảm hứng từ Craft)</h2>
+    <div class="pal">
+      <div class="sw"><i style="background:#f3f4f5"></i>Nền ngoài (light grey) <code>#F3F4F5</code></div>
+      <div class="sw"><i style="background:#e7eae4"></i>Sidebar <code>#E7EAE4</code></div>
+      <div class="sw"><i style="background:#eee9de"></i>Trang giấy <code>#EEE9DE</code></div>
+      <div class="sw"><i style="background:#2e2f2a"></i>Chữ <code>#2E2F2A</code></div>
+      <div class="sw"><i style="background:#55663a"></i>Nhấn (olive) <code>#55663A</code></div>
+    </div>
+    <h2 style="margin-top:6px">Bảng màu Dark mode</h2>
+    <div class="pal">
+      <div class="sw"><i style="background:#1b1d19"></i>Nền ngoài <code>#1B1D19</code></div>
+      <div class="sw"><i style="background:#23261f"></i>Sidebar <code>#23261F</code></div>
+      <div class="sw"><i style="background:#2a2924"></i>Trang giấy <code>#2A2924</code></div>
+      <div class="sw"><i style="background:#e3e1d6"></i>Chữ <code>#E3E1D6</code></div>
+      <div class="sw"><i style="background:#a7b981"></i>Nhấn (olive sáng) <code>#A7B981</code></div>
+    </div>
+    <p class="sub">Không dùng trắng thuần (#FFF) ở bất kỳ đâu. Chữ #2E2F2A trên nền giấy đạt tương phản ~11.9:1 (chuẩn AAA) nhưng không chói như đen-trắng. Tiêu đề và nội dung dùng font serif (Source Serif 4) để đọc lâu không mỏi.</p>
+  </section>
+
+  <!-- ISSUES -->
+  <section id="issues" class="hidden" aria-label="Vấn đề và cách sửa">
+    <div class="grid">
+      <div class="card"><span class="tag hi">Ưu tiên cao</span><h4>1. Tiêu đề ghi chú bị cắt thành “T…”</h4>
+        <div class="row"><em>Vì sao</em>User không phân biệt được các note — đây là lỗi UX lớn nhất.</div>
+        <div class="row"><em>Sửa</em>Tiêu đề full (2 dòng), thêm 1 dòng preview, ngày dạng tương đối đặt bên dưới.</div></div>
+      <div class="card"><span class="tag hi">Ưu tiên cao</span><h4>2. Ba cột chiếm ~40% màn hình</h4>
+        <div class="row"><em>Vì sao</em>Vùng soạn thảo bị bóp, tiêu đề “Notes” lặp 3 lần.</div>
+        <div class="row"><em>Sửa</em>Gộp cây thư mục + danh sách note vào 1 sidebar; cho thu gọn bằng Ctrl+\.</div></div>
+      <div class="card"><span class="tag hi">Ưu tiên cao</span><h4>3. Nút SAVE + chữ “Saved” ở góc</h4>
+        <div class="row"><em>Vì sao</em>Hai tín hiệu trái ngược, user không chắc đã lưu chưa.</div>
+        <div class="row"><em>Sửa</em>Auto-save (debounce ~1s), hiển thị “Đang lưu… / Đã lưu” cạnh tiêu đề.</div></div>
+      <div class="card"><span class="tag hi">Ưu tiên cao</span><h4>4. Banner lock màu cam ở góc dưới phải</h4>
+        <div class="row"><em>Vì sao</em>Thông tin quan trọng nhưng nằm ở vùng mắt ít nhìn.</div>
+        <div class="row"><em>Sửa</em>Đưa lên đầu editor dạng banner inline, có nút “Mở khoá” rõ ràng.</div></div>
+      <div class="card"><span class="tag hi">Ưu tiên cao</span><h4>5. Không có tìm kiếm</h4>
+        <div class="row"><em>Vì sao</em>Khi số note tăng, duyệt cây thư mục rất chậm.</div>
+        <div class="row"><em>Sửa</em>Ô search ở đầu sidebar + Command palette Ctrl+K (thư viện <code>cmdk</code>).</div></div>
+      <div class="card"><span class="tag md">Trung bình</span><h4>6. Toolbar 20 nút ngang hàng</h4>
+        <div class="row"><em>Vì sao</em>Nặng nề, nút nào cũng có trọng lượng như nhau.</div>
+        <div class="row"><em>Sửa</em>Bubble menu khi bôi đen + slash command “/” (Tiptap hỗ trợ sẵn).</div></div>
+      <div class="card"><span class="tag md">Trung bình</span><h4>7. Số dòng trong editor văn bản</h4>
+        <div class="row"><em>Vì sao</em>Kiểu code editor, không hợp với note; thêm nhiễu thị giác.</div>
+        <div class="row"><em>Sửa</em>Bỏ line number, giới hạn độ rộng nội dung ~720px cho dễ đọc.</div></div>
+      <div class="card"><span class="tag md">Trung bình</span><h4>8. Chữ IN HOA: ĐOẠN, NGÀY SỬA, SAVE</h4>
+        <div class="row"><em>Vì sao</em>Tiếng Việt có dấu viết hoa khó đọc, trông “gắt”.</div>
+        <div class="row"><em>Sửa</em>Dùng sentence case; sort đổi thành dropdown icon nhỏ.</div></div>
+      <div class="card"><span class="tag md">Trung bình</span><h4>9. Zoom in/out/undo trên thanh rail</h4>
+        <div class="row"><em>Vì sao</em>Chức năng phụ chiếm vị trí của điều hướng chính.</div>
+        <div class="row"><em>Sửa</em>Chuyển vào menu “⋯” hoặc phím tắt Ctrl +/−.</div></div>
+      <div class="card"><span class="tag md">Trung bình</span><h4>10. Xám trên xám, thiếu phân cấp</h4>
+        <div class="row"><em>Vì sao</em>Nền editor màu be lệch tông với khung xám; khó biết đang focus đâu.</div>
+        <div class="row"><em>Sửa</em>3 lớp rõ ràng: nền sage → sidebar xám-xanh → trang giấy be nổi lên như tấm card; 1 màu nhấn olive cho trạng thái active.</div></div>
+      <div class="card"><span class="tag md">Thấp</span><h4>11. Icon rail không có nhãn</h4>
+        <div class="row"><em>Vì sao</em>User mới phải đoán icon; khó cho accessibility.</div>
+        <div class="row"><em>Sửa</em>Tooltip + <code>aria-label</code>; hoặc mở rộng rail khi hover.</div></div>
+      <div class="card"><span class="tag md">Thấp</span><h4>12. Cây thư mục kẻ chấm, không có số lượng</h4>
+        <div class="row"><em>Vì sao</em>Trông cũ, không biết folder nào có nhiều note.</div>
+        <div class="row"><em>Sửa</em>Bỏ đường kẻ chấm, dùng thụt lề + chevron, hiện số note bên phải.</div></div>
+    </div>
+  </section>
+
+  <!-- TOOLS -->
+  <section id="tools" class="hidden" aria-label="Công cụ AI">
+    <table>
+      <thead><tr><th>Mục đích</th><th>Công cụ</th><th>Dùng thế nào</th></tr></thead>
+      <tbody>
+        <tr><td>Rà soát & sửa code trực tiếp</td><td><b>v0</b> (kết nối GitHub repo)</td><td>Connect repo → yêu cầu “redesign màn Notes theo danh sách này”; v0 sửa code, chạy preview, tạo PR.</td></tr>
+        <tr><td>Critique từ ảnh chụp</td><td>Claude, ChatGPT, Gemini</td><td>Upload screenshot + prompt heuristic Nielsen (mẫu bên dưới).</td></tr>
+        <tr><td>Tạo nhanh nhiều phương án giao diện</td><td>Google Stitch, UX Pilot, Figma Make</td><td>Mô tả app → sinh 3–5 layout → chọn rồi đưa sang code.</td></tr>
+        <tr><td>Dự đoán điểm nhìn (heatmap)</td><td>Attention Insight, VisualEyes</td><td>Kiểm tra banner lock, nút quan trọng có được chú ý không.</td></tr>
+        <tr><td>Hành vi người dùng thật</td><td>Microsoft Clarity (miễn phí), Hotjar, PostHog</td><td>Session replay, rage-click, heatmap — AI tự tóm tắt điểm nghẽn.</td></tr>
+        <tr><td>Kiểm thử accessibility</td><td>axe DevTools, Lighthouse</td><td>Tìm lỗi tương phản, thiếu label cho icon button.</td></tr>
+        <tr><td>Thư viện UI để áp dụng</td><td>shadcn/ui, Tiptap, cmdk</td><td>Sidebar, command palette, bubble/slash menu có sẵn — ít code, chuẩn UX.</td></tr>
+      </tbody>
+    </table>
+    <div class="card" style="margin-top:12px">
+      <h4>Prompt mẫu để AI review screenshot</h4>
+      <p style="font-family:'Geist Mono',monospace;font-size:12.5px;white-space:pre-wrap">Bạn là senior product designer. Hãy review giao diện app ghi chú trong ảnh theo 10 heuristic của Nielsen.
+Với mỗi vấn đề: (1) mô tả, (2) mức độ 1–4, (3) cách sửa cụ thể bằng component/layout.
+Người dùng chính: PM/dev ghi chú nhanh công việc hằng ngày.
+Cuối cùng đề xuất 1 layout mới và 5 thay đổi có ROI cao nhất.</p>
+    </div>
+  </section>
+</div>
+<script>
+  const tabs=[...document.querySelectorAll('[role=tab]')];
+  tabs.forEach(b=>b.addEventListener('click',()=>{
+    tabs.forEach(x=>{x.setAttribute('aria-selected',x===b);document.getElementById(x.dataset.t).classList.toggle('hidden',x!==b)});
+    document.getElementById('palette').classList.toggle('hidden',b.dataset.t!=='mock');
+  }));
+  const root=document.documentElement, btn=document.getElementById('themeBtn');
+  const setTheme=d=>{
+    d?root.setAttribute('data-theme','dark'):root.removeAttribute('data-theme');
+    btn.setAttribute('aria-pressed',d);
+    btn.querySelector('span').textContent=d?'Light mode':'Dark mode';
+  };
+  setTheme(matchMedia('(prefers-color-scheme: dark)').matches);
+  btn.addEventListener('click',()=>setTheme(!root.hasAttribute('data-theme')));
+</script>
+</body>
+</html>

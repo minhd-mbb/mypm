@@ -1,4 +1,4 @@
-import { ClipboardCheck, RefreshCw } from '../../shared/ui/icons';
+import { RefreshCw } from '../../shared/ui/icons';
 import { useRef, useState, type FormEvent } from 'react';
 import { useSession, type Captcha } from '../../shared/auth/session';
 import { Button } from '../../shared/ui/Button';
@@ -56,9 +56,7 @@ export function LoginPage() {
         onSubmit={(event) => void submit(event)}
       >
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-lg bg-primary text-inverse" aria-hidden>
-            <ClipboardCheck className="size-6" />
-          </span>
+          <img src="/apps.png" alt="" className="size-10" />
           <h1 className="text-lg font-semibold">Đăng nhập MyPM</h1>
         </div>
         <label className="block">

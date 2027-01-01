@@ -42,6 +42,16 @@ const card = async (id: string) => {
 const part = (li: HTMLElement, key: string) => li.querySelector<HTMLElement>(`[data-${key}]`)!;
 const listRow = (id: string) => document.querySelector<HTMLElement>(`tr[data-reorder-row="${id}"]`);
 
+describe('Today: nghĩa của hai ngày', () => {
+  it('trình đọc màn hình nghe được đâu là ngày bắt đầu, đâu là ngày kết thúc', async () => {
+    api.today = [U1];
+    open('today');
+    await waitFor(() => expect(document.querySelector('li[data-item] [data-start]')).not.toBeNull());
+    expect(document.querySelector('li[data-item] [data-start]')).toHaveTextContent(/^Bắt đầu /);
+    expect(document.querySelector('li[data-item] [data-end]')).toHaveTextContent(/^Kết thúc /);
+  });
+});
+
 beforeEach(() => {
   api = resetStore();
   useProjectsUi.setState({ filter: NO_FILTER, expanded: {}, lock: null, focus: {}, folder: false });

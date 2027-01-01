@@ -311,7 +311,7 @@ function Canvas<T>(props: MindmapCanvasProps<T>) {
           </div>
           {props.aside}
         </div>
-        {props.hint && <p className="hidden shrink-0 px-3 pb-2 text-xs text-slate-500 md:block">{props.hint}</p>}
+        {props.hint && <p className="hidden shrink-0 px-3 pb-2 text-xs text-muted md:block">{props.hint}</p>}
         {props.area ? props.area(flow) : <div className="min-h-0 flex-1">{flow}</div>}
     </div>
   );

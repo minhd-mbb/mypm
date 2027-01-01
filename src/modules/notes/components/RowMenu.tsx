@@ -22,7 +22,7 @@ export function RowMenu({ name, open, onOpenChange, onRename, onMove, onRemove }
         <button
           type="button"
           aria-label={`Thao tác với ${name}`}
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-secondary hover:bg-ink/8 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:size-11"
+          className="ui-focus-ring flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-secondary hover:bg-ink/8 focus-visible:-outline-offset-2 pointer-coarse:size-11"
         >
           <MoreHorizontal className="size-4" />
         </button>

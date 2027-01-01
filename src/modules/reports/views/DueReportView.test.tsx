@@ -59,6 +59,16 @@ beforeEach(() => {
   useProjectsUi.setState({ lock: null });
 });
 
+describe('báo cáo hạn: nhóm tiêu chí', () => {
+  it('một vạch ngăn tách nhóm theo hạn với nhóm cần chú ý, thứ tự giữ nguyên', async () => {
+    show();
+    const group = await screen.findByRole('group', { name: 'Tiêu chí' });
+    const separators = within(group).getAllByRole('separator');
+    expect(separators).toHaveLength(1);
+    expect(separators[0].previousElementSibling).toHaveTextContent(/^Tuần sau/);
+  });
+});
+
 describe('báo cáo hạn công việc', () => {
   it('mặc định mở Quá hạn: số ở từng ô, dòng có đường dẫn và liên kết Chi tiết', async () => {
     show();
