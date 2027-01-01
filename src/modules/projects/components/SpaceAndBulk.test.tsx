@@ -81,7 +81,7 @@ describe('thanh bên MyPM', () => {
     await userEvent.type(field('Tên'), 'Không gian');
     await userEvent.type(field('Space key'), 'CANHAN');
     expect(screen.getByText('Key đã được dùng.')).toBeInTheDocument();
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
   });
 
   it('Save tạo Space, chuyển sang Space đó; Back không mở lại bảng', async () => {
@@ -89,7 +89,7 @@ describe('thanh bên MyPM', () => {
     await click(button('Thêm Space'));
     await userEvent.type(field('Tên'), 'Không gian mới');
     await userEvent.type(field('Space key'), 'moi');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await waitFor(() => expect(panel()).not.toBeInTheDocument());
     expect(api.created[0]).toMatchObject({ parentId: null, code: 'MOI', name: 'Không gian mới' });
     const id = api.created[0].id;
@@ -140,14 +140,14 @@ describe('thêm nhiều', () => {
     await start();
     expect(list()).toHaveAttribute('aria-required', 'true');
     expect(screen.queryByLabelText('Tên')).not.toBeInTheDocument();
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     await userEvent.type(list(), '  ');
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
   });
 
   it('Save mở bảng phân tích, chưa gửi gì', async () => {
     await start('Epic A, 05/10, 3\n-Việc 1\n--Việc 2');
-    await click(button('Save'));
+    await click(button('Lưu'));
     expect(rows()).toHaveLength(3);
     expect(rows()[0]).toHaveTextContent('Epic');
     expect(rows()[0]).toHaveTextContent('Epic A');
@@ -158,7 +158,7 @@ describe('thêm nhiều', () => {
 
   it('dòng lỗi nêu lý do, khóa nút Tạo; Sửa lại giữ nguyên chữ', async () => {
     await start('A\n--B\nC, 31/02');
-    await click(button('Save'));
+    await click(button('Lưu'));
     expect(rows()[1]).toHaveTextContent('cấp ngay trên');
     expect(rows()[2]).toHaveTextContent('Ngày không hợp lệ');
     expect(within(review()).getByRole('alert')).toHaveTextContent('2 dòng lỗi');
@@ -169,21 +169,21 @@ describe('thêm nhiều', () => {
 
   it('quá 50 dòng thì không tạo được', async () => {
     await start(Array.from({ length: 51 }, (_, i) => `Việc ${i}`).join('\n'));
-    await click(button('Save'));
+    await click(button('Lưu'));
     expect(within(review()).getByRole('alert')).toHaveTextContent('tối đa 50');
     expect(within(review()).getByRole('button', { name: /^Tạo/ })).toBeDisabled();
   });
 
   it('mục có cấp dưới ghi chú ngày tính theo cấp dưới', async () => {
     await start('A, 05/10, 06/10\n-B, 10/10, 12/10');
-    await click(button('Save'));
+    await click(button('Lưu'));
     expect(rows()[0]).toHaveTextContent('10/10/');
     expect(rows()[0]).toHaveTextContent('theo cấp dưới');
   });
 
   it('đồng ý thì tạo đúng gói, đóng bảng, mở các nhánh vừa tạo', async () => {
     await start('Epic A\n-Việc 1\nEpic B');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await click(button('Tạo 3 mục'));
     await waitFor(() => expect(panel()).not.toBeInTheDocument());
     const [batch] = api.batches;
@@ -204,7 +204,7 @@ describe('thêm nhiều', () => {
   it('API từ chối thì báo trong hộp, giữ chữ', async () => {
     api.createError = 'Mã mục đã tồn tại.';
     await start('A');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await click(button('Tạo 1 mục'));
     expect(await within(review()).findByText('Mã mục đã tồn tại.')).toBeInTheDocument();
     await click(within(review()).getByRole('button', { name: 'Sửa lại' }));
@@ -228,7 +228,7 @@ describe('báo kết quả khi thêm', () => {
   it('thêm một mục', async () => {
     await open(`/projects/list?new=${TASK}`);
     await userEvent.type(field('Tên'), 'Việc mới');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await gone();
     expect(shown).toEqual(['Đã thêm Subtask “Việc mới”']);
   });
@@ -237,7 +237,7 @@ describe('báo kết quả khi thêm', () => {
     await open('/projects/list?new=root');
     await userEvent.type(field('Tên'), 'Không gian');
     await userEvent.type(field('Space key'), 'MOI');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await gone();
     expect(shown).toEqual(['Đã thêm Space “Không gian”']);
   });
@@ -246,7 +246,7 @@ describe('báo kết quả khi thêm', () => {
     await open(`/projects/list?new=${PROJECT}`);
     await click(screen.getByRole('radio', { name: 'Thêm nhiều' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Danh sách' }), 'A{Enter}-B');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await click(button('Tạo 2 mục'));
     await gone();
     expect(shown).toEqual(['Đã thêm 2 mục']);
@@ -256,7 +256,7 @@ describe('báo kết quả khi thêm', () => {
     api.createError = 'Key đã được dùng.';
     await open(`/projects/list?new=${TASK}`);
     await userEvent.type(field('Tên'), 'Việc mới');
-    await click(button('Save'));
+    await click(button('Lưu'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Key đã được dùng.');
     expect(shown).toEqual([]);
   });
@@ -273,18 +273,18 @@ describe('gửi lại và giữ danh sách', () => {
   it('thử lại cùng danh sách dùng lại mã cũ; sửa danh sách thì cấp mã mới', async () => {
     api.createError = 'Lỗi giả';
     await startMany('A');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await click(button('Tạo 1 mục'));
     await screen.findByText('Lỗi giả');
     await click(button('Sửa lại'));
-    await click(button('Save'));
+    await click(button('Lưu'));
     await click(button('Tạo 1 mục'));
     await waitFor(() => expect(api.attempts).toHaveLength(2));
     expect(api.attempts[1]).toEqual(api.attempts[0]);
     await screen.findByText('Lỗi giả');
     await click(button('Sửa lại'));
     await userEvent.type(list(), 'B');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await click(button('Tạo 1 mục'));
     await waitFor(() => expect(api.attempts).toHaveLength(3));
     expect(api.attempts[2]).not.toEqual(api.attempts[0]);
@@ -294,9 +294,9 @@ describe('gửi lại và giữ danh sách', () => {
     api.createError = 'Lỗi giả';
     await open(`/projects/list?new=${TASK}`);
     await userEvent.type(field('Tên'), 'Việc');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await screen.findByText('Lỗi giả');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await waitFor(() => expect(api.attempts).toHaveLength(2));
     expect(api.attempts[1]).toEqual(api.attempts[0]);
   });
@@ -305,7 +305,7 @@ describe('gửi lại và giữ danh sách', () => {
     await startMany('A{Enter}-B');
     await click(screen.getByRole('radio', { name: 'Thêm 1' }));
     await userEvent.type(field('Tên'), 'Việc lẻ');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await waitFor(() => expect(panel()).not.toBeInTheDocument());
     expect(useCreateDrafts.getState().drafts[PROJECT]).toMatchObject({ bulk: 'A\n-B', name: '' });
   });

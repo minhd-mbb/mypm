@@ -10,7 +10,7 @@ export async function fetchToday(): Promise<string[]> {
   const response = await apiFetch('/api/today', { cache: 'no-store', signal: timeout() });
   if (!response.ok) throw new Error(`API trả mã ${response.status}.`);
   const { itemIds } = (await response.json()) as { itemIds?: unknown };
-  if (!Array.isArray(itemIds) || !itemIds.every(isItemId)) throw new Error('Phản hồi Today không hợp lệ.');
+  if (!Array.isArray(itemIds) || !itemIds.every(isItemId)) throw new Error('Phản hồi Hôm nay không hợp lệ.');
   return itemIds;
 }
 

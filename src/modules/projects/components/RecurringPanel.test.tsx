@@ -52,7 +52,7 @@ describe('RecurringPanel: tạo mới', () => {
     expect(date('Ngày kết thúc').value).toBe('');
     expect(screen.getByRole('spinbutton', { name: 'Chu kỳ lặp' })).toHaveValue(1);
     expect(screen.getByRole('combobox', { name: 'Đơn vị lặp' })).toHaveValue('week');
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     expect(text('Viết tắt')).toHaveAttribute('maxlength', '7');
     expect(text('Tên')).toBeRequired();
     expect(text('Viết tắt')).toBeRequired();
@@ -62,19 +62,19 @@ describe('RecurringPanel: tạo mới', () => {
   it('Save chỉ bật khi đủ tên và viết tắt; viết tắt toàn khoảng trắng thì không đủ', async () => {
     open();
     await type('Tên', 'Báo cáo');
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     await type('Viết tắt', '   ');
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     await type('Viết tắt', 'BC');
-    expect(button('Save')).toBeEnabled();
+    expect(button('Lưu')).toBeEnabled();
   });
 
   it('Save tạo việc với dữ liệu đã cắt khoảng trắng, đóng panel và báo', async () => {
     open();
     await type('Tên', '  Báo cáo tuần ');
     await type('Viết tắt', ' BCT ');
-    await type('Assignee', ' An ');
-    await userEvent.click(button('Save'));
+    await type('Người phụ trách', ' An ');
+    await userEvent.click(button('Lưu'));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     const [saved] = Object.values(api.recurring);
     expect(saved).toMatchObject({
@@ -95,7 +95,7 @@ describe('RecurringPanel: tạo mới', () => {
     await fillNew();
     expect(screen.getAllByRole('radio', { name: /^(To Do|In Progress|Done|Cancelled|Hold)$/ })).toHaveLength(5);
     await userEvent.click(screen.getByRole('radio', { name: 'Hold' }));
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(Object.values(api.recurring)[0].status).toBe('pending');
   });
@@ -104,9 +104,9 @@ describe('RecurringPanel: tạo mới', () => {
     open();
     await fillNew();
     fireEvent.change(date('Ngày kết thúc'), { target: { value: addDays(TODAY, 5) } });
-    expect(button('Save')).toBeEnabled();
+    expect(button('Lưu')).toBeEnabled();
     fireEvent.change(date('Ngày bắt đầu'), { target: { value: addDays(TODAY, 10) } });
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     expect(screen.getByText('Ngày kết thúc phải từ ngày bắt đầu trở đi.')).toBeInTheDocument();
   });
 
@@ -161,12 +161,12 @@ describe('RecurringPanel: tạo mới', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     open();
     await fillNew();
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Chưa lưu được. Thử lại.');
     expect(text('Tên')).toHaveValue('Báo cáo tuần');
     expect(onClose).not.toHaveBeenCalled();
     api.failWrites = false;
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(Object.keys(api.recurring)).toHaveLength(1);
   });
@@ -192,17 +192,17 @@ describe('RecurringPanel: việc có sẵn', () => {
     expect(screen.getByRole('dialog', { name: 'Chi tiết công việc lặp lại' })).toBeInTheDocument();
     expect(text('Tên').value).toBe('Báo cáo tuần');
     expect(text('Viết tắt').value).toBe('BCT');
-    expect(text('Assignee').value).toBe('An');
+    expect(text('Người phụ trách').value).toBe('An');
     expect(text('Mô tả').value).toBe('Gửi trước 17:00');
     expect(date('Ngày bắt đầu').value).toBe('2026-12-02');
-    expect(button('Reset')).toBeDisabled();
-    expect(button('Save')).toBeDisabled();
+    expect(button('Hoàn lại')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     await type('Tên', 'Báo cáo tháng');
-    expect(button('Reset')).toBeEnabled();
-    await userEvent.click(button('Reset'));
+    expect(button('Hoàn lại')).toBeEnabled();
+    await userEvent.click(button('Hoàn lại'));
     expect(text('Tên').value).toBe('Báo cáo tuần');
     await type('Tên', 'Báo cáo tháng');
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(api.recurringCalls).toContain('PATCH /api/recurring/n-viec1');
     expect(api.recurring['n-viec1'].name).toBe('Báo cáo tháng');
@@ -286,7 +286,7 @@ describe('RecurringPanel: lần xuất hiện', () => {
     await userEvent.click(within(section()).getByRole('button', { name: 'Đánh dấu đã làm' }));
     await waitFor(() => expect(section()).toHaveTextContent('Đã làm'));
     expect(api.recurringMarks).toEqual(['n-viec1@2025-01-08']);
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     await userEvent.click(within(section()).getByRole('button', { name: 'Bỏ đánh dấu' }));
     await waitFor(() => expect(section()).toHaveTextContent('Bỏ lỡ'));
     expect(api.recurringMarks).toEqual([]);
@@ -336,7 +336,7 @@ describe('RecurringPanel: gán cho', () => {
     open(null, null, 's1-p1');
     expect(target()).toHaveValue('s1-p1');
     await fillNew();
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     await waitFor(() => expect(Object.values(api.recurring)[0]?.itemId).toBe('s1-p1'));
   });
 
@@ -344,9 +344,9 @@ describe('RecurringPanel: gán cho', () => {
     open(null, null, '');
     expect(target()).toHaveValue('');
     await fillNew();
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     await userEvent.selectOptions(target(), 's2');
-    expect(button('Save')).toBeEnabled();
+    expect(button('Lưu')).toBeEnabled();
   });
 
   it('chỉ có Space và Project; Space khung không chọn mới được', () => {
@@ -362,7 +362,7 @@ describe('RecurringPanel: gán cho', () => {
     const value = withTask({ itemId: 's1' });
     open(value.id);
     expect(target()).toHaveValue('s1');
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
   });
 
   it('việc cũ chưa gán: sửa được mà không gán, không gửi mục rỗng', async () => {
@@ -372,7 +372,7 @@ describe('RecurringPanel: gán cho', () => {
     expect(target()).toHaveValue('');
     expect(target()).toHaveDisplayValue('Chưa gán');
     await type('Tên', 'Tên mới');
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).not.toHaveProperty('itemId');
   });

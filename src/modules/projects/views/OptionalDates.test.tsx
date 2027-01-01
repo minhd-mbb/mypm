@@ -60,7 +60,7 @@ describe('mục chưa có ngày', () => {
     expect(panel.getByLabelText('Bắt đầu')).toHaveValue('');
     expect(panel.getByLabelText('Kết thúc')).toHaveValue('');
     await userEvent.type(panel.getByLabelText('Tên'), 'Việc chưa hẹn');
-    await userEvent.click(panel.getByRole('button', { name: 'Save' }));
+    await userEvent.click(panel.getByRole('button', { name: 'Lưu' }));
     const added = () => Object.values(useData.getState().items).find((i) => i.name === 'Việc chưa hẹn');
     await waitFor(() => expect(added()).toBeDefined());
     const item = added()!;

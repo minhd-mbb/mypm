@@ -90,18 +90,18 @@ describe('bảng thêm mới', () => {
     await start();
     expect([field('Bắt đầu').value, field('Kết thúc').value]).toEqual(['', '']);
     expect(field('Trạng thái').value).toBe('todo');
-    expect(button('Urgent')).toHaveAttribute('aria-pressed', 'false');
-    expect(button('Save')).toBeDisabled();
+    expect(button('Gấp')).toHaveAttribute('aria-pressed', 'false');
+    expect(button('Lưu')).toBeDisabled();
     expect(screen.queryByLabelText('Project key')).not.toBeInTheDocument();
   });
 
   it('Save tạo mục, đóng bảng, mở nhánh cha', async () => {
     await start();
     // Save nằm ở chân bảng, luôn thấy khi form dài; vẫn gửi đúng form này.
-    expect(button('Save').closest('form')).toBeNull();
-    expect((button('Save') as HTMLButtonElement).form).not.toBeNull();
+    expect(button('Lưu').closest('form')).toBeNull();
+    expect((button('Lưu') as HTMLButtonElement).form).not.toBeNull();
     await userEvent.type(field('Tên'), '  Việc mới  ');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await waitFor(() => expect(panel()).not.toBeInTheDocument());
     expect(api.created[0]).toMatchObject({ parentId: TASK, name: 'Việc mới', status: 'todo', urgent: false });
     expect(api.created[0].id).toMatch(/^n-[0-9a-f]{24}$/);
@@ -112,10 +112,10 @@ describe('bảng thêm mới', () => {
   it('Project bắt nhập key, chữ thường tự thành chữ hoa', async () => {
     await start('s1');
     await userEvent.type(field('Tên'), 'Dự án mới');
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
     await userEvent.type(field('Project key'), 'abc');
     expect(field('Project key').value).toBe('ABC');
-    await click(button('Save'));
+    await click(button('Lưu'));
     await waitFor(() => expect(api.created).toHaveLength(1));
     expect(api.created[0].code).toBe('ABC');
   });
@@ -130,7 +130,7 @@ describe('bảng thêm mới', () => {
     await userEvent.paste('abc - def 2026 xyz');
     expect(field('Project key').value).toBe('ABCDEF2026XY');
     expect(screen.getByText('Từ 1 đến 12 ký tự A–Z hoặc 0–9, không đổi được sau khi tạo.')).toBeInTheDocument();
-    await click(button('Save'));
+    await click(button('Lưu'));
     await waitFor(() => expect(api.created).toHaveLength(1));
     expect(api.created[0].code).toBe('ABCDEF2026XY');
   });
@@ -140,14 +140,14 @@ describe('bảng thêm mới', () => {
     await userEvent.type(field('Tên'), 'Dự án mới');
     await userEvent.type(field('Project key'), 'CONGKH');
     expect(screen.getByText('Key đã được dùng.')).toBeInTheDocument();
-    expect(button('Save')).toBeDisabled();
+    expect(button('Lưu')).toBeDisabled();
   });
 
   it('API từ chối thì giữ bảng và chữ đã nhập', async () => {
     api.createError = 'Key đã được dùng.';
     await start();
     await userEvent.type(field('Tên'), 'Việc mới');
-    await click(button('Save'));
+    await click(button('Lưu'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Key đã được dùng.');
     expect(field('Tên').value).toBe('Việc mới');
   });

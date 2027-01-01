@@ -30,3 +30,46 @@ describe('quy tắc giao diện', () => {
     expect(css).not.toMatch(/\.field \{[^}]*(?:indigo|slate|\/20)/);
   });
 });
+
+/** Số dòng khớp trong từng file còn khớp. */
+const lines = (pattern: RegExp) =>
+  Object.fromEntries(
+    containing(pattern).map((path) => [
+      path,
+      (readFileSync(path, 'utf8') as string).split('\n').filter((line) => pattern.test(line)).length,
+    ]),
+  );
+
+describe('dáng nút và chữ hoa', () => {
+  // Còn tròn: hình không phải nút lệnh (avatar, chấm màu, tay nắm, dấu nhánh, tiến độ, số đếm, mốc).
+  it('nút không còn dạng viên thuốc', () => {
+    expect(lines(/rounded-full|9999px/)).toEqual({
+      'src/app/auth/UserMenu.tsx': 2,
+      'src/modules/notes/components/diagram/DiagramBlock.tsx': 1,
+      'src/modules/notes/components/diagram/LineNode.tsx': 1,
+      'src/modules/notes/components/diagram/ObjectActions.tsx': 1,
+      'src/modules/projects/views/CalendarView.tsx': 1,
+      'src/modules/projects/views/GanttView.tsx': 1,
+      'src/modules/projects/views/ListView.tsx': 2,
+      'src/modules/reports/components/CheckInGrid.tsx': 1,
+      'src/shared/ui/ColorSwatches.tsx': 2,
+      'src/shared/ui/TreeGuides.tsx': 1,
+    });
+  });
+
+  // Viết hoa bằng CSS: chỉ tiêu đề cột, badge cấp, ô mã.
+  it('chữ IN HOA chỉ ở tiêu đề cột, badge cấp và ô mã', () => {
+    expect(lines(/\buppercase\b/)).toEqual({
+      'src/app/auth/LoginPage.tsx': 1,
+      'src/modules/projects/components/CheckInHistory.tsx': 1,
+      'src/modules/projects/components/common.tsx': 1,
+      'src/modules/projects/components/CreatePanel.tsx': 1,
+      'src/modules/projects/components/RecurringWeek.tsx': 1,
+      'src/modules/projects/views/CalendarView.tsx': 1,
+      'src/modules/projects/views/ListView.tsx': 2,
+      'src/modules/projects/views/SheetView.tsx': 2,
+      'src/modules/reports/components/CheckInGrid.tsx': 4,
+      'src/shared/styles/index.css': 1,
+    });
+  });
+});

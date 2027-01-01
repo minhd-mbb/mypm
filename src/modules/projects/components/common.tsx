@@ -40,7 +40,11 @@ const STATUS_ICON: Record<Status, AppIcon> = {
   pending: CirclePause,
 };
 
-const PILL = 'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] leading-4 font-semibold whitespace-nowrap';
+const PILL = 'inline-flex shrink-0 items-center py-0.5 text-[11px] leading-4 whitespace-nowrap';
+const FLAG_PILL = `${PILL} gap-1 rounded px-1.5 font-semibold`;
+/** Chip trạng thái bo 6px, lề hẹp để vừa cột Trạng thái của Danh sách. */
+const STATUS_PILL = `${PILL} gap-0.5 rounded-md px-1`;
+const WEIGHT = { normal: 'font-normal', semibold: 'font-semibold', bold: 'font-bold' };
 const PILL_COLOR = 'bg-(--st-bg) text-(--st-text)';
 
 /** `decorative`: bên cạnh đã có chữ nêu trạng thái, trình đọc màn hình bỏ qua icon. */
@@ -64,18 +68,18 @@ export function StatusIcon({
   );
 }
 
-export function StatusPill({ status }: { status: Status }) {
+export function StatusPill({ status, weight = 'semibold' }: { status: Status; weight?: keyof typeof WEIGHT }) {
   return (
-    <span className={`status-${status} ${PILL} ${PILL_COLOR}`}>
+    <span className={`status-${status} ${STATUS_PILL} ${WEIGHT[weight]} ${PILL_COLOR}`}>
       <StatusIcon status={status} decorative />
       {STATUS_LABEL[status]}
     </span>
   );
 }
 
-function UrgentPill({ label = 'Urgent' }: { label?: string }) {
+function UrgentPill({ label = 'Gấp' }: { label?: string }) {
   return (
-    <span className={`flag-urgent ${PILL} ${PILL_COLOR}`}>
+    <span className={`flag-urgent ${FLAG_PILL} ${PILL_COLOR}`}>
       <Flame className="size-3.5" aria-hidden />
       {label}
     </span>
@@ -89,14 +93,14 @@ export function UrgentFlag({ node, compact = false }: { node: Computed; compact?
     <span className="inline-flex shrink-0 items-center gap-1">
       {node.urgentShown &&
         (compact ? (
-          <span role="img" aria-label="Urgent" className="flag-urgent inline-flex text-(--st-border)">
+          <span role="img" aria-label="Gấp" className="flag-urgent inline-flex text-(--st-border)">
             <Flame className="size-3.5" />
           </span>
         ) : (
           <UrgentPill />
         ))}
       {node.urgentCount > 0 && (
-        <span role="img" aria-label={`${node.urgentCount} mục con đang Urgent`} className="inline-flex">
+        <span role="img" aria-label={`${node.urgentCount} mục con đang Gấp`} className="inline-flex">
           <UrgentPill label={String(node.urgentCount)} />
         </span>
       )}
@@ -106,7 +110,7 @@ export function UrgentFlag({ node, compact = false }: { node: Computed; compact?
 
 /** Trạng thái bằng chữ, cho nhãn của trình đọc màn hình. */
 export const statusSummary = (node: Computed): string =>
-  `${STATUS_LABEL[node.status]}${node.urgentShown ? ', Urgent' : ''}`;
+  `${STATUS_LABEL[node.status]}${node.urgentShown ? ', Gấp' : ''}`;
 
 /**
  * Cách làm nổi việc Urgent và làm mờ mục Cancelled, dùng chung cho các view. Mục Done hiện bình thường.
@@ -153,7 +157,7 @@ function FilterToggle({
           aria-label={mode === 'out' ? `Loại trừ ${label}` : label}
           aria-pressed={mode !== 'off'}
           data-mode={mode}
-          className="group inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full px-1 text-xs text-secondary hover:bg-ink/8 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[mode=in]:bg-primary data-[mode=in]:text-inverse data-[mode=out]:bg-ink/15 data-[mode=out]:[&>span]:line-through data-[mode=out]:[&>span]:opacity-60 pointer-coarse:min-h-11"
+          className="group inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-lg px-1 text-xs text-secondary hover:bg-ink/8 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none data-[mode=in]:bg-primary data-[mode=in]:text-inverse data-[mode=out]:bg-ink/15 data-[mode=out]:[&>span]:line-through data-[mode=out]:[&>span]:opacity-60 pointer-coarse:min-h-11"
           onClick={onClick}
         >
           {mode === 'out' && <Ban className="size-3.5 text-(--color-status-error-text)" aria-hidden />}
@@ -180,7 +184,7 @@ export function StatusLegend() {
             <StatusPill status={s} />
           </FilterToggle>
         ))}
-        <FilterToggle label="Urgent" mode={modeOf(filter.urgent, !!filter.noUrgent)} onClick={toggleUrgentFilter}>
+        <FilterToggle label="Gấp" mode={modeOf(filter.urgent, !!filter.noUrgent)} onClick={toggleUrgentFilter}>
           <UrgentPill />
         </FilterToggle>
       </ul>

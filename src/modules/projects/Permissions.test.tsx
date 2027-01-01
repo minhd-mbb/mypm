@@ -119,8 +119,8 @@ describe('bảng chi tiết và bảng thêm', () => {
     open('viewer', `/projects/list?scope=${PROJECT}&item=${EPIC}`);
     const panel = within(screen.getByRole('dialog'));
     expect(panel.getByRole('textbox', { name: 'Tên' })).toBeDisabled();
-    expect(panel.getByRole('button', { name: 'Urgent' })).toBeDisabled();
-    expect(panel.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'Gấp' })).toBeDisabled();
+    expect(panel.queryByRole('button', { name: 'Lưu' })).not.toBeInTheDocument();
     expect(panel.queryByRole('button', { name: 'Xóa' })).not.toBeInTheDocument();
   });
 
@@ -128,7 +128,7 @@ describe('bảng chi tiết và bảng thêm', () => {
     open('user', `/projects/list?scope=${PROJECT}&item=${PROJECT}`);
     const panel = within(screen.getByRole('dialog'));
     expect(panel.getByRole('textbox', { name: 'Tên' })).toBeEnabled();
-    expect(panel.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(panel.getByRole('button', { name: 'Lưu' })).toBeInTheDocument();
     expect(panel.queryByRole('button', { name: 'Xóa' })).not.toBeInTheDocument();
   });
 

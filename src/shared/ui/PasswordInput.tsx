@@ -31,7 +31,7 @@ export function PasswordInput({ size = 'md', className = '', disabled, ...input 
           aria-label={label}
           disabled={disabled}
           onClick={() => setShown(!shown)}
-          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-full text-secondary hover:text-ink focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none disabled:opacity-60"
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-lg text-secondary hover:text-ink focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none disabled:opacity-60"
         >
           <Icon className="size-5" aria-hidden />
         </button>

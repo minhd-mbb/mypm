@@ -41,10 +41,10 @@ const ROW_COLOR: Record<ItemType, string> = {
 
 const LABEL: Record<SheetField, string> = {
   name: 'Công việc',
-  assignee: 'Assignee',
+  assignee: 'Người phụ trách',
   description: 'Mô tả',
   status: 'Trạng thái',
-  urgent: 'Urgent',
+  urgent: 'Gấp',
   start: 'Bắt đầu',
   end: 'Kết thúc',
   days: 'Số ngày',
@@ -316,7 +316,7 @@ export function SheetView() {
           Bỏ thay đổi
         </ToolbarButton>
         <ToolbarButton tone="primary" disabled={!unsaved} onClick={save}>
-          Save
+          Lưu
         </ToolbarButton>
         <Tooltip content={fullLabel}>
           <ToolbarButton

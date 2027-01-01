@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyPM: prototype hướng B và C</title>
+<style>
+/* Prototype bỏ đi sau khi chọn hướng. Màu lấy theo UI-DESIGN.md. */
+:root{--page:#F3F5F9;--surface:#FFF;--hover:#F1F5F9;--sel:#E0E7FF;--sel-ink:#312E81;--line:#E2E8F0;--input:#7C8AA0;--ink:#0F172A;--body:#334155;--muted:#5B6B82;--primary:#4F46E5;--bad:#B91C1C;--tint:rgba(15,23,42,.07);--tint2:rgba(15,23,42,.13)}
+[data-theme=dark]{--page:#020617;--surface:#0F172A;--hover:#1E293B;--sel:#312E81;--sel-ink:#E0E7FF;--line:#263449;--input:#64748B;--ink:#F1F5F9;--body:#CBD5E1;--muted:#94A3B8;--bad:#FCA5A5;--tint:rgba(241,245,249,.09);--tint2:rgba(241,245,249,.16);color-scheme:dark}
+.s-todo{--bg:#E5E7EB;--fg:#4B5563;--bd:#667080}.s-doing{--bg:#DBEAFE;--fg:#1E40AF;--bd:#2563EB}.s-done{--bg:#DCFCE7;--fg:#166534;--bd:#15803D}.s-hold{--bg:#EDE9FE;--fg:#5B21B6;--bd:#7C3AED}.s-cancelled{--bg:#FEF9C3;--fg:#713F12;--bd:#A16207}.s-urgent{--bg:#FCE7F3;--fg:#9D174D;--bd:#DB2777}
+[data-theme=dark] .s-todo{--bg:#2B3444;--fg:#CBD5E1;--bd:#94A3B8}[data-theme=dark] .s-doing{--bg:#17315F;--fg:#BFDBFE;--bd:#60A5FA}[data-theme=dark] .s-done{--bg:#12432A;--fg:#BBF7D0;--bd:#4ADE80}[data-theme=dark] .s-hold{--bg:#382564;--fg:#DDD6FE;--bd:#A78BFA}[data-theme=dark] .s-cancelled{--bg:#4A3F0B;--fg:#FEF08A;--bd:#CA8A04}[data-theme=dark] .s-urgent{--bg:#5B1638;--fg:#FBCFE8;--bd:#F472B6}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font:14px/20px system-ui,sans-serif;background:var(--page);color:var(--body);font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+:is(button,input,select,[tabindex]):focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+h1,h2,h3{color:var(--ink)}
+h1{font-size:16px;line-height:24px}h2{font-size:20px;line-height:28px}h3{font-size:12px;line-height:16px;color:var(--muted);margin:16px 0 6px}
+h3:first-child{margin-top:0}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.muted{color:var(--muted);font-size:12px;line-height:16px}
+.bad{color:var(--bad)}
+
+#app{height:100%;display:flex;flex-direction:column}
+.banner{display:flex;gap:12px;align-items:center;justify-content:center;padding:4px 12px;background:var(--sel);color:var(--sel-ink);font-size:12px}
+.banner a{color:inherit;font-weight:700}
+.shell{flex:1;display:flex;min-height:0}
+.rail{width:56px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 0}
+.rail span,.rail button{width:32px;height:32px;border-radius:999px;display:grid;place-items:center}
+.rail .on{background:var(--sel);color:var(--sel-ink)}
+.rail button{margin-top:auto}
+.side{width:224px;background:var(--surface);border-right:1px solid var(--line);padding:12px 8px;overflow:auto}
+.side button{display:flex;justify-content:space-between;width:100%;text-align:left;padding:5px 8px;border-radius:8px}
+.side button:hover{background:var(--hover)}
+.side button[aria-current]{background:var(--sel);color:var(--sel-ink);font-weight:600}
+.side .child{padding-left:24px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.bar{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar h1{margin-right:auto;white-space:nowrap}
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px}
+.tools .end{margin-left:auto}
+.content{flex:1;overflow:auto;min-height:0;padding:16px}
+.tools+.content{padding-top:0}
+
+.pill,.sq{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;white-space:nowrap}
+.pill{border-radius:999px;padding:0 12px;background:var(--tint);color:var(--ink);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.pill:hover{background:var(--tint2)}
+.pill.primary,.pill[aria-pressed=true]{background:var(--primary);color:#fff}
+.pill.round{width:28px;padding:0}
+.sq{border-radius:8px;min-height:32px;padding:0 12px;background:var(--surface);border:1px solid var(--line);color:var(--ink);font-weight:500}
+.sq:hover{background:var(--hover)}
+.sq.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.sq[aria-pressed=true]{background:var(--sel);border-color:var(--primary);color:var(--sel-ink)}
+.sq.round{width:32px;padding:0}
+
+.views{display:flex;gap:2px;background:var(--hover);border-radius:999px;padding:3px}
+.views button{display:flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:13px;white-space:nowrap}
+.views button[aria-current]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.tabs{display:flex;align-self:stretch;gap:16px;margin:-6px auto -6px 0}
+.tabs button{border-bottom:2px solid transparent;color:var(--muted);white-space:nowrap}
+.tabs button[aria-current]{border-color:var(--primary);color:var(--ink);font-weight:600}
+.track{display:inline-flex;gap:2px;background:var(--tint);border-radius:999px;padding:3px}
+.track button{border-radius:999px;padding:2px 12px;font-size:12px}
+.track button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.c .track{border-radius:8px}.c .track button{border-radius:6px;min-height:26px}
+
+.st{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:0 4px 0 10px;min-height:24px;background:var(--bg);color:var(--fg);font-size:12px;font-weight:600;white-space:nowrap}
+.st i{width:8px;height:8px;border-radius:50%;border:2px solid var(--bd);flex:none}
+.s-done.st i,.s-done i{background:var(--bd)}
+.st select{border:0;background:transparent;color:inherit;font-weight:600;cursor:pointer;padding:2px 2px}
+.st select option{background:var(--surface);color:var(--ink)}
+.st.plain{padding-right:10px}
+.c .st{border-radius:6px}
+.lv{border-radius:4px;padding:1px 6px;background:var(--tint);font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+.name{color:var(--ink);font-weight:600;text-align:left}
+button.name:hover{text-decoration:underline}
+.closed .name{color:var(--muted);text-decoration:line-through}
+.empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+
+/* Hướng B: Hôm nay hai cột */
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card.flag{box-shadow:inset 4px 0 0 #DB2777}
+.acts{display:flex;gap:6px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.tile{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--body)}
+.tile b{display:block;font-size:28px;line-height:32px;color:var(--ink)}
+.tile.warn b{color:var(--bad)}
+.tile[aria-pressed=true]{background:var(--sel);border-color:var(--primary);color:var(--sel-ink)}
+.meter{height:6px;border-radius:999px;background:var(--tint);overflow:hidden;width:160px}
+.meter i{display:block;height:100%;background:var(--primary)}
+
+/* Bảng: Danh sách (B, C) và Hôm nay (C) */
+table{width:100%;border-collapse:collapse;background:var(--surface)}
+th{position:sticky;top:0;background:var(--surface);font-size:12px;text-align:left;color:var(--muted);font-weight:600;padding:6px 12px;border-bottom:1px solid var(--line);z-index:1}
+td{padding:5px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.grow{white-space:normal;width:100%;min-width:220px}
+tr.sel td{background:var(--sel);color:var(--sel-ink)}
+tr.sel .name,tr.sel .muted{color:var(--sel-ink)}
+tr.group td{font-weight:700;color:var(--ink);background:var(--hover)}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
+.letters{display:inline-flex;gap:2px}
+.letters button{width:24px;height:24px;border-radius:4px;color:var(--muted)}
+.letters button[aria-pressed=true]{background:var(--bg);color:var(--fg);font-weight:700}
+.bar-cell{display:inline-block;width:48px;height:5px;border-radius:999px;background:var(--tint);overflow:hidden;vertical-align:middle}
+.bar-cell i{display:block;height:100%;background:#16A34A}
+
+.board{display:flex;gap:12px;align-items:stretch;min-height:100%}
+.col{flex:1;min-width:200px;background:var(--tint);border-radius:12px;padding:8px}
+.col.thin{flex:0 0 44px;min-width:44px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.col.thin span{writing-mode:vertical-rl;font-size:12px;font-weight:600;color:var(--muted)}
+.col.over{outline:2px dashed var(--primary)}
+.col header{display:flex;justify-content:space-between;font-size:12px;font-weight:700;padding:2px 4px 8px;color:var(--ink)}
+.tcard{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;cursor:grab}
+.tcard.sel{border-color:var(--primary);background:var(--sel)}
+.c .col{background:transparent;border:1px solid var(--line);border-radius:8px}.c .tcard{border-radius:8px}
+
+.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--line);gap:1px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.c .month{border-radius:8px}
+.month>div{background:var(--surface);min-height:104px;padding:4px}
+.month>.head{min-height:0;text-align:center;font-size:12px;font-weight:600;color:var(--muted)}
+.month>.out{background:var(--page)}
+.month .day{display:block;text-align:right;font-size:12px;color:var(--muted);padding:0 4px}
+.month .now .day{color:var(--primary);font-weight:700}
+.month>.now{box-shadow:inset 0 0 0 2px var(--primary)}
+.ev{display:block;width:100%;text-align:left;border-radius:4px;border-left:3px solid var(--bd);background:var(--hover);padding:1px 5px;margin-top:3px;font-size:12px;line-height:16px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ev.done{color:var(--muted);text-decoration:line-through}
+.more{font-size:12px;color:var(--muted);padding-left:6px}
+
+.field{margin-top:12px}
+.field>label,.field>.muted{display:block;margin-bottom:2px}
+.field input{width:100%;border:1px solid var(--input);border-radius:8px;padding:6px 10px;background:var(--surface);color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.two input{min-width:0;padding-left:6px;padding-right:4px}
+.panel .row .st{flex:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scrim{position:fixed;inset:0;background:rgba(2,6,23,.4);z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:360px;background:var(--surface);z-index:11;padding:16px;overflow:auto;box-shadow:-8px 0 24px rgba(2,6,23,.2)}
+.panel{width:320px;flex:none;background:var(--surface);border-left:1px solid var(--line);padding:16px;overflow:auto}
+.split{flex:1;display:flex;min-height:0}
+.split>.stack{flex:1;display:flex;flex-direction:column;min-width:0}
+
+@media (max-width:1279px){.views button span{display:none}.side{width:192px}.cols{grid-template-columns:minmax(0,1fr) 320px}}
+@media (max-width:1023px){.side{display:none}.cols{grid-template-columns:minmax(0,1fr)}.panel{width:280px}}
+.banner button{border-radius:999px;padding:2px 12px;font-weight:700;background:var(--surface);color:var(--ink)}
+.banner button[aria-pressed=true]{background:var(--primary);color:#fff}
+th{white-space:nowrap}
+.c td{padding-left:8px;padding-right:8px}.c th{padding-left:8px;padding-right:8px}.c td.grow{min-width:180px}.c .col{min-width:170px}
+@media (max-width:1365px){.c .side{width:192px}.c .panel{width:288px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Prototype bỏ đi sau khi chọn hướng: dữ liệu giả và cách tính dùng chung cho hướng B và C.
+const TODAY = '2027-01-01';
+const SPACES = [
+  { id: 'cv', name: 'Công việc', projects: [{ id: 'ckh', name: 'Cổng khách hàng' }, { id: 'unb', name: 'Ứng dụng nội bộ' }] },
+  { id: 'cn', name: 'Cá nhân', projects: [{ id: 'sn', name: 'Sửa nhà' }, { id: 'htn', name: 'Học tiếng Nhật' }] },
+];
+const STATUS = { todo: 'To Do', doing: 'In Progress', hold: 'Hold', done: 'Done', cancelled: 'Cancelled' };
+
+// [project, epic, tên, cấp, trạng thái, bắt đầu, kết thúc, %, đánh dấu Hôm nay, gấp, check-in gần nhất]
+const ITEMS = [
+  ['ckh', 'Bảng điều khiển', 'Chuẩn bị: Khảo sát bảng điều khiển', 'Subtask', 'doing', '2026-12-29', '2027-01-01', 40, 1, 1, '2026-12-31'],
+  ['ckh', 'Bảng điều khiển', 'Thực hiện: Khảo sát bảng điều khiển', 'Subtask', 'hold', '2026-12-26', '2026-12-31', 20, 1, 0, '2026-12-28'],
+  ['ckh', 'Bảng điều khiển', 'Chuẩn bị: Lập kế hoạch bảng điều khiển', 'Subtask', 'doing', '2027-01-01', '2027-01-05', 10, 1, 0, null],
+  ['ckh', 'Bảng điều khiển', 'Thực hiện: Lập kế hoạch bảng điều khiển', 'Subtask', 'done', '2026-12-14', '2026-12-18', 100, 1, 0, '2026-12-18'],
+  ['ckh', 'Bảng điều khiển', 'Triển khai bảng điều khiển', 'Task', 'todo', '2027-01-11', '2027-01-22', 0, 0, 0, null],
+  ['ckh', 'Đăng ký tài khoản', 'Chuẩn bị: Đăng ký tài khoản', 'Subtask', 'todo', '2026-12-30', '2027-01-01', 0, 0, 0, null],
+  ['ckh', 'Đăng ký tài khoản', 'Khảo sát đăng ký tài khoản', 'Task', 'done', '2026-12-14', '2026-12-22', 100, 0, 0, '2026-12-22'],
+  ['ckh', 'Đăng ký tài khoản', 'Lập kế hoạch đăng ký tài khoản', 'Task', 'doing', '2026-12-23', '2027-01-08', 60, 0, 0, '2026-12-30'],
+  ['ckh', 'Đăng ký tài khoản', 'Kiểm tra đăng ký tài khoản', 'Task', 'todo', '2027-01-07', '2027-01-15', 0, 0, 0, null],
+  ['ckh', 'Thanh toán', 'Rà soát: Triển khai thanh toán', 'Subtask', 'doing', '2026-12-05', '2026-12-10', 60, 0, 0, '2026-12-09'],
+  ['ckh', 'Thanh toán', 'Chuẩn bị: Triển khai thanh toán', 'Subtask', 'doing', '2026-12-08', '2026-12-15', 40, 0, 1, '2026-12-12'],
+  ['ckh', 'Thanh toán', 'Khảo sát thanh toán', 'Task', 'doing', '2026-12-28', '2027-01-06', 80, 0, 0, '2026-12-31'],
+  ['unb', 'Quản lý nghỉ phép', 'Thiết kế đơn xin nghỉ', 'Task', 'doing', '2026-12-16', '2027-01-14', 55, 0, 0, '2026-12-30'],
+  ['unb', 'Quản lý nghỉ phép', 'Duyệt đơn nhiều cấp', 'Task', 'todo', '2027-01-12', '2027-01-26', 0, 0, 0, null],
+  ['unb', 'Thông báo', 'Gửi nhắc việc hằng ngày', 'Task', 'cancelled', '2026-12-01', '2026-12-08', 30, 0, 0, null],
+  ['unb', 'Thông báo', 'Cài đặt kênh thông báo', 'Task', 'doing', '2026-12-29', '2027-01-07', 25, 0, 0, '2026-12-31'],
+  ['sn', 'Ban công', 'Thực hiện: Lập kế hoạch ban công', 'Subtask', 'doing', '2026-12-01', '2026-12-04', 20, 0, 0, '2026-12-03'],
+  ['sn', 'Ban công', 'Chuẩn bị: Lập kế hoạch ban công', 'Subtask', 'doing', '2026-12-10', '2026-12-16', 80, 0, 0, '2026-12-29'],
+  ['sn', 'Nhà bếp', 'Chọn mẫu tủ bếp', 'Task', 'doing', '2026-12-28', '2027-01-04', 70, 0, 0, '2026-12-31'],
+  ['sn', 'Nhà bếp', 'Đặt mặt đá', 'Task', 'todo', '2027-01-05', '2027-01-12', 0, 0, 0, null],
+  ['htn', 'Luyện nghe', 'Chốt kết quả: Kiểm tra luyện nghe', 'Subtask', 'doing', '2026-12-03', '2026-12-09', 60, 0, 0, '2026-12-08'],
+  ['htn', 'Luyện nghe', 'Nghe bản tin mỗi ngày', 'Task', 'doing', '2026-12-21', '2027-01-29', 35, 0, 0, '2026-12-31'],
+  ['htn', 'Ngữ pháp N4', 'Khảo sát ngữ pháp N4', 'Task', 'done', '2026-12-07', '2026-12-18', 100, 0, 0, '2026-12-18'],
+  ['htn', 'Ngữ pháp N4', 'Ôn mẫu câu điều kiện', 'Task', 'todo', '2027-01-04', '2027-01-13', 0, 0, 0, null],
+].map(([project, epic, name, type, status, start, end, progress, marked, urgent, checkin], id) => ({
+  id, project, epic, name, type, status, start, end, progress, marked: !!marked, urgent: !!urgent, checkin,
+}));
+
+const toDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+const toIso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dm = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+const dmy = (iso) => `${dm(iso)}/${iso.slice(0, 4)}`;
+// Số ngày làm việc trong khoảng (a, b]. Bản mẫu chỉ bỏ thứ Bảy, Chủ nhật, không tính ngày lễ.
+const workdays = (a, b) => {
+  let count = 0;
+  for (const d = toDate(a), last = toDate(b); d < last; ) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() % 6) count++;
+  }
+  return count;
+};
+const isOpen = (t) => t.status !== 'done' && t.status !== 'cancelled';
+const isLate = (t) => isOpen(t) && t.end < TODAY;
+const leftText = (t) => {
+  if (!isOpen(t)) return t.status === 'done' ? 'Đã xong' : 'Đã hủy';
+  if (t.end < TODAY) return `Trễ ${workdays(t.end, TODAY)} ngày`;
+  return t.end === TODAY ? 'Đến hạn hôm nay' : `Còn ${workdays(TODAY, t.end)} ngày`;
+};
+const ALERTS = [
+  { id: 'late', label: 'Quá hạn', bad: true, test: isLate },
+  { id: 'due', label: 'Đến hạn hôm nay', test: (t) => isOpen(t) && t.end === TODAY },
+  { id: 'hold', label: 'Hold', test: (t) => t.status === 'hold' },
+  { id: 'quiet', label: 'Lâu chưa check-in', test: (t) => t.status === 'doing' && (!t.checkin || workdays(t.checkin, TODAY) > 5) },
+];
+
+// Đổi hướng B, C ngay trong trang (hoặc mở với #c).
+(() => {
+  let C = location.hash === '#c';
+  const S = {
+    view: 'today', scope: 'all', alert: C ? 'mine' : 'late', urgent: false, level: 'task',
+    closed: new Set(), hidden: new Set(), sel: 0, drawer: null,
+  };
+
+  const I = {
+    today: '<circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/>',
+    list: '<path d="M5 4h9M5 8h9M5 12h9M2 4h.01M2 8h.01M2 12h.01"/>',
+    cal: '<rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5 1v3M11 1v3"/>',
+    rep: '<path d="M3 7a4 4 0 0 1 4-4h6l-2-2M13 9a4 4 0 0 1-4 4H3l2 2"/>',
+    gantt: '<path d="M2 3h7M5 8h8M3 13h6"/>',
+    board: '<path d="M3 2v12M8 2v8M13 2v10"/>',
+    sheet: '<rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12M6 2v12"/>',
+    map: '<circle cx="4" cy="8" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="m6 7 4-2M6 9l4 2"/>',
+    x: '<path d="m4 4 8 8M12 4l-8 8"/>', check: '<path d="m3 8 3 3 7-7"/>', plus: '<path d="M8 3v10M3 8h10"/>',
+    moon: '<path d="M13.5 9.5A6 6 0 0 1 6.5 2.5a6 6 0 1 0 7 7Z"/>', down: '<path d="m4 6 4 4 4-4"/>', right: '<path d="m6 4 4 4-4 4"/>',
+  };
+  const icon = (k) => `<svg viewBox="0 0 16 16" aria-hidden="true">${I[k]}</svg>`;
+  const VIEWS = [['today', 'Hôm nay'], ['list', 'Danh sách'], ['cal', 'Lịch'], ['rep', 'Lặp lại'], ['gantt', 'Gantt'], ['board', 'Kanban'], ['sheet', 'Excel'], ['map', 'Mindmap']];
+
+  const projectName = (id) => SPACES.flatMap((s) => s.projects).find((p) => p.id === id).name;
+  const spaceOf = (id) => SPACES.find((s) => s.projects.some((p) => p.id === id));
+  const path = (t) => `${spaceOf(t.project).name} / ${projectName(t.project)} / ${t.epic}`;
+  const inScope = () => ITEMS.filter((t) => S.scope === 'all' || t.project === S.scope || spaceOf(t.project).id === S.scope);
+  const visible = () => inScope().filter((t) => !S.hidden.has(t.status));
+  const checkedToday = (t) => t.checkin === TODAY;
+
+  const btn = (act, label, opts = {}) =>
+    `<button class="${C ? 'sq' : 'pill'} ${opts.cls || ''}" data-act="${act}" data-k="${act}:${opts.id ?? ''}" ${opts.id !== undefined ? `data-id="${opts.id}"` : ''} ${opts.pressed !== undefined ? `aria-pressed="${opts.pressed}"` : ''} ${opts.aria ? `aria-label="${opts.aria}"` : ''} ${act === 'noop' ? 'title="Chưa chạy trong bản mẫu"' : ''}>${label}</button>`;
+  const status = (t, editable = true) => editable
+    ? `<span class="st s-${t.status}"><i></i><select data-act="status" data-id="${t.id}" data-k="status:${t.id}" aria-label="Trạng thái ${t.name}">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === t.status ? 'selected' : ''}>${v}</option>`).join('')}</select></span>`
+    : `<span class="st plain s-${t.status}"><i></i>${STATUS[t.status]}</span>`;
+  const urgent = (t) => (t.urgent ? '<span class="st plain s-urgent">Gấp</span>' : '');
+  const name = (t) => `<button class="name" data-act="open" data-id="${t.id}" data-k="open:${t.id}">${t.name}</button>`;
+  const left = (t) => `<span class="${isLate(t) ? 'bad' : ''}">${leftText(t)}</span>`;
+  const checkBtn = (t) => btn('check', `${checkedToday(t) ? 'Đã check-in' : 'Check-in'} ${icon('check')}`, { id: t.id, pressed: checkedToday(t), aria: `Check-in ${t.name}` });
+  const markBtn = (t) => t.marked
+    ? btn('mark', icon('x'), { id: t.id, cls: 'round', aria: `Bỏ khỏi Hôm nay: ${t.name}` })
+    : btn('mark', C ? icon('plus') : `Hôm nay ${icon('plus')}`, { id: t.id, cls: C ? 'round' : '', aria: `Thêm vào Hôm nay: ${t.name}` });
+
+  /* ---------- Hôm nay, hướng B ---------- */
+  function todayB() {
+    const all = inScope();
+    const mine = all.filter((t) => t.marked);
+    const open = mine.filter(isOpen);
+    const done = open.filter(checkedToday).length;
+    const urgentAll = all.filter((t) => t.urgent && isOpen(t));
+    const groups = S.urgent
+      ? [['Đang gấp', urgentAll]]
+      : [
+          ['Trễ hạn', mine.filter(isLate)],
+          ['Đến hạn hôm nay', open.filter((t) => t.end === TODAY)],
+          ['Sắp tới', open.filter((t) => t.end > TODAY)],
+          ['Đã đóng', mine.filter((t) => !isOpen(t))],
+        ];
+    const card = (t) => `<div class="card ${t.urgent ? 'flag' : ''} ${isOpen(t) ? '' : 'closed'}">
+      <div><span class="lv">${t.type}</span> ${name(t)} ${urgent(t)}<div class="muted">${path(t)}</div><div class="muted">${left(t)} · ${dm(t.start)} → ${dm(t.end)}</div></div>
+      ${status(t)}<div class="acts">${isOpen(t) ? checkBtn(t) : ''}${markBtn(t)}</div></div>`;
+    const alert = ALERTS.find((a) => a.id === S.alert) ?? ALERTS[0];
+    const rows = all.filter(alert.test).sort((a, b) => a.end.localeCompare(b.end));
+    const body = groups.filter(([, list]) => list.length).map(([title, list]) => `<h3>${title} · ${list.length}</h3>${list.map(card).join('')}`).join('');
+    return `<div class="tools">
+        <span class="track" role="group" aria-label="Nhóm việc">
+          <button data-act="urgent" data-v="0" data-k="urgent:0" aria-pressed="${!S.urgent}">Của tôi ${mine.length}</button>
+          <button data-act="urgent" data-v="1" data-k="urgent:1" aria-pressed="${S.urgent}">Gấp ${urgentAll.length}</button>
+        </span>
+        <span class="end muted">Đã check-in ${done}/${open.length} việc đang mở</span>
+        <span class="meter" aria-hidden="true"><i style="width:${open.length ? (done / open.length) * 100 : 0}%"></i></span>
+      </div>
+      <div class="content"><div class="cols">
+        <section aria-label="Việc của tôi">${body || '<p class="empty">Chưa có việc nào. Thêm từ cột bên phải.</p>'}</section>
+        <aside aria-label="Cần chú ý">
+          <div class="tiles">${ALERTS.map((a) => { const n = all.filter(a.test).length; return `<button class="tile ${a.bad && n ? 'warn' : ''}" data-act="alert" data-v="${a.id}" data-k="alert:${a.id}" aria-pressed="${a.id === alert.id}"><b>${n}</b>${a.label}</button>`; }).join('')}</div>
+          <h3>${alert.label}</h3>
+          ${rows.map((t) => `<div class="card" style="grid-template-columns:minmax(0,1fr) auto"><div>${name(t)}<div class="muted">${left(t)} · ${projectName(t.project)}</div></div>${t.marked ? '<span class="muted">Đã có</span>' : markBtn(t)}</div>`).join('') || '<p class="empty">Không có việc nào.</p>'}
+        </aside>
+      </div></div>`;
+  }
+
+  /* ---------- Hôm nay, hướng C ---------- */
+  function todayC() {
+    const all = inScope();
+    const filters = [
+      { id: 'mine', label: 'Của tôi', test: (t) => t.marked },
+      ...ALERTS,
+      { id: 'urgent', label: 'Gấp', test: (t) => t.urgent && isOpen(t) },
+    ];
+    const current = filters.find((f) => f.id === S.alert) ?? filters[0];
+    const rows = all.filter(current.test).sort((a, b) => Number(!isOpen(a)) - Number(!isOpen(b)) || a.end.localeCompare(b.end));
+    return `<div class="tools" role="group" aria-label="Bộ lọc">
+        ${filters.map((f) => { const n = all.filter(f.test).length; return btn('alert', `${f.label} <b class="${f.bad && n ? 'bad' : ''}">${n}</b>`, { id: f.id, pressed: f.id === current.id }); }).join('')}
+      </div>
+      <div class="content">${rows.length ? `<table><thead><tr><th>Công việc</th><th>Trạng thái</th><th>Kết thúc</th><th>Còn lại</th><th><span class="sr">Thao tác</span></th></tr></thead><tbody>
+        ${rows.map((t) => `<tr class="${S.sel === t.id ? 'sel' : ''} ${isOpen(t) ? '' : 'closed'}"><td class="grow">${name(t)} ${urgent(t)}<div class="muted">${path(t)}</div></td><td>${status(t)}</td><td>${dm(t.end)}</td><td>${left(t)}</td><td><div class="acts">${isOpen(t) ? btn('check', icon('check'), { id: t.id, cls: 'round', pressed: checkedToday(t), aria: `Check-in ${t.name}` }) : ''}${markBtn(t)}</div></td></tr>`).join('')}
+      </tbody></table>` : '<p class="empty">Không có việc nào.</p>'}</div>`;
+  }
+
+  /* ---------- Chung: lọc trạng thái, Danh sách, Kanban, Lịch ---------- */
+  const filterBar = () => `<span class="row" role="group" aria-label="Lọc trạng thái">${Object.entries(STATUS).map(([k, v]) =>
+    `<button class="st plain s-${k}" data-act="filter" data-v="${k}" data-k="filter:${k}" aria-pressed="${!S.hidden.has(k)}" style="${S.hidden.has(k) ? 'opacity:.45' : ''}"><i></i>${v}</button>`).join('')}</span>`;
+
+  function list() {
+    const rows = [];
+    const items = visible();
+    const group = (key, label, depth, children) => {
+      if (!children.length) return;
+      const closed = S.closed.has(key);
+      const open = children.filter(isOpen).length;
+      const late = children.filter(isLate).length;
+      rows.push(`<tr class="group"><td class="grow" style="padding-left:${12 + depth * 20}px"><button class="toggle" data-act="toggle" data-v="${key}" data-k="toggle:${key}" aria-expanded="${!closed}">${icon(closed ? 'right' : 'down')}${label}</button></td><td colspan="${C ? 4 : 6}" class="muted">${open} đang mở${late ? ` · <span class="bad">${late} trễ</span>` : ''}</td></tr>`);
+      return !closed;
+    };
+    for (const space of SPACES) {
+      const inSpace = items.filter((t) => spaceOf(t.project) === space);
+      if (!group(space.id, space.name, 0, inSpace)) continue;
+      for (const project of space.projects) {
+        const inProject = inSpace.filter((t) => t.project === project.id);
+        if (!group(project.id, project.name, 1, inProject)) continue;
+        for (const epic of [...new Set(inProject.map((t) => t.epic))]) {
+          const inEpic = inProject.filter((t) => t.epic === epic);
+          if (!group(`${project.id}/${epic}`, epic, 2, inEpic)) continue;
+          for (const t of inEpic) {
+            rows.push(`<tr class="${C && S.sel === t.id ? 'sel' : ''} ${isOpen(t) ? '' : 'closed'}"><td class="grow" style="padding-left:72px">${name(t)} ${urgent(t)}</td><td>${status(t)}</td>
+              ${C ? '' : `<td><span class="letters" role="group" aria-label="Chuyển trạng thái ${t.name}">${[['todo', 'T'], ['doing', 'P'], ['done', 'D'], ['cancelled', 'C'], ['hold', 'H']].map(([k, ch]) => `<button class="s-${k}" data-act="letter" data-id="${t.id}" data-v="${k}" data-k="letter:${t.id}:${k}" aria-label="${STATUS[k]}" aria-pressed="${t.status === k}">${ch}</button>`).join('')}</span></td>`}
+              ${C ? '' : `<td>${dm(t.start)}</td>`}<td>${dm(t.end)}</td><td>${left(t)}</td><td>${C ? '' : `<span class="bar-cell" aria-hidden="true"><i style="width:${t.progress}%"></i></span> `}${t.progress}%</td></tr>`);
+          }
+        }
+      }
+    }
+    return `<div class="tools">
+        <span class="muted">Mở đến</span><span class="track" role="group" aria-label="Mở đến">${[['space', 'Space'], ['project', 'Project'], ['task', 'Tất cả']].map(([k, v]) => `<button data-act="level" data-v="${k}" data-k="level:${k}" aria-pressed="${S.level === k}">${v}</button>`).join('')}</span>
+        ${btn('noop', 'Xuất Excel')}${btn('noop', 'Dependency')}
+        <span class="end">${filterBar()}</span>
+      </div>
+      <div class="content">${rows.length ? `<table><thead><tr><th>Công việc</th><th>Trạng thái</th>${C ? '' : '<th>Chuyển</th>'}${C ? '' : '<th>Bắt đầu</th>'}<th>Kết thúc</th><th>Còn lại</th><th>${C ? '%' : 'Tiến độ'}</th></tr></thead><tbody>${rows.join('')}</tbody></table>` : '<p class="empty">Không có việc khớp bộ lọc.</p>'}</div>`;
+  }
+
+  function board() {
+    const items = visible();
+    const cols = Object.entries(STATUS).filter(([k]) => !S.hidden.has(k)).map(([k, v]) => {
+      const cards = items.filter((t) => t.status === k);
+      if (!cards.length) return `<div class="col thin s-${k}" data-drop="${k}"><b>0</b><span>${v}</span></div>`;
+      return `<div class="col" data-drop="${k}"><header><span>${v}</span><span>${cards.length}</span></header>${cards.map((t) => `<button class="tcard ${C && S.sel === t.id ? 'sel' : ''}" draggable="true" data-act="open" data-id="${t.id}" data-k="open:${t.id}">
+        <span class="lv">${t.type}</span> ${urgent(t)}<span class="name" style="display:block;margin:4px 0">${t.name}</span><span class="muted">${projectName(t.project)} · ${left(t)}</span></button>`).join('')}</div>`;
+    }).join('');
+    return `<div class="tools"><span class="muted">Kéo thẻ sang cột khác để đổi trạng thái. Cột trống thu thành dải hẹp.</span><span class="end">${filterBar()}</span></div><div class="content"><div class="board">${cols}</div></div>`;
+  }
+
+  function calendar() {
+    const items = visible();
+    const cells = [];
+    for (const d = toDate('2026-12-28'); toIso(d) <= '2027-01-31'; d.setDate(d.getDate() + 1)) {
+      const iso = toIso(d);
+      const due = items.filter((t) => t.end === iso);
+      cells.push(`<div class="${iso.startsWith('2027-01') ? '' : 'out'} ${iso === TODAY ? 'now' : ''}"><span class="day">${iso === TODAY ? 'Hôm nay ' : ''}${d.getDate()}</span>
+        ${due.slice(0, 3).map((t) => `<button class="ev s-${t.status} ${t.status === 'done' ? 'done' : ''}" data-act="open" data-id="${t.id}" data-k="open:${t.id}" aria-label="${t.name}, ${STATUS[t.status]}">${t.name}</button>`).join('')}
+        ${due.length > 3 ? `<span class="more">+${due.length - 3}</span>` : ''}</div>`);
+    }
+    return `<div class="tools"><h2>Tháng 1 năm 2027</h2><span class="end">${filterBar()}</span></div>
+      <div class="content"><div class="month">${['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'].map((h) => `<div class="head">${h}</div>`).join('')}${cells.join('')}</div></div>`;
+  }
+
+  const later = (label) => `<div class="content"><p class="empty">Bản mẫu chưa dựng màn ${label}. ${C ? 'Ở hướng C, màn này đổi theo cùng kiểu nút, bảng phẳng và khung chi tiết ghim bên phải.' : 'Ở hướng B, màn này giữ như hiện nay, chỉ thống nhất trạng thái và thanh công cụ.'}</p></div>`;
+
+  /* ---------- Chi tiết ---------- */
+  function detail(t) {
+    return `<div class="row" style="justify-content:space-between"><span class="lv">${t.type}</span>${C ? '' : btn('close', icon('x'), { cls: 'round', aria: 'Đóng' })}</div>
+      <h2 style="margin-top:8px">${t.name}</h2><p class="muted">${path(t)}</p>
+      <div class="field"><span class="muted">Trạng thái</span><div class="row">${status(t)}${btn('flag', 'Gấp', { id: t.id, pressed: t.urgent })}${btn('mark', 'Hôm nay', { id: t.id, pressed: t.marked })}</div></div>
+      <div class="two"><div class="field"><label class="muted" for="f-start">Bắt đầu</label><input id="f-start" type="date" value="${t.start}" data-act="start" data-id="${t.id}" data-k="start:${t.id}"></div>
+      <div class="field"><label class="muted" for="f-end">Kết thúc</label><input id="f-end" type="date" value="${t.end}" data-act="end" data-id="${t.id}" data-k="end:${t.id}"></div></div>
+      <div class="field"><label class="muted" for="f-progress">% hoàn thành</label><input id="f-progress" type="number" min="0" max="100" value="${t.progress}" data-act="progress" data-id="${t.id}" data-k="progress:${t.id}"></div>
+      <div class="field"><span class="muted">Hạn</span>${left(t)} · kết thúc ${dmy(t.end)}</div>
+      <div class="field"><span class="muted">Check-in gần nhất</span>${t.checkin ? dmy(t.checkin) : 'Chưa có'}</div>
+      <div class="field">${isOpen(t) ? checkBtn(t) : ''}</div>`;
+  }
+
+  /* ---------- Khung ---------- */
+  const app = document.getElementById('app');
+  function render() {
+    const focused = document.activeElement?.dataset?.k;
+    const scrolls = [...app.querySelectorAll('.content,.panel,.drawer')].map((el) => el.scrollTop);
+    const label = VIEWS.find(([k]) => k === S.view)[1];
+    const screen = { today: C ? todayC : todayB, list, board, cal: calendar }[S.view];
+    const main = screen ? screen() : later(label);
+    const scopeName = S.scope === 'all' ? 'MyPM' : SPACES.find((s) => s.id === S.scope)?.name ?? projectName(S.scope);
+    const openCount = (match) => ITEMS.filter((t) => isOpen(t) && match(t)).length;
+    const scopeBtn = (id, text, n, child) => `<button class="${child ? 'child' : ''}" data-act="scope" data-v="${id}" data-k="scope:${id}" ${S.scope === id ? 'aria-current="page"' : ''}><span>${text}</span><span class="muted">${n}</span></button>`;
+    const nav = C
+      ? `<nav class="tabs" aria-label="Kiểu xem">${VIEWS.map(([k, v]) => `<button data-act="view" data-v="${k}" data-k="view:${k}" ${S.view === k ? 'aria-current="page"' : ''}>${v}</button>`).join('')}</nav>`
+      : `<nav class="views" aria-label="Kiểu xem">${VIEWS.map(([k, v]) => `<button data-act="view" data-v="${k}" data-k="view:${k}" aria-label="${v}" title="${v}" ${S.view === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${v}</span></button>`).join('')}</nav>`;
+    const selected = ITEMS[S.sel];
+    app.innerHTML = `<div class="banner"><span>Prototype, dữ liệu giả, không lưu.</span>${[['b', 'B. Trung tâm hôm nay'], ['c', 'C. Bàn làm việc']].map(([k, v]) => `<button data-act="mode" data-v="${k}" data-k="mode:${k}" aria-pressed="${(k === 'c') === C}">${v}</button>`).join('')}</div>
+      <div class="shell">
+        <div class="rail">${['board', 'map', 'sheet', 'gantt', 'today'].map((k, i) => `<span class="${i ? '' : 'on'}">${icon(k)}</span>`).join('')}<button data-act="theme" data-k="theme" aria-label="Đổi sáng, tối">${icon('moon')}</button></div>
+        <div class="side">${scopeBtn('all', 'MyPM', openCount(() => true))}${SPACES.map((s) => scopeBtn(s.id, s.name, openCount((t) => spaceOf(t.project) === s)) + s.projects.map((p) => scopeBtn(p.id, p.name, openCount((t) => t.project === p.id), true)).join('')).join('')}</div>
+        <div class="main">
+          <div class="bar"><h1>${C ? '' : `${label} · `}${scopeName}</h1>${nav}${C ? btn('noop', `Thêm việc ${icon('plus')}`, { cls: 'primary' }) : ''}</div>
+          <div class="split"><div class="stack">${main}</div>${C ? `<aside class="panel" aria-label="Chi tiết">${detail(selected)}</aside>` : ''}</div>
+        </div>
+      </div>
+      ${!C && S.drawer !== null ? `<div class="scrim" data-act="close"></div><div class="drawer" role="dialog" aria-modal="true" aria-label="Chi tiết">${detail(ITEMS[S.drawer])}</div>` : ''}`;
+    app.querySelectorAll('.content,.panel,.drawer').forEach((el, i) => { el.scrollTop = scrolls[i] ?? 0; });
+    if (focused) app.querySelector(`[data-k="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+  }
+
+  const setStatus = (t, value) => { t.status = value; if (value === 'done') t.progress = 100; };
+  let opener = null;
+  const close = () => { S.drawer = null; render(); app.querySelector(`[data-k="${opener}"]`)?.focus(); };
+
+  app.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el || el.matches('select,input')) return;
+    const { act, v, id } = el.dataset;
+    const t = id !== undefined && /^\d+$/.test(id) ? ITEMS[+id] : null;
+    if (act === 'close') return close();
+    if (act === 'noop') return;
+    if (act === 'view') S.view = v;
+    if (act === 'mode') {
+      C = v === 'c';
+      S.drawer = null;
+      S.alert = C ? 'mine' : 'late';
+      document.body.className = v;
+    }
+    if (act === 'scope') S.scope = v;
+    if (act === 'urgent') S.urgent = v === '1';
+    if (act === 'alert') S.alert = v ?? id;
+    if (act === 'open') {
+      S.sel = t.id;
+      if (!C) { opener = el.dataset.k; S.drawer = t.id; }
+    }
+    if (act === 'mark') t.marked = !t.marked;
+    if (act === 'flag') t.urgent = !t.urgent;
+    if (act === 'check') t.checkin = t.checkin === TODAY ? null : TODAY;
+    if (act === 'letter') setStatus(t, v);
+    if (act === 'filter') S.hidden.has(v) ? S.hidden.delete(v) : S.hidden.add(v);
+    if (act === 'toggle') S.closed.has(v) ? S.closed.delete(v) : S.closed.add(v);
+    if (act === 'level') {
+      S.level = v;
+      S.closed = new Set(v === 'space' ? SPACES.map((s) => s.id) : v === 'project' ? SPACES.flatMap((s) => s.projects.map((p) => p.id)) : []);
+    }
+    if (act === 'theme') {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    }
+    render();
+    if (act === 'open' && !C) app.querySelector('.drawer button')?.focus();
+  });
+  app.addEventListener('change', (e) => {
+    const { act, id } = e.target.dataset;
+    if (!act) return;
+    const t = ITEMS[+id];
+    if (act === 'status') setStatus(t, e.target.value);
+    if (act === 'start' && e.target.value) t.start = e.target.value;
+    if (act === 'end' && e.target.value) t.end = e.target.value;
+    if (act === 'progress') t.progress = Math.min(100, Math.max(0, Math.round(+e.target.value) || 0));
+    render();
+  });
+  app.addEventListener('dragstart', (e) => e.dataTransfer.setData('text/plain', e.target.dataset.id));
+  app.addEventListener('dragover', (e) => {
+    const col = e.target.closest('[data-drop]');
+    if (col) { e.preventDefault(); col.classList.add('over'); }
+  });
+  app.addEventListener('dragleave', (e) => e.target.closest('[data-drop]')?.classList.remove('over'));
+  app.addEventListener('drop', (e) => {
+    const col = e.target.closest('[data-drop]');
+    const id = e.dataTransfer.getData('text/plain');
+    if (!col || !/^\d+$/.test(id)) return;
+    e.preventDefault();
+    setStatus(ITEMS[+id], col.dataset.drop);
+    render();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.drawer !== null) close(); });
+
+  document.body.className = C ? 'c' : 'b';
+  render();
+})();
+</script>
+</body>
+</html>

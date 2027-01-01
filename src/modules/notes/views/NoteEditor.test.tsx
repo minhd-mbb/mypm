@@ -81,7 +81,7 @@ describe('trình soạn note', () => {
     await show();
     expect(title()).toHaveValue('Một');
     expect(body()).toHaveTextContent('Nội dung Một');
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     expect(api.noteSaves).toEqual([]);
   });
 
@@ -92,7 +92,7 @@ describe('trình soạn note', () => {
     expect(body().querySelector('table')).not.toBeNull();
     // Con trỏ ở trong bảng: hiện các nút thao tác bảng.
     expect(await screen.findByRole('button', { name: 'Thêm dòng' })).toBeInTheDocument();
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     await waitFor(() => expect(JSON.stringify(api.notes.n1.content)).toContain('"type":"table"'));
     expect(shown).toEqual(['Đã lưu']);
   });
@@ -115,7 +115,7 @@ describe('trình soạn note', () => {
 
   it('toàn màn hình và Esc', async () => {
     await show();
-    const frame = () => button('Save').closest('[data-fullscreen]');
+    const frame = () => button('Lưu').closest('[data-fullscreen]');
     expect(frame()).toHaveAttribute('data-fullscreen', 'false');
     await userEvent.click(button('Toàn màn hình'));
     expect(frame()).toHaveAttribute('data-fullscreen', 'true');
@@ -141,7 +141,7 @@ describe('trình soạn note', () => {
     await show();
     await userEvent.click(button('Chèn biểu đồ'));
     expect(await screen.findByRole('group', { name: 'Biểu đồ' })).toBeInTheDocument();
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     await waitFor(() => expect(JSON.stringify(api.notes.n1.content)).toContain('"type":"diagram"'));
   });
 
@@ -189,7 +189,7 @@ describe('trình soạn note', () => {
   it('toàn màn hình vẫn thấy trạng thái lưu (thanh đáy bị che)', async () => {
     await show();
     await userEvent.click(button('Toàn màn hình'));
-    const frame = button('Save').closest('[data-fullscreen]') as HTMLElement;
+    const frame = button('Lưu').closest('[data-fullscreen]') as HTMLElement;
     expect(within(frame).getByText('Saved')).toBeInTheDocument();
     await userEvent.type(title(), '!');
     expect(within(frame).getByText(/^Thay đổi chờ lưu/)).toBeInTheDocument();
@@ -202,7 +202,7 @@ describe('trình soạn note', () => {
     await show();
     api.notes.n1 = { ...api.notes.n1, content: text('Bản ở nơi khác'), version: 7 };
     await userEvent.type(title(), '!');
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     const alert = await screen.findByText('Note đã được sửa hoặc xóa ở nơi khác.');
     expect(alert).toBeInTheDocument();
     await userEvent.click(button('Tải lại'));
@@ -216,7 +216,7 @@ describe('trình soạn note', () => {
     await show();
     delete api.notes.n1;
     await userEvent.type(title(), '!');
-    await userEvent.click(button('Save'));
+    await userEvent.click(button('Lưu'));
     await userEvent.click(await screen.findByRole('button', { name: 'Tải lại' }));
     await waitFor(() => expect(url).toBe(''));
   });

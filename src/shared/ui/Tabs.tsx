@@ -8,6 +8,8 @@ export interface TabsProps {
   items: { to: string; label: string; active?: boolean }[];
   /** Gọi trước khi chuyển; `event.preventDefault()` để ở lại. */
   onSelect?: (to: string, event: MouseEvent) => void;
+  /** Bỏ đường kẻ dưới, khi hàng tab nằm trong đầu trang đã có đường kẻ. */
+  bare?: boolean;
 }
 
 const tabClass = (active: boolean) =>
@@ -16,9 +18,9 @@ const tabClass = (active: boolean) =>
   }`;
 
 /** Hàng tab dựng bằng liên kết: mở thẳng, quay lại và bàn phím hoạt động sẵn. */
-export function Tabs({ label, items, onSelect }: TabsProps) {
+export function Tabs({ label, items, onSelect, bare = false }: TabsProps) {
   return (
-    <nav aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
+    <nav aria-label={label} className={`flex gap-1 overflow-x-auto ${bare ? '' : 'border-b border-line'}`}>
       {items.map((item) =>
         item.active === undefined ? (
           <NavLink

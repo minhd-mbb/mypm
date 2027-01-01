@@ -61,8 +61,9 @@ Khi thích hợp, dựng sẵn một đối tượng dùng lại được (compo
 hàm tiện ích, token, mẫu dữ liệu) thay vì viết riêng cho từng màn hình.
 
 - Tìm cái đã có trước; mở rộng bằng tham số trước khi tạo cái mới.
-- **Nút** (chốt 2026-12-13): mọi nút dạng viên thuốc, **không viền**, nền nhạt (nút chính nền đậm), chữ IN HOA đậm,
-  **icon bên phải chữ**; nút chỉ có icon thì tròn. Dùng `Button`, `ToolbarButton`; chi tiết ở [UI-DESIGN.md](UI-DESIGN.md) mục 5.
+- **Nút** (chốt 2027-01-01, thay dạng viên thuốc ngày 2026-12-13): bo 8px, chữ thường đầu câu, nút thường có viền, nút
+  chính nền đậm, **icon bên phải chữ**. Nhóm chọn một trong vài cách xem đặt trong rãnh (`ToolbarTrack`,
+  `SegmentedControl`). Dùng `Button`, `ToolbarButton`; chi tiết ở [UI-DESIGN.md](UI-DESIGN.md) mục 5.
 - **Icon**: chỉ dùng [Phosphor](https://phosphoricons.com) (`@phosphor-icons/react`), import qua
   `src/shared/ui/icons.tsx`; cần icon mới thì thêm vào file đó.
 - Component giao diện: theo [UI-DESIGN.md](UI-DESIGN.md) mục 5. **Cần component chưa có trong bộ

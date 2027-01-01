@@ -27,7 +27,7 @@ export function CheckInJournal({ journal, filter, filterName, onClear }: Props) 
   return (
     <section aria-label="Nhật ký" className="overflow-hidden rounded-lg border border-line-contrast bg-surface">
       <div className="flex flex-wrap items-center gap-2 bg-neutral px-3 py-2 text-inverse">
-        <h2 className="text-xs font-semibold uppercase">Nhật ký</h2>
+        <h2 className="text-xs font-semibold">Nhật ký</h2>
         {filtered && (
           <>
             <span className="rounded bg-selected px-2 py-0.5 text-xs text-selected-ink">Đang lọc: {label}</span>

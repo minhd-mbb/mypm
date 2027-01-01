@@ -16,6 +16,11 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - **Rà soát giao diện bằng unslop-anything** (chỉ tài liệu, không đổi mã): báo cáo và đề xuất ở [.unslop-anything/visits/2027-01-01-0912-app.md](.unslop-anything/visits/2027-01-01-0912-app.md), 17/24; việc nặng nhất là tên công việc bị cắt ở zoom 200%.
 - **Sửa kết quả rà soát** (REQ-20270101-04): tên công việc ở Hôm nay, Gantt, Lịch tháng đọc được khi khung hẹp; Mindmap không tự thu dưới 85% (trừ cây quá lớn); Lặp lại ở MyPM có nút mở Project đang có việc; thanh công cụ Danh sách, Gantt, Lịch thành một hàng khi màn thấp. Nới quy tắc `title` trong `guardrails.test` cho `node.name`, `child.name` (chữ bị cắt). Định dạng ngày chưa sửa, chờ bàn.
 - Định dạng ngày: chủ dự án chốt để nguyên ô ngày của trình duyệt (máy đang hiện dd/mm/yyyy), không sửa `DateInput`.
+- Rà soát theo bốn skill giao diện và ba bản mẫu thiết kế lại (`docs/ui-ux/redesign/`); chờ chủ dự án chọn hướng, chưa sửa mã.
+- Prototype bấm được cho hướng B và C (`docs/ui-ux/redesign/2027-01-01-prototype-b-c.html`, dữ liệu giả, bỏ đi sau khi chọn).
+- Chủ dự án chọn hướng C, bỏ nút viên thuốc: viết thiết kế "Bàn làm việc" cho mọi màn (`docs/superpowers/specs/2027-01-01-ban-lam-viec-design.md`, REQ-20270101-05), chờ duyệt; chưa sửa mã.
+- Duyệt thiết kế, giữ cột Chuyển (T P D C H) ở Danh sách, đổi nhãn sang tiếng Việt; viết kế hoạch đợt 1 (`docs/superpowers/plans/2027-01-01-ban-lam-viec-dot-1.md`). REQ-20270101-05.
+- **Bàn làm việc đợt 1** (REQ-20270101-05, UIX-02, UIX-06, UIX-07): nút bo 8px chữ thường thay dạng viên thuốc, bỏ biến thể `neutral`; thêm `ToolbarTrack` cho Mở đến và zoom Gantt; trạng thái thành chip bo 6px; tên view ở đầu trang là tab chữ; nhãn Hôm nay, Gấp, Lịch, Lặp lại, Lưu, Hoàn lại, Người phụ trách. Không đổi cách dùng, API, database.
 
 ## 2026-12-30
 

@@ -15,7 +15,7 @@ export function TodayButton({ id }: { id: string }) {
       icon={<Sun className="size-4" />}
       onClick={() => void toggle(id, !on)}
     >
-      Today
+      Hôm nay
     </Button>
   );
 }
@@ -27,11 +27,11 @@ export function TodayChip({ id, name }: { id: string; name: string }) {
   return (
     <ToolbarButton
       aria-pressed={on}
-      aria-label={`Today: ${name}`}
+      aria-label={`Hôm nay: ${name}`}
       icon={<Sun className="size-3.5" />}
       onClick={() => void toggle(id, !on)}
     >
-      Today
+      Hôm nay
     </ToolbarButton>
   );
 }
@@ -40,7 +40,7 @@ export function TodayChip({ id, name }: { id: string; name: string }) {
 export function RemoveToday({ id, name }: { id: string; name: string }) {
   const toggle = useToday((s) => s.toggle);
   return (
-    <Button variant="icon" size="sm" aria-label={`Bỏ khỏi Today: ${name}`} onClick={() => void toggle(id, false)}>
+    <Button variant="icon" size="sm" aria-label={`Bỏ khỏi Hôm nay: ${name}`} onClick={() => void toggle(id, false)}>
       <X className="size-4" aria-hidden />
     </Button>
   );

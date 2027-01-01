@@ -152,7 +152,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
         </div>
 
         <label className="block">
-          <span className="mb-1 block text-xs font-medium text-muted">Assignee</span>
+          <span className="mb-1 block text-xs font-medium text-muted">Người phụ trách</span>
           <input
             className="field w-full"
             value={draft?.assignee ?? node.assignee ?? ''}
@@ -175,7 +175,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
               icon={<Flame className="size-4" />}
               onClick={() => setUrgent(node.id, !node.urgentShown)}
             >
-              Urgent
+              Gấp
             </Button>
             {rights.edit && <TodayButton id={node.id} />}
             {node.urgentCount > 0 && <UrgentFlag node={{ ...node, urgentShown: false }} />}
@@ -310,17 +310,16 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           loading={saving}
           onClick={() => void saveAndClose()}
         >
-          Save
+          Lưu
         </Button>
         <Button
           size="sm"
-          variant="neutral"
           className={BAR_BUTTON}
           icon={<RotateCcw className="size-4" />}
           disabled={!dirty || saving}
           onClick={() => discard(node.id)}
         >
-          Reset
+          Hoàn lại
         </Button>
         {draft?.failed && !saving && (
           <>
@@ -329,7 +328,6 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             </span>
             <Button
               size="sm"
-              variant="neutral"
               className={BAR_BUTTON}
               icon={<RefreshCw className="size-4" />}
               onClick={() => void saveAndClose()}

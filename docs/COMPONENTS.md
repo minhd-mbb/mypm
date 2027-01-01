@@ -17,6 +17,7 @@ thay đổi.** Component riêng của module Dự án liệt kê ở `UI-DESIGN.
 | [SaveStatus](#savestatus) | Trạng thái tự lưu ở thanh trạng thái |
 | [PasswordInput](#passwordinput), [DateInput](#dateinput), [PercentSlider](#percentslider), [SegmentedControl](#segmentedcontrol), [TreeGuides](#treeguides) | Nhập, chọn, cây |
 | [Tabs](#tabs) | Hàng tab, mỗi tab một địa chỉ |
+| [ToolbarTrack](#toolbartrack) | Rãnh cho nhóm nút bật tắt |
 | [EmptyState](#emptystate), [VersionFooter](#versionfooter), [ResizeHandle](#resizehandle) | Trạng thái màn hình, bố cục |
 | [ModuleFrame](#moduleframe), [NotFoundPage](#notfoundpage) | Khung trang |
 
@@ -97,7 +98,7 @@ Không có thuộc tính; đã gắn sẵn ở thanh trạng thái.
 
 | Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `variant?` | `'primary'` \| `'neutral'` \| `'outline'` \| `'ghost'` \| `'danger'` \| `'icon'` | `'outline'` | Tối đa một `primary` mỗi toolbar, footer; `icon` phải có `aria-label` |
+| `variant?` | `'primary'` \| `'outline'` \| `'ghost'` \| `'danger'` \| `'icon'` | `'outline'` | Tối đa một `primary` mỗi toolbar, footer; `icon` phải có `aria-label` |
 | `size?` | `'sm'` \| `'md'` \| `'lg'` | `'md'` | Cao 32, 40, 48px |
 | `icon?` | `ReactNode` | | Nằm bên phải chữ; đang `loading` thì là vòng quay |
 | `loading?` | `boolean` | `false` | Hiện vòng quay và khóa nút |
@@ -188,7 +189,7 @@ Mặc định `maxLength` 200, không viết hoa tự động, không kiểm ch�
 
 ## SegmentedControl
 
-`shared/ui/SegmentedControl.tsx`: `label`, `value`, `options: { value, label }[]`, `onChange(value)`, `variant?` `'field'` (mặc định, trong form) \| `'toolbar'` (cùng kiểu `ToolbarButton`).
+`shared/ui/SegmentedControl.tsx`: `label`, `value`, `options: { value, label }[]`, `onChange(value)`, `variant?` `'field'` (mặc định, trong form) \| `'toolbar'` (cao bằng `ToolbarButton`). Cả hai vẽ thành rãnh: mục đang chọn nền sáng nổi trên khung.
 
 ## Menu
 
@@ -215,15 +216,15 @@ Menu dùng cùng hộp thoại được vì các gói Radix cùng một đợt p
 
 ## ToolbarButton
 
-`shared/ui/ToolbarButton.tsx`: nút của thanh công cụ, cùng cỡ và kiểu chip lọc trạng thái. Mọi nút hai bên thanh
+`shared/ui/ToolbarButton.tsx`: nút của thanh công cụ, cao 32px, bo 8px, có viền. Mọi nút hai bên thanh
 công cụ của view dùng nút này; nút trong form, hộp thoại vẫn dùng `Button`.
 
 | Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `icon?` | `ReactNode` | | Icon bên phải chữ; không có chữ thì nút tròn, phải đặt `aria-label` |
-| `tone?` | `'neutral'` \| `'primary'` | `'neutral'` | `primary` cho hành động chính (Save) |
+| `icon?` | `ReactNode` | | Icon bên phải chữ; không có chữ thì nút vuông, phải đặt `aria-label` |
+| `tone?` | `'neutral'` \| `'primary'` | `'neutral'` | `primary` cho hành động chính (Lưu) |
 | `loading?` | `boolean` | `false` | Đang xử lý: khóa nút |
-| `aria-pressed?` | `boolean` | | Nút bật tắt: đang chọn thì có viền và nền sáng |
+| `aria-pressed?` | `boolean` | | Nút bật tắt: đang chọn thì có viền `primary` và nền `selected` |
 
 Còn lại là thuộc tính của `<button>`.
 
@@ -236,6 +237,18 @@ Còn lại là thuộc tính của `<button>`.
 | `label` | `string` | bắt buộc | Tên nhóm cho trình đọc màn hình |
 | `items` | `{ to, label, active? }[]` | bắt buộc | Mỗi tab một URL; tab của URL đang mở được nhấn. Các tab chỉ khác query thì truyền `active` |
 | `onSelect?` | `(to, event) => void` | | Gọi trước khi chuyển; `event.preventDefault()` để ở lại |
+| `bare?` | `boolean` | `false` | Bỏ đường kẻ dưới, khi hàng tab nằm trong đầu trang |
+
+## ToolbarTrack
+
+`shared/ui/ToolbarTrack.tsx`: rãnh cho một nhóm `ToolbarButton` bật tắt. Nút bên trong tự đổi dáng thành mục của rãnh
+(không viền, mục `aria-pressed` nổi lên) và giữ nguyên cách dùng. Khi chọn một trong vài giá trị của form thì dùng
+`SegmentedControl`.
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `label` | `string` | bắt buộc | Tên nhóm (`role="group"`) cho trình đọc màn hình |
+| `children` | `ReactNode` | bắt buộc | Các `ToolbarButton` |
 
 ## TreeGuides
 
@@ -310,6 +323,7 @@ Nội dung nằm trong `<main id={MAIN_ID}>`, đích của liên kết bỏ qua 
 | `sidebar?` | `(onNavigate) => ReactNode` | | Gọi `onNavigate` sau khi chọn để đóng menu trượt |
 | `sidebarResizable?` | `boolean` | `false` | Kéo được 160–256px; có nút ẩn, hiện thanh bên trên màn hình rộng (nhớ trên trình duyệt) |
 | `sidebarSize?` | `SidebarSize` | `SIDEBAR_SIZE` | Khoảng độ rộng riêng của module: `{ useWidth, min, max, initial, step }`, `useWidth` tạo bằng `createStoredWidth`. Truyền hằng số (Notes: 200–480px). Chỉ dùng khi `sidebarResizable` |
+| `tabs?` | `ReactNode` | | Hàng tab của module: cùng hàng tiêu đề; đầu trang hẹp hơn 900px thì xuống dòng riêng |
 | `actions?`, `bottomNav?` | `ReactNode` | | Header phải; thanh dưới trên điện thoại |
 
 ## NotFoundPage

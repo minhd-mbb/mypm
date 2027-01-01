@@ -30,7 +30,7 @@ export function ReorderHandle({ label, onMove, dragProps, className = '' }: Prop
       <button
         type="button"
         aria-label={label}
-        className={`inline-flex size-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-muted hover:bg-letter active:cursor-grabbing pointer-coarse:hidden ${className}`}
+        className={`inline-flex size-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted hover:bg-letter active:cursor-grabbing pointer-coarse:hidden ${className}`}
         onKeyDown={onKeyDown}
         {...dragProps}
       >

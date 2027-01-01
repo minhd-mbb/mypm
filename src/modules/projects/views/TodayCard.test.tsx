@@ -1,6 +1,5 @@
 /** Card của view Today: ngày hai bên, số ngày làm việc còn lại, ô trạng thái gọn, đi tới Danh sách. */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetStore, type FakeApi } from '../../../test/api';
@@ -116,10 +115,11 @@ describe('ngày trên card Today', () => {
     open('today');
     const li = await card(U1);
     const select = within(li).getByRole('combobox', { name: 'Trạng thái' });
-    expect(select.closest('span')).toHaveClass('min-h-6');
-    // Cảm ứng: vùng chạm vẫn 44px nhưng viên thuốc không phình ra.
+    // Cùng cao 32px với nút Check-in.
+    expect(select.closest('span')).toHaveClass('min-h-8');
+    // Cảm ứng: vùng chạm vẫn 44px nhưng chip không phình ra.
     expect(select.closest('span')).not.toHaveClass('pointer-coarse:min-h-11');
-    expect(select).toHaveClass('pointer-coarse:min-h-11', 'pointer-coarse:-my-2.5');
+    expect(select).toHaveClass('pointer-coarse:min-h-11', 'pointer-coarse:-my-1.5');
   });
 });
 
@@ -157,14 +157,5 @@ describe('Xem trong Danh sách', () => {
     await locate(U1);
     expect(at).toBe('/projects/today');
     expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ highlight: 'warning', timeout: 5 });
-  });
-});
-
-describe('tooltip nút đổi view', () => {
-  it('hiện bên trái để con trỏ không che', async () => {
-    open('today');
-    const nav = (await screen.findAllByRole('navigation', { name: 'Kiểu xem' }))[0];
-    await userEvent.hover(within(nav).getByRole('link', { name: 'Today' }));
-    expect((await screen.findByRole('tooltip')).closest('[data-side]')).toHaveAttribute('data-side', 'left');
   });
 });

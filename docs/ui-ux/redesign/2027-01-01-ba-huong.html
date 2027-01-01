@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyPM: ba hướng thiết kế lại</title>
+<style>
+  /* Bản mẫu để chọn hướng. Dữ liệu giả, không phải mã ứng dụng. Màu lấy theo UI-DESIGN.md. */
+  :root{--page:#F3F5F9;--surface:#FFF;--hover:#F1F5F9;--sel:#E0E7FF;--sel-ink:#312E81;--line:#E2E8F0;--ink:#0F172A;--body:#334155;--muted:#5B6B82;--primary:#4F46E5;--bad:#B91C1C;--tint:rgba(15,23,42,.08)}
+  [data-theme=dark]{--page:#020617;--surface:#0F172A;--hover:#1E293B;--sel:#312E81;--sel-ink:#E0E7FF;--line:#263449;--ink:#F1F5F9;--body:#CBD5E1;--muted:#94A3B8;--bad:#FCA5A5;--tint:rgba(241,245,249,.1)}
+  .todo{--bg:#E5E7EB;--fg:#4B5563;--bd:#667080}.doing{--bg:#DBEAFE;--fg:#1E40AF;--bd:#2563EB}.done{--bg:#DCFCE7;--fg:#166534;--bd:#15803D}.hold{--bg:#EDE9FE;--fg:#5B21B6;--bd:#7C3AED}.urgent{--bg:#FCE7F3;--fg:#9D174D;--bd:#DB2777}
+  [data-theme=dark] .todo{--bg:#2B3444;--fg:#CBD5E1;--bd:#94A3B8}[data-theme=dark] .doing{--bg:#17315F;--fg:#BFDBFE;--bd:#60A5FA}[data-theme=dark] .done{--bg:#12432A;--fg:#BBF7D0;--bd:#4ADE80}[data-theme=dark] .hold{--bg:#382564;--fg:#DDD6FE;--bd:#A78BFA}[data-theme=dark] .urgent{--bg:#5B1638;--fg:#FBCFE8;--bd:#F472B6}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:14px/20px system-ui,sans-serif;background:var(--page);color:var(--body)}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  h1{font-size:20px;line-height:28px;color:var(--ink)}h2{font-size:16px;line-height:24px;color:var(--ink)}
+  .num{font-variant-numeric:tabular-nums}
+  .top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+  .top h1{margin-right:auto;font-size:16px}
+  .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;min-height:28px;padding:0 12px;background:var(--tint);color:var(--ink);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+  .pill[aria-pressed=true],.pill.primary{background:var(--primary);color:#fff}
+  .note{padding:10px 16px;color:var(--muted);max-width:980px}
+  .note b{color:var(--ink)}
+  .frame{margin:0 16px 24px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--page);min-width:1040px}
+  .wrap{overflow-x:auto}
+  .st{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;background:var(--bg);color:var(--fg);font-size:11px;font-weight:600;white-space:nowrap}
+  .st i{width:8px;height:8px;border-radius:50%;border:2px solid var(--bd)}
+  .st.done i{background:var(--bd)}
+  .lv{border-radius:4px;padding:1px 6px;background:var(--tint);font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .shell{display:flex;height:660px}
+  .rail{width:56px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:12px}
+  .rail span{width:32px;height:32px;border-radius:999px;display:grid;place-items:center}
+  .rail span.on{background:var(--sel);color:var(--sel-ink)}
+  .side{width:224px;background:var(--surface);border-right:1px solid var(--line);padding:12px 8px}
+  .side div{padding:4px 8px;border-radius:8px}
+  .side .on{background:var(--sel);color:var(--sel-ink);font-weight:600}
+  .side .c1{padding-left:24px}
+  .main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .bar{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+  .bar h2{margin-right:auto}
+  .views{display:flex;gap:2px;background:var(--hover);border-radius:999px;padding:3px}
+  .views button{white-space:nowrap;display:flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:13px}
+  .views button.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .content{flex:1;overflow:auto;padding:16px}
+  .strip{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .chip{display:inline-flex;gap:6px;align-items:baseline;border-radius:999px;padding:3px 12px;background:var(--surface);border:1px solid var(--line)}
+  .chip b{color:var(--ink);font-size:14px}.chip.bad b{color:var(--bad)}
+  .card{display:grid;grid-template-columns:1fr 130px 170px auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .card.flag{border-left:4px solid #DB2777}
+  .name{color:var(--ink);font-weight:600}
+  .path{font-size:12px;color:var(--muted)}
+  .due{font-size:12px;color:var(--muted)}.due b{display:block;font-size:13px;color:var(--ink)}.due b.bad{color:var(--bad)}
+  .acts{display:flex;gap:6px}
+  .cols{display:grid;grid-template-columns:1fr 360px;gap:16px;height:100%}
+  .group{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--muted)}
+  .b-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:6px}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .tile{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .tile b{display:block;font-size:24px;line-height:28px;color:var(--ink)}.tile.bad b{color:var(--bad)}
+  .tile[aria-pressed=true]{background:var(--sel);color:var(--sel-ink)}
+  .sq{border-radius:8px;min-height:32px;padding:0 12px;background:var(--surface);border:1px solid var(--line);color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+  .sq.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .tabs{display:flex;gap:16px;align-self:stretch}
+  .tabs button{display:flex;align-items:center;gap:6px;border-bottom:2px solid transparent;color:var(--muted)}
+  .tabs button.on{border-color:var(--primary);color:var(--ink);font-weight:600}
+  table{width:100%;border-collapse:collapse;background:var(--surface)}
+  th{font-size:12px;text-align:left;color:var(--muted);font-weight:600;padding:6px 12px;border-bottom:1px solid var(--line)}
+  td{padding:7px 12px;border-bottom:1px solid var(--line)}
+  tr.on td{background:var(--sel);color:var(--sel-ink)}tr.on .name,tr.on .path{color:var(--sel-ink)}
+  .panel{width:320px;background:var(--surface);border-left:1px solid var(--line);padding:16px;overflow:auto}
+  .field{margin-top:12px}.field>span:first-child{display:block;font-size:12px;color:var(--muted)}
+  .field p{border:1px solid #7C8AA0;border-radius:8px;padding:6px 10px;color:var(--ink);min-height:34px}
+  .sheet{padding:16px;display:grid;grid-template-columns:180px 1fr 1fr;gap:12px 16px;align-items:start;background:var(--surface)}
+  .sheet>div{border-top:1px solid var(--line);padding-top:12px}
+  .sheet .h{border:0;font-weight:700;color:var(--ink);padding:0}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .track{display:inline-flex;gap:2px;background:var(--hover);border-radius:999px;padding:3px}
+  .track span{border-radius:999px;padding:3px 10px;font-size:12px}.track span.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .upper{text-transform:uppercase;font-size:11px;font-weight:600}
+  .letters span{display:inline-block;width:24px;text-align:center;border-radius:4px}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>MyPM: ba hướng thiết kế lại (bản mẫu, dữ liệu giả)</h1>
+  <button class="pill" data-tab="a" aria-pressed="true">A. Gọn lại</button>
+  <button class="pill" data-tab="b" aria-pressed="false">B. Trung tâm hôm nay</button>
+  <button class="pill" data-tab="c" aria-pressed="false">C. Bàn làm việc</button>
+  <button class="pill" data-tab="k" aria-pressed="false">Thành phần</button>
+  <button class="pill" id="theme">Sáng / Tối</button>
+</header>
+
+<p class="note" data-for="a"><b>A. Gọn lại</b> (đề xuất làm trước). Giữ nguyên nhận diện và khung hiện tại. Bộ chọn view có chữ; một dải "Cần chú ý" đặt trên danh sách; ngày và số ngày còn lại có chữ, nằm trong card. Rủi ro thấp.</p>
+<p class="note" data-for="b" hidden><b>B. Trung tâm hôm nay.</b> Hôm nay thành màn điều hành: việc đã đánh dấu ở bên trái, việc cần chú ý ở bên phải, thêm vào Today bằng một nút. Đổi yêu cầu nghiệp vụ (TDY-02) và cần tính số liệu ở màn Hôm nay.</p>
+<p class="note" data-for="c" hidden><b>C. Bàn làm việc.</b> Danh sách phẳng, chi tiết ghim bên phải thay cho drawer đè lên, nút bo 8px, chữ thường. Đổi quy tắc nút bạn đã chốt ngày 13/12/2026; phạm vi lớn nhất.</p>
+<p class="note" data-for="k" hidden><b>Thành phần dùng chung</b>: bên trái là hiện trạng, bên phải là đề xuất. Áp dụng được cho cả ba hướng.</p>
+
+<div class="wrap"><section class="frame" data-for="a"></section></div>
+<div class="wrap"><section class="frame" data-for="b" hidden></section></div>
+<div class="wrap"><section class="frame" data-for="c" hidden></section></div>
+<div class="wrap"><section class="frame" data-for="k" hidden></section></div>
+
+<script>
+const P = 'Công việc / Cổng khách hàng / ';
+// left: số ngày làm việc còn lại (âm là trễ). marked: đã đánh dấu Today.
+const TASKS = [
+  {n:'Chuẩn bị: Khảo sát bảng điều khiển', p:P+'Bảng điều khiển', s:'doing', a:'29/12', b:'02/01', left:0, marked:1, urgent:1, quiet:0},
+  {n:'Thực hiện: Khảo sát bảng điều khiển', p:P+'Bảng điều khiển', s:'hold', a:'26/12', b:'31/12', left:-1, marked:1, quiet:0},
+  {n:'Chuẩn bị: Lập kế hoạch bảng điều khiển', p:P+'Bảng điều khiển', s:'doing', a:'01/01', b:'05/01', left:2, marked:1, quiet:0},
+  {n:'Thực hiện: Lập kế hoạch bảng điều khiển', p:P+'Bảng điều khiển', s:'done', a:'14/12', b:'19/12', left:null, marked:1, quiet:0},
+  {n:'Thực hiện: Lập kế hoạch ban công', p:'Cá nhân / Sửa nhà / Ban công', s:'doing', a:'01/12', b:'06/12', left:-20, quiet:1},
+  {n:'Chốt kết quả: Kiểm tra luyện nghe', p:'Cá nhân / Học tiếng Nhật / Luyện nghe', s:'doing', a:'03/12', b:'09/12', left:-17, quiet:1},
+  {n:'Rà soát: Triển khai thanh toán', p:P+'Thanh toán', s:'doing', a:'05/12', b:'10/12', left:-16, quiet:1},
+  {n:'Chuẩn bị: Đăng ký tài khoản', p:P+'Đăng ký tài khoản', s:'todo', a:'30/12', b:'01/01', left:0, quiet:0},
+];
+const open = (t) => t.s !== 'done';
+const ALERTS = [
+  {id:'late', label:'Quá hạn', bad:1, list:TASKS.filter((t) => open(t) && t.left < 0)},
+  {id:'today', label:'Đến hạn hôm nay', list:TASKS.filter((t) => open(t) && t.left === 0)},
+  {id:'hold', label:'Hold', list:TASKS.filter((t) => t.s === 'hold')},
+  {id:'quiet', label:'Lâu chưa check-in', list:TASKS.filter((t) => open(t) && t.quiet)},
+];
+const MARKED = TASKS.filter((t) => t.marked);
+const LABEL = {todo:'To Do', doing:'In Progress', done:'Done', hold:'Hold', urgent:'Urgent'};
+const st = (k) => `<span class="st ${k}"><i></i>${LABEL[k]}</span>`;
+const left = (t) => t.left === null ? 'Đã xong' : t.left < 0 ? `Trễ ${-t.left} ngày` : t.left === 0 ? 'Đến hạn hôm nay' : `Còn ${t.left} ngày`;
+const due = (t) => `<div class="due num"><b class="${t.left < 0 && open(t) ? 'bad' : ''}">${left(t)}</b>${t.a} → ${t.b}</div>`;
+
+const I = {
+  today:'<circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/>',
+  list:'<path d="M5 4h9M5 8h9M5 12h9M2 4h.01M2 8h.01M2 12h.01"/>',
+  cal:'<rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 7h12M5 1v3M11 1v3"/>',
+  rep:'<path d="M3 7a4 4 0 0 1 4-4h6l-2-2M13 9a4 4 0 0 1-4 4H3l2 2"/>',
+  gantt:'<path d="M2 3h7M5 8h8M3 13h6"/>',
+  board:'<path d="M3 2v12M8 2v8M13 2v10"/>',
+  sheet:'<rect x="2" y="2" width="12" height="12" rx="1"/><path d="M2 6h12M2 10h12M6 2v12"/>',
+  map:'<circle cx="4" cy="8" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="m6 7 4-2M6 9l4 2"/>',
+  x:'<path d="m4 4 8 8M12 4l-8 8"/>', check:'<path d="m3 8 3 3 7-7"/>', plus:'<path d="M8 3v10M3 8h10"/>',
+};
+const icon = (k) => `<svg viewBox="0 0 16 16" aria-hidden="true">${I[k]}</svg>`;
+const VIEWS = [['today','Hôm nay'],['list','Danh sách'],['cal','Lịch'],['rep','Lặp lại'],['gantt','Gantt'],['board','Kanban'],['sheet','Excel'],['map','Mindmap']];
+const views = () => `<nav class="views" aria-label="Kiểu xem">${VIEWS.map(([k,l],i) => `<button class="${i ? '' : 'on'}">${icon(k)}${l}</button>`).join('')}</nav>`;
+const rail = `<div class="rail">${['board','map','sheet','gantt','today'].map((k,i) => `<span class="${i ? '' : 'on'}">${icon(k)}</span>`).join('')}</div>`;
+const side = `<div class="side"><div class="on">MyPM</div><div>Công việc</div><div class="c1">Cổng khách hàng</div><div class="c1">Ứng dụng nội bộ</div><div>Cá nhân</div><div class="c1">Sửa nhà</div><div class="c1">Học tiếng Nhật</div></div>`;
+
+// A
+document.querySelector('.frame[data-for=a]').innerHTML = `<div class="shell">${rail}${side}<div class="main">
+  <div class="bar"><h2>Hôm nay</h2>${views()}</div>
+  <div class="content">
+    <div class="strip"><span class="path">Cần chú ý</span>${ALERTS.map((a) => `<button class="chip ${a.bad ? 'bad' : ''}">${a.label}<b class="num">${a.list.length}</b></button>`).join('')}</div>
+    ${MARKED.map((t) => `<div class="card ${t.urgent ? 'flag' : ''}">
+      <div><span class="lv">Subtask</span> <span class="name">${t.n}</span> ${t.urgent ? st('urgent') : ''}<div class="path">${t.p}</div></div>
+      <div>${st(t.s)}</div>${due(t)}
+      <div class="acts"><button class="pill">Check-in ${icon('check')}</button><button class="pill" aria-label="Bỏ khỏi Hôm nay">${icon('x')}</button></div>
+    </div>`).join('')}
+  </div></div></div>`;
+
+// B
+const frameB = document.querySelector('.frame[data-for=b]');
+let picked = 'late';
+function drawB() {
+  const alert = ALERTS.find((a) => a.id === picked);
+  const groups = [['Trễ hạn', (t) => open(t) && t.left < 0], ['Đến hạn hôm nay', (t) => open(t) && t.left === 0], ['Sắp tới', (t) => open(t) && t.left > 0], ['Đã xong', (t) => !open(t)]];
+  frameB.innerHTML = `<div class="shell">${rail}${side}<div class="main">
+  <div class="bar"><h2>Hôm nay: ${MARKED.filter(open).length} việc đang mở</h2>${views()}</div>
+  <div class="content"><div class="cols"><div>
+    ${groups.map(([title, match]) => { const rows = MARKED.filter(match); return rows.length ? `<p class="group">${title} · ${rows.length}</p>${rows.map((t) => `<div class="b-row"><div><span class="name">${t.n}</span><div class="path">${t.p} · ${left(t)}</div></div>${st(t.s)}<button class="pill">Check-in ${icon('check')}</button></div>`).join('')}` : ''; }).join('')}
+  </div><aside>
+    <div class="tiles">${ALERTS.map((a) => `<button class="tile ${a.bad ? 'bad' : ''}" data-alert="${a.id}" aria-pressed="${a.id === picked}"><b class="num">${a.list.length}</b>${a.label}</button>`).join('')}</div>
+    <p class="group">${alert.label}</p>
+    ${alert.list.map((t) => `<div class="b-row" style="grid-template-columns:1fr auto"><div><span class="name">${t.n}</span><div class="path">${left(t)}</div></div>${t.marked ? '<span class="path">Đã có</span>' : `<button class="pill">Hôm nay ${icon('plus')}</button>`}</div>`).join('')}
+  </aside></div></div></div></div>`;
+  frameB.querySelectorAll('[data-alert]').forEach((el) => el.onclick = () => { picked = el.dataset.alert; drawB(); });
+}
+drawB();
+
+// C
+const first = MARKED[0];
+document.querySelector('.frame[data-for=c]').innerHTML = `<div class="shell">${rail}${side}<div class="main">
+  <div class="bar"><h2 style="margin:0 16px 0 0">Hôm nay</h2><nav class="tabs" style="margin-right:auto">${VIEWS.map(([k,l],i) => `<button class="${i ? '' : 'on'}">${l}</button>`).join('')}</nav><button class="sq primary">Thêm việc ${icon('plus')}</button></div>
+  <div class="bar" style="min-height:44px">${ALERTS.map((a) => `<button class="sq">${a.label} <b class="num" ${a.bad ? 'style="color:var(--bad)"' : ''}>${a.list.length}</b></button>`).join('')}</div>
+  <div style="flex:1;display:flex;min-height:0"><div class="content" style="padding:0">
+    <table><thead><tr><th>Công việc</th><th>Trạng thái</th><th>Kết thúc</th><th>Còn lại</th></tr></thead><tbody>
+    ${MARKED.map((t,i) => `<tr class="${i ? '' : 'on'}"><td><span class="name">${t.n}</span><div class="path">${t.p}</div></td><td>${st(t.s)}</td><td class="num">${t.b}</td><td class="num" ${t.left < 0 && open(t) ? 'style="color:var(--bad)"' : ''}>${left(t)}</td></tr>`).join('')}
+    </tbody></table>
+  </div><aside class="panel"><span class="lv">Subtask</span><h2>${first.n}</h2><p class="path">${first.p}</p>
+    <div class="field"><span>Trạng thái</span>${st(first.s)} ${st('urgent')}</div>
+    <div class="field"><span>Bắt đầu</span><p class="num">29/12/2026</p></div>
+    <div class="field"><span>Kết thúc</span><p class="num">02/01/2027</p></div>
+    <div class="field"><span>% hoàn thành</span><p class="num">0</p></div>
+    <div class="field" style="display:flex;gap:8px"><button class="sq primary">Check-in</button><button class="sq">Bỏ khỏi Hôm nay</button></div>
+  </aside></div></div></div>`;
+
+// Thành phần
+const row = (name, now, next) => `<div class="name">${name}</div><div>${now}</div><div>${next}</div>`;
+document.querySelector('.frame[data-for=k]').innerHTML = `<div class="sheet">
+  <div class="h">Thành phần</div><div class="h">Hiện trạng</div><div class="h">Đề xuất</div>
+  ${row('Trạng thái', `<div class="row">${st('doing')} <span class="upper">In progress</span> <span class="letters"><span>T</span><span class="doing st" style="padding:0">P</span><span>D</span><span>C</span><span>H</span></span></div><p class="path">Pill, chữ hoa trơn, dãy chữ cái: mỗi màn một kiểu.</p>`, `<div class="row">${st('todo')}${st('doing')}${st('hold')}${st('done')}</div><p class="path">Một component <code>Status</code>, 3 cỡ: pill, icon, ô bảng. Dãy T P D C H giữ nguyên hành vi.</p>`)}
+  ${row('Chọn chế độ và nút lệnh', `<div class="row"><button class="pill">Project</button><button class="pill" aria-pressed="true">Epic</button><button class="pill">Task</button><button class="pill">Xuất Excel</button><button class="pill">Dependency</button></div><p class="path">Lựa chọn và hành động trông giống hệt nhau.</p>`, `<div class="row"><span class="track"><span>Project</span><span class="on">Epic</span><span>Task</span><span>Subtask</span></span><button class="pill">Xuất Excel</button><button class="pill">Dependency</button></div><p class="path">Lựa chọn nằm trong rãnh; hành động là nút.</p>`)}
+  ${row('Bộ chọn view', `<div class="row">${VIEWS.map(([k]) => `<button class="pill" style="width:28px;padding:0;justify-content:center" aria-label="${k}">${icon(k)}</button>`).join('')}</div><p class="path">Tám icon không chữ.</p>`, `${views()}<p class="path">Icon kèm chữ từ 1280px; hẹp hơn thì còn icon và tooltip.</p>`)}
+  ${row('Dòng công việc', `<p class="path">Hôm nay, Báo cáo, thẻ Kanban, panel Today: mỗi nơi dựng riêng.</p>`, `<div class="b-row"><div><span class="lv">Subtask</span> <span class="name">${first.n}</span><div class="path">${first.p}</div></div>${st('doing')}${due(first)}</div><p class="path">Một <code>TaskRow</code> với các ô tùy chọn: hạn, trạng thái, hành động.</p>`)}
+  ${row('Ngôn ngữ nhãn', `<p>Today, Urgent, Save, Reset, Assignee, Folder mode, Check-in, Xóa</p>`, `<p>Hôm nay, Gấp, Lưu, Khôi phục, Người phụ trách, Chế độ thư mục, Check-in, Xóa</p><p class="path">Dependency, Check-in giữ nếu bạn quen dùng.</p>`)}
+</div>`;
+
+document.querySelectorAll('[data-tab]').forEach((button) => button.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+  document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== button.dataset.tab; });
+});
+document.getElementById('theme').onclick = () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+};
+</script>
+</body>
+</html>

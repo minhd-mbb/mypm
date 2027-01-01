@@ -82,7 +82,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
       actions={[
         { label: 'Đóng', disabled: saving },
         {
-          label: 'Save',
+          label: 'Lưu',
           variant: 'primary',
           disabled: !loaded,
           loading: saving,

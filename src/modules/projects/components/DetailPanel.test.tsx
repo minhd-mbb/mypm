@@ -24,7 +24,7 @@ const show = (id: string) =>
       <Panel />
     </MemoryRouter>,
   );
-const toggle = () => screen.getByRole('button', { name: 'Urgent' });
+const toggle = () => screen.getByRole('button', { name: 'Gấp' });
 
 beforeEach(() => {
   resetStore();
@@ -61,8 +61,8 @@ describe('DetailPanel', () => {
     useData.getState().setUrgent(`${TASK}-u2`, true);
     show(TASK);
     const child = screen.getByRole('button', { name: new RegExp(useData.getState().items[`${TASK}-u2`].name) });
-    expect(within(child).getByRole('img', { name: 'Urgent' })).toBeInTheDocument();
-    expect(within(child).queryByText('Urgent')).not.toBeInTheDocument();
+    expect(within(child).getByRole('img', { name: 'Gấp' })).toBeInTheDocument();
+    expect(within(child).queryByText('Gấp')).not.toBeInTheDocument();
   });
 
   it('hiện key của object, đổi tên không đổi key, không hiện ID', async () => {

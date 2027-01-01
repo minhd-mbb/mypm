@@ -7,7 +7,7 @@ import { scopesOf, type Actor } from '../write/access';
 import { RuleError } from '../write/errors';
 
 const GONE = 'Mục không còn tồn tại.';
-const FULL = `Today chỉ chứa tối đa ${MAX_TODAY_MARKS} mục. Bỏ bớt dấu rồi thử lại.`;
+const FULL = `Danh sách Hôm nay chỉ chứa tối đa ${MAX_TODAY_MARKS} mục. Bỏ bớt dấu rồi thử lại.`;
 
 const mine = (userId: string) => eq(todayMarks.userId, userId);
 

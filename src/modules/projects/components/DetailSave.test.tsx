@@ -27,7 +27,7 @@ const show = (id = LEAF) =>
   );
 const nameBox = () => screen.getByRole('textbox', { name: 'Tên' });
 const descriptionBox = () => screen.getByRole('textbox', { name: 'Mô tả' });
-const save = () => screen.getByRole('button', { name: 'Save' });
+const save = () => screen.getByRole('button', { name: 'Lưu' });
 const stored = () => useData.getState().items[LEAF];
 const original = () => api.items[LEAF].name;
 const question = () => screen.queryByRole('dialog', { name: 'Lưu thay đổi?' });
@@ -56,7 +56,7 @@ describe('Save tên và mô tả', () => {
     expect(save()).toBeDisabled();
   });
 
-  it('bấm Save gửi ngay cả tên và mô tả', async () => {
+  it('bấm Lưu gửi ngay cả tên và mô tả', async () => {
     show();
     await typeName();
     await userEvent.type(descriptionBox(), 'Ghi chú');
@@ -169,7 +169,7 @@ describe('tên không được trống', () => {
     expect(save()).toBeDisabled();
     expect(nameBox()).toBeInvalid();
     expect(nameBox()).toHaveAccessibleDescription('Tên không được để trống.');
-    expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Hoàn lại' })).toBeEnabled();
   });
 
   it('gõ lại tên thì hết báo và Save được', async () => {
@@ -201,20 +201,20 @@ describe('hàng nút ở đáy bảng', () => {
   it('Save, Reset bên trái, Xóa bên phải, cùng một hàng', () => {
     show();
     const row = button('Xóa').parentElement!;
-    expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual(['Save', 'Reset', 'Xóa']);
+    expect(within(row).getAllByRole('button').map((b) => b.textContent)).toEqual(['Lưu', 'Hoàn lại', 'Xóa']);
     expect(button('Xóa').className).toContain('ml-auto');
   });
 
   it('Reset trả tên và mô tả về bản đã lưu, không gửi gì', async () => {
     show();
-    expect(button('Reset')).toBeDisabled();
+    expect(button('Hoàn lại')).toBeDisabled();
     await typeName();
     await userEvent.type(descriptionBox(), ' thêm');
-    await userEvent.click(button('Reset'));
+    await userEvent.click(button('Hoàn lại'));
     expect(nameBox()).toHaveValue(original());
     expect(descriptionBox()).toHaveValue(api.items[LEAF].description);
     expect(save()).toBeDisabled();
-    expect(button('Reset')).toBeDisabled();
+    expect(button('Hoàn lại')).toBeDisabled();
     expect(api.sent).toEqual([]);
     expect(unload()).toBe(false);
   });
@@ -226,18 +226,18 @@ describe('thanh trên và thanh dưới của bảng', () => {
   const shape = (name: string) =>
     button(name)
       .className.split(' ')
-      .filter((c) => c && !/bg-|opacity-90|^ml-auto$/.test(c))
+      .filter((c) => c && !/bg-|opacity-90|^ml-auto$|^border-|^text-(ink|inverse|selected-ink)$|^aria-pressed:/.test(c))
       .sort();
 
   it('Save, Reset, Xóa cùng kích thước và kiểu, chỉ khác màu', () => {
     show();
-    expect(shape('Reset')).toEqual(shape('Save'));
-    expect(shape('Xóa')).toEqual(shape('Save'));
+    expect(shape('Hoàn lại')).toEqual(shape('Lưu'));
+    expect(shape('Xóa')).toEqual(shape('Lưu'));
     // Bề rộng cố định: trên cảm ứng, quy tắc vùng chạm của Button ghi đè mọi min-width.
-    expect(shape('Save')).toContain('w-24');
-    for (const name of ['Save', 'Reset', 'Xóa']) expect(button(name).querySelector('svg')).not.toBeNull();
-    expect(button('Save').className).toContain('bg-primary');
-    expect(button('Reset').className).toContain('bg-neutral');
+    expect(shape('Lưu')).toContain('w-24');
+    for (const name of ['Lưu', 'Hoàn lại', 'Xóa']) expect(button(name).querySelector('svg')).not.toBeNull();
+    expect(button('Lưu').className).toContain('bg-primary');
+    expect(button('Hoàn lại').className).toContain('border-line-strong');
     expect(button('Xóa').className).toContain('bg-danger');
   });
 
@@ -305,14 +305,14 @@ describe('Save thì đóng bảng và báo kết quả', () => {
   it('Reset không đóng bảng, không báo', async () => {
     show();
     await typeName();
-    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hoàn lại' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(shown).toEqual([]);
   });
 });
 
-describe('Assignee', () => {
-  const box = () => screen.getByRole('textbox', { name: 'Assignee' });
+describe('Người phụ trách', () => {
+  const box = () => screen.getByRole('textbox', { name: 'Người phụ trách' });
 
   it('nằm ngay dưới Tên, tối đa 100 ký tự; mục chưa ghi thì ô trống', () => {
     show();
@@ -356,7 +356,7 @@ describe('Assignee', () => {
   it('Reset trả giá trị cũ', async () => {
     show();
     await userEvent.type(box(), 'An');
-    await userEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Hoàn lại' }));
     expect(box()).toHaveValue('');
   });
 

@@ -21,7 +21,7 @@ export function CreateMapButton({ onDone }: { onDone?: () => void }) {
 }
 
 const ACTION =
-  'inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-secondary opacity-0 group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:size-11 pointer-coarse:opacity-100';
+  'inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary opacity-0 group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none pointer-coarse:size-11 pointer-coarse:opacity-100';
 
 export function MapList({ onNavigate }: { onNavigate: () => void }) {
   const list = useMaps((s) => s.list);

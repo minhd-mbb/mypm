@@ -187,7 +187,7 @@ describe('hết phiên', () => {
     expect(queue.status().state).toBe('saved');
   });
 
-  it('chữ đã bấm Save được gửi sau khi đăng nhập lại, bản nháp tự hết', async () => {
+  it('chữ đã bấm Lưu được gửi sau khi đăng nhập lại, bản nháp tự hết', async () => {
     api.signedIn = false;
     useDrafts.getState().edit(LEAF, 'name', 'Tên khi hết phiên');
     const saved = useDrafts.getState().save(LEAF);

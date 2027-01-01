@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { ResizeHandle } from '../../../shared/ui/ResizeHandle';
 import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
+import { ToolbarTrack } from '../../../shared/ui/ToolbarTrack';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { branchRange } from '../domain/outline';
 import { useProjectsUi } from '../store/ui';
@@ -230,11 +231,13 @@ export function GanttView() {
       <div className="ui-view-toolbar flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1">
-            {(Object.keys(ZOOM) as Zoom[]).map((z) => (
-              <ToolbarButton key={z} aria-pressed={zoom === z} onClick={() => setZoom(z)}>
-                {ZOOM_LABEL[z]}
-              </ToolbarButton>
-            ))}
+            <ToolbarTrack label="Mức zoom">
+              {(Object.keys(ZOOM) as Zoom[]).map((z) => (
+                <ToolbarButton key={z} aria-pressed={zoom === z} onClick={() => setZoom(z)}>
+                  {ZOOM_LABEL[z]}
+                </ToolbarButton>
+              ))}
+            </ToolbarTrack>
             <ToolbarButton onClick={scrollToToday}>Hôm nay</ToolbarButton>
           </div>
           <OpenToButtons
@@ -426,7 +429,7 @@ export function GanttView() {
                               type="button"
                               aria-label="Khoanh nhánh"
                               aria-pressed={framed}
-                              className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-hover ${framed ? 'bg-selected text-selected-ink' : 'text-muted'}`}
+                              className={`inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-hover ${framed ? 'bg-selected text-selected-ink' : 'text-muted'}`}
                               onClick={() => setFocusId(framed ? null : node.id)}
                             >
                               <SquareDashed className="size-4" aria-hidden />

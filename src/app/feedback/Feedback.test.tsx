@@ -20,7 +20,7 @@ const open = async () => {
   return user;
 };
 const box = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Nội dung feedback' });
-const saveButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+const saveButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Lưu' });
 const ready = () => waitFor(() => expect(box()).toBeEnabled());
 
 describe('mở feedback', () => {

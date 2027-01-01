@@ -124,10 +124,10 @@ export function TodayView({ tree }: { tree: Tree }) {
           <Tabs
             label="Nhóm việc"
             items={[
-              { to: `/projects/today${buildSearch({ scopeId, itemId: null })}`, label: `Today (${shown.length})`, active: !urgent },
+              { to: `/projects/today${buildSearch({ scopeId, itemId: null })}`, label: `Hôm nay (${shown.length})`, active: !urgent },
               {
                 to: `/projects/today${buildSearch({ scopeId, itemId: null, tab: 'urgent' })}`,
-                label: `Urgent (${urgentIds.length})`,
+                label: `Gấp (${urgentIds.length})`,
                 active: urgent,
               },
             ]}
@@ -138,17 +138,17 @@ export function TodayView({ tree }: { tree: Tree }) {
         {listed.length === 0 ? (
           <div className="min-w-0 flex-1">
             {urgent ? (
-              <EmptyState title="Không có việc Urgent" description="Bật cờ Urgent ở Chi tiết một mục thì mục đó hiện ở đây." />
+              <EmptyState title="Không có việc Gấp" description="Bật cờ Gấp ở Chi tiết một mục thì mục đó hiện ở đây." />
             ) : (
               <EmptyState
                 title="Chưa có việc nào cho hôm nay"
-                description="Mở Chi tiết một mục rồi bấm nút Today, hoặc kéo card vào cột Today ở Kanban."
+                description="Mở Chi tiết một mục rồi bấm nút Hôm nay, hoặc kéo card vào cột Hôm nay ở Kanban."
               />
             )}
           </div>
         ) : (
           <div className="h-full flex-1 overflow-y-auto p-3">
-            <ul aria-label={urgent ? 'Việc Urgent' : 'Việc hôm nay'} className="mx-auto max-w-[66.6rem] space-y-2">
+            <ul aria-label={urgent ? 'Việc Gấp' : 'Việc hôm nay'} className="mx-auto max-w-[66.6rem] space-y-2">
               {listed.map((id) => (
                 <TodayCard
                   key={id}
@@ -228,7 +228,7 @@ function TodayCard({ tree, node, path, onOpen, onHistory, onLocate, holidays, ha
         type="button"
         aria-label="Cấp dưới"
         aria-expanded={open(item.id)}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-ink/8"
+        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-ink/8"
         onClick={() => toggle(item.id)}
       >
         <ChevronRight className={`size-4 transition-transform ${open(item.id) ? 'rotate-90' : ''}`} />

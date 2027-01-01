@@ -27,6 +27,19 @@ const drag = (from: number, to: number) => {
 
 beforeEach(() => useSidebarWidth.setState({ width: SIDEBAR_MAX }));
 
+describe('hàng tab ở đầu trang', () => {
+  it('hẹp hơn 900px thì xuống dòng riêng, rộng hơn thì cùng hàng tiêu đề', () => {
+    render(
+      <ModuleFrame title="Dự án" heading="MyPM" tabs={<nav aria-label="Thử">x</nav>}>
+        nội dung
+      </ModuleFrame>,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Thử' });
+    expect(nav.parentElement).toHaveClass('order-last', 'w-full', '@min-[900px]:order-none', '@min-[900px]:w-auto');
+    expect(nav.closest('header')).toHaveClass('flex-wrap', '@container');
+  });
+});
+
 describe('thanh bên co giãn', () => {
   it('mặc định rộng nhất, nêu giới hạn cho trình đọc màn hình', () => {
     show();

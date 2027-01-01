@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { TRACK } from './track';
 
 export interface SegmentedControlProps<T extends string> {
   /** Tên của nhóm cho trình đọc màn hình. */
@@ -15,16 +16,14 @@ export function SegmentedControl<T extends string>({ label, value, options, onCh
   const name = useId();
   const toolbar = variant === 'toolbar';
   return (
-    <fieldset className={toolbar ? 'inline-flex gap-1' : 'inline-flex rounded-full bg-hover p-1'}>
+    <fieldset className={TRACK}>
       <legend className="sr-only">{label}</legend>
       {options.map((option) => (
         <label
           key={option.value}
-          className={`flex cursor-pointer items-center rounded-full has-focus-visible:ring-2 has-focus-visible:ring-offset-1 has-focus-visible:ring-focus has-focus-visible:ring-offset-surface pointer-coarse:min-h-11 ${
-            toolbar
-              ? `min-h-7 px-3 text-[11px] leading-4 font-bold tracking-wide uppercase ${option.value === value ? 'bg-primary text-inverse' : 'bg-ink/8 text-ink'}`
-              : `px-3 py-1 text-sm ${option.value === value ? 'bg-surface font-semibold text-ink shadow-sm' : 'text-secondary'}`
-          }`}
+          className={`flex cursor-pointer items-center rounded-md has-focus-visible:ring-2 has-focus-visible:ring-offset-1 has-focus-visible:ring-focus has-focus-visible:ring-offset-surface pointer-coarse:min-h-11 ${
+            toolbar ? 'min-h-6.5 px-2.5 text-xs leading-4' : 'px-3 py-1 text-sm'
+          } ${option.value === value ? 'bg-surface font-semibold text-ink shadow-sm' : 'text-secondary hover:text-ink'}`}
         >
           <input
             type="radio"

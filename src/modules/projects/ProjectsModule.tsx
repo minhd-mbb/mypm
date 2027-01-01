@@ -1,4 +1,3 @@
-import { Tooltip } from '../../shared/ui/Tooltip';
 import { CalendarDays, ChartGantt, ListTree, Network, Repeat, SquareKanban, Sun, Table, type AppIcon } from '../../shared/ui/icons';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router';
@@ -6,6 +5,7 @@ import { ModuleFrame } from '../../shared/layout/ModuleFrame';
 import { NotFoundPage } from '../../shared/layout/NotFoundPage';
 import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
+import { Tabs } from '../../shared/ui/Tabs';
 import { CreatePanel } from './components/CreatePanel';
 import { DetailPanel } from './components/DetailPanel';
 import { Sidebar } from './components/Sidebar';
@@ -30,10 +30,10 @@ const RecurringView = lazy(() => import('./views/RecurringView'));
 const MindmapView = lazy(() => import('./views/MindmapView'));
 
 const VIEWS: Record<ViewKey, { label: string; icon: AppIcon }> = {
-  today: { label: 'Today', icon: Sun },
+  today: { label: 'Hôm nay', icon: Sun },
   list: { label: 'Danh sách', icon: ListTree },
-  calendar: { label: 'Calendar', icon: CalendarDays },
-  recurring: { label: 'Recurring', icon: Repeat },
+  calendar: { label: 'Lịch', icon: CalendarDays },
+  recurring: { label: 'Lặp lại', icon: Repeat },
   gantt: { label: 'Gantt', icon: ChartGantt },
   kanban: { label: 'Kanban', icon: SquareKanban },
   excel: { label: 'Excel', icon: Table },
@@ -42,39 +42,32 @@ const VIEWS: Record<ViewKey, { label: string; icon: AppIcon }> = {
 
 function ViewLinks({ placement }: { placement: 'header' | 'bottom' }) {
   const { viewPath } = useProjectRoute();
-  const header = placement === 'header';
+  const { view } = useParams();
+  if (placement === 'header') {
+    return (
+      <div className="hidden sm:block">
+        <Tabs
+          bare
+          label="Kiểu xem"
+          items={VIEW_KEYS.map((key) => ({ to: viewPath(key), label: VIEWS[key].label, active: view === key }))}
+        />
+      </div>
+    );
+  }
   return (
-    <nav
-      aria-label="Kiểu xem"
-      className={
-        header ? 'hidden gap-1.5 rounded-full bg-hover p-1 sm:flex' : 'flex shrink-0 overflow-x-auto border-t border-line bg-surface sm:hidden'
-      }
-    >
+    <nav aria-label="Kiểu xem" className="flex shrink-0 overflow-x-auto border-t border-line bg-surface sm:hidden">
       {VIEW_KEYS.map((key) => {
         const { label, icon: Icon } = VIEWS[key];
-        const link = (
+        return (
           <NavLink
             key={key}
             to={viewPath(key)}
             aria-label={label}
-            // Chuỗi, không phải hàm: Tooltip ghép `className` thành chữ. View đang mở nhận `aria-current`.
-            className={
-              header
-                ? 'flex size-9 items-center justify-center rounded-full text-secondary hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink aria-[current=page]:shadow-sm pointer-coarse:size-11'
-                : 'flex min-w-16 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] whitespace-nowrap text-secondary aria-[current=page]:font-semibold aria-[current=page]:text-link'
-            }
+            className="flex min-w-16 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] whitespace-nowrap text-secondary aria-[current=page]:font-semibold aria-[current=page]:text-link"
           >
-            <Icon className="size-5" weight={header ? 'bold' : 'regular'} />
-            {/* Thanh dưới (cảm ứng, không có hover) giữ chữ dưới icon. */}
-            {!header && <span>{label}</span>}
+            <Icon className="size-5" />
+            <span>{label}</span>
           </NavLink>
-        );
-        return header ? (
-          <Tooltip key={key} content={label} side="left">
-            {link}
-          </Tooltip>
-        ) : (
-          link
         );
       })}
     </nav>
@@ -167,7 +160,7 @@ function ViewPage() {
           </nav>
         </>
       }
-      actions={<ViewLinks placement="header" />}
+      tabs={<ViewLinks placement="header" />}
       bottomNav={<ViewLinks placement="bottom" />}
     >
       <Suspense fallback={<EmptyState tone="loading" title="Đang tải…" />}>

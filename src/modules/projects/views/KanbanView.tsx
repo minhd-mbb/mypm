@@ -264,14 +264,14 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
         )}
         <section
           data-column="today"
-          aria-label="Today"
+          aria-label="Hôm nay"
           className="right-0 z-10 flex md:sticky w-56 shrink-0 flex-col gap-2 border-l-2 border-line-strong bg-surface p-3"
         >
           <div className={`flex min-h-full flex-col gap-2 rounded-lg border bg-today p-2 ${drag?.over === 'today' ? 'border-primary' : 'border-line'}`}>
             <h2 className="flex items-center justify-between px-1">
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold">
                 <Sun className="size-3.5" aria-hidden />
-                Today
+                Hôm nay
               </span>
               <span className="text-xs text-secondary tabular-nums">{marked.length}</span>
             </h2>

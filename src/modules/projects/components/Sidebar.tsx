@@ -95,7 +95,7 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
                 type="button"
                 aria-label={lockLabel}
                 // Cảm ứng không có hover: chỉ node đang chọn hiện nút và bấm được.
-                className={`ml-0.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-secondary opacity-0 group-hover/node:opacity-100 hover:bg-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
+                className={`ml-0.5 inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-secondary opacity-0 group-hover/node:opacity-100 hover:bg-hover focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
                   scopeId === id ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
                 }`}
                 onClick={() => toggleLock(id)}

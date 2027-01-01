@@ -18,7 +18,7 @@ export function ActionBar({ label, children }: { label: string; children: ReactN
     <div
       role="toolbar"
       aria-label={label}
-      className="nodrag nopan pointer-events-auto flex items-center gap-0.5 rounded-full border border-line bg-surface p-0.5 shadow-md"
+      className="nodrag nopan pointer-events-auto flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 shadow-md"
       // Bảng là con (trong React) của hình hay đường: không chặn thì bấm nút cũng là bấm lại đối tượng đó.
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
@@ -98,7 +98,7 @@ function KindAction({ value, onChange }: { value: ShapeKind; onChange: (kind: Sh
         </Popover.Trigger>
       </Tooltip>
       <Popover.Portal>
-        <Popover.Content sideOffset={6} collisionPadding={8} className="z-[60] flex gap-0.5 rounded-full border border-line bg-surface p-0.5 shadow-lg">
+        <Popover.Content sideOffset={6} collisionPadding={8} className="z-[60] flex gap-0.5 rounded-lg border border-line bg-surface p-0.5 shadow-lg">
           {SHAPES.map(({ kind, label, icon }) => (
             <Tooltip content={label} key={kind}>
               <Popover.Close asChild>

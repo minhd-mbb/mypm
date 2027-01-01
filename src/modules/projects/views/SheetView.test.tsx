@@ -70,7 +70,7 @@ describe('view Excel', () => {
     expect(item(U1).name).toBe(before);
     expect(screen.getByText('2 ô chưa lưu')).toBeInTheDocument();
     expect(hasUnsaved()).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
     expect(item(U1)).toMatchObject({ name: 'Tên mới', status: 'done' });
     expect(hasUnsaved()).toBe(false);
     await vi.waitFor(() => expect(shown).toEqual(['Đã lưu bảng Excel']));
@@ -141,7 +141,7 @@ describe('view Excel', () => {
 
   it('đang gõ ô ngày, ô số (chưa rời ô) thì Save đã bấm được; năm gõ dở không vào bản nháp', async () => {
     await open();
-    const save = screen.getByRole('button', { name: 'Save' });
+    const save = screen.getByRole('button', { name: 'Lưu' });
     fireEvent.change(cell(U1, 'start'), { target: { value: '0002-03-04' } });
     expect(save).toBeDisabled();
     fireEvent.change(cell(U1, 'start'), { target: { value: '2026-03-04' } });
@@ -156,7 +156,7 @@ describe('view Excel', () => {
     await open();
     await userEvent.selectOptions(cell(T1, 'status'), 'cancelled');
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('Chỉ ghi khi bấm Save hoặc hết giờ tự lưu.');
+    expect(dialog).toHaveTextContent('Chỉ ghi khi bấm Lưu hoặc hết giờ tự lưu.');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Chuyển' }));
     expect(cell(U1, 'status').value).toBe('cancelled');
     expect(item(U1).status).not.toBe('cancelled');
@@ -196,7 +196,7 @@ describe('view Excel', () => {
     const shown = rowIds();
     await rename(U1, 'AAA');
     expect(rowIds()).toEqual(shown);
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Lưu' }));
     // Giảm dần nên "AAA" xuống cuối.
     expect(rowIds().at(-1)).toBe(U1);
     await userEvent.click(byName());

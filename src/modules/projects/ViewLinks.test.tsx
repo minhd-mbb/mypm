@@ -1,5 +1,4 @@
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetStore } from '../../test/api';
@@ -19,16 +18,23 @@ const show = () =>
   );
 
 describe('Nút chọn view', () => {
-  it('thanh trên chỉ có icon, trỏ vào thì hiện ngay tên view; thanh dưới giữ chữ', async () => {
+  it('thanh trên là tab chữ đúng thứ tự, view đang mở được đánh dấu; địa chỉ giữ nguyên', async () => {
     show();
     const [header, bottom] = await screen.findAllByRole('navigation', { name: 'Kiểu xem' });
-    const gantt = within(header).getByRole('link', { name: 'Gantt' });
-    expect(gantt).toHaveTextContent('');
-    expect(gantt).not.toHaveAttribute('title');
-    // Tooltip bọc liên kết không được làm mất lớp kiểu của nó.
-    expect(gantt.className).not.toContain('=>');
+    const links = within(header).getAllByRole('link');
+    expect(links.map((a) => a.textContent)).toEqual([
+      'Hôm nay',
+      'Danh sách',
+      'Lịch',
+      'Lặp lại',
+      'Gantt',
+      'Kanban',
+      'Excel',
+      'Mindmap',
+    ]);
+    expect(within(header).getByRole('link', { name: 'Danh sách' })).toHaveAttribute('aria-current', 'page');
+    // Đổi nhãn không được đổi địa chỉ: liên kết đã lưu vẫn mở đúng.
+    expect(links[0].getAttribute('href')).toMatch(/^\/projects\/today/);
     expect(within(bottom).getByRole('link', { name: 'Gantt' })).toHaveTextContent('Gantt');
-    await userEvent.hover(gantt);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Gantt');
   });
 });

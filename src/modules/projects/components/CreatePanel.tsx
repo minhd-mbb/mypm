@@ -197,7 +197,7 @@ function Form({ parent }: { parent: Computed | null }) {
             </span>
           )}
           <Button type="submit" form={formId} size="sm" variant="primary" disabled={!ready} loading={saving && !reviewing}>
-            Save
+            Lưu
           </Button>
         </div>
       }
@@ -309,7 +309,7 @@ function Form({ parent }: { parent: Computed | null }) {
                   icon={<Flame className="size-4" />}
                   onClick={() => change({ urgent: !values.urgent })}
                 >
-                  Urgent
+                  Gấp
                 </Button>
               </div>
 

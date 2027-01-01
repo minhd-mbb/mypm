@@ -42,7 +42,7 @@ export function CheckInCell({
         type="button"
         aria-haspopup="dialog"
         aria-label={checked ? `Check-in ${node.name}: ${times}` : `Check-in ${node.name}`}
-        className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-full hover:bg-ink/8 ${
+        className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-lg hover:bg-ink/8 ${
           checked
             ? 'status-done text-(--st-border)'
             : alwaysShown

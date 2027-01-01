@@ -117,7 +117,7 @@ function SkipLink() {
   return (
     <a
       href={`#${MAIN_ID}`}
-      className="sr-only rounded-full bg-primary text-sm font-bold tracking-wide text-inverse uppercase focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:px-4 focus:py-2"
+      className="sr-only rounded-lg bg-primary text-sm font-semibold text-inverse focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:px-4 focus:py-2"
       onClick={(e) => {
         // Không đổi địa chỉ: tham số đang xem nằm trên URL.
         e.preventDefault();

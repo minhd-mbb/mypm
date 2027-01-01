@@ -106,7 +106,10 @@ describe('Danh sách: cột', () => {
 
   it('cột Chuyển giữ các chữ chỉ thị', () => {
     show();
-    expect(within(cell(LEAF, 'Chuyển')).getByRole('group', { name: 'Trạng thái' })).toBeInTheDocument();
+    const letters = within(cell(LEAF, 'Chuyển')).getByRole('group', { name: 'Trạng thái' });
+    expect(within(letters).getAllByRole('button')).toHaveLength(5);
+    // Cột Trạng thái vẫn đọc được bên cạnh cột Chuyển.
+    expect(cell(LEAF, 'Trạng thái').textContent).not.toBe('');
   });
 
   it.each<[Status, boolean]>([
@@ -121,10 +124,13 @@ describe('Danh sách: cột', () => {
     show();
     const status_ = cell(LEAF, 'Trạng thái');
     expect(status_).toHaveTextContent(STATUS_LABEL[status]);
-    expect(status_).toHaveClass('uppercase', 'text-center', bold ? 'font-bold' : 'font-normal');
+    expect(status_).toHaveClass('text-center');
+    expect(status_).not.toHaveClass('uppercase');
+    // Chip bo 6px; độ đậm theo quy tắc của cột.
+    expect(status_.firstElementChild).toHaveClass('rounded-md', bold ? 'font-bold' : 'font-normal');
   });
 
-  it('mục đang Urgent thì đậm dù To Do', () => {
+  it('mục đang Gấp thì đậm dù To Do', () => {
     useData.getState().setUrgent(LEAF, true);
     show();
     expect(cell(LEAF, 'Trạng thái')).toHaveClass('font-bold');
@@ -137,7 +143,7 @@ describe('Danh sách: cột', () => {
     expect(cell(TASK, 'Trạng thái')).toHaveClass('font-normal');
   });
 
-  it('mục có con không đậm dù đang Urgent, kể cả khi đóng nhánh', () => {
+  it('mục có con không đậm dù đang Gấp, kể cả khi đóng nhánh', () => {
     useData.getState().setUrgent(TASK, true);
     useProjectsUi.setState({ expanded: { [`list:${TASK}`]: false } });
     show();

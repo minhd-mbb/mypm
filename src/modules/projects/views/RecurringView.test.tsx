@@ -112,7 +112,7 @@ describe('Lịch tháng', () => {
     await userEvent.type(within(panel).getByRole('textbox', { name: 'Tên' }), 'Việc mới');
     await userEvent.type(within(panel).getByRole('textbox', { name: 'Viết tắt' }), 'VM');
     await userEvent.selectOptions(within(panel).getByRole('combobox', { name: 'Đơn vị lặp' }), 'day');
-    await userEvent.click(within(panel).getByRole('button', { name: 'Save' }));
+    await userEvent.click(within(panel).getByRole('button', { name: 'Lưu' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await waitForBadges(`Việc mới, ${formatDate(TODAY)}: hôm nay, chưa làm`)).toHaveLength(1);
   });

@@ -36,7 +36,7 @@ beforeEach(() => {
 describe('nút Today ở Chi tiết', () => {
   it('bật tắt và lưu ngay; không đổi mục con', async () => {
     open(`list?scope=${EPIC}&item=${T1}`);
-    const button = await screen.findByRole('button', { name: 'Today' });
+    const button = await screen.findByRole('button', { name: 'Hôm nay' });
     expect(button).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -48,7 +48,7 @@ describe('nút Today ở Chi tiết', () => {
   it('lưu lỗi thì trả dấu về như cũ và báo', async () => {
     api.todayFails = true;
     open(`list?scope=${EPIC}&item=${T1}`);
-    const button = await screen.findByRole('button', { name: 'Today' });
+    const button = await screen.findByRole('button', { name: 'Hôm nay' });
     fireEvent.click(button);
     await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
     expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ highlight: 'error', timeout: 5 });
@@ -64,7 +64,7 @@ describe('view Today', () => {
     const list = screen.getByRole('list', { name: 'Việc hôm nay' });
     const rows = within(list).getAllByRole('listitem');
     expect(rows.map((row) => row.getAttribute('data-item'))).toEqual(['s2', U1]);
-    fireEvent.click(within(rows[0]).getByRole('button', { name: `Bỏ khỏi Today: ${name('s2')}` }));
+    fireEvent.click(within(rows[0]).getByRole('button', { name: `Bỏ khỏi Hôm nay: ${name('s2')}` }));
     await waitFor(() => expect(api.today).toEqual([U1]));
   });
 
@@ -126,7 +126,7 @@ describe('cột Today ở Kanban', () => {
     api.today = ['s2'];
     open(`kanban?scope=${U1}`);
     await waitFor(() => expect(cards('today')).toEqual(['s2']));
-    fireEvent.click(within(column('today')).getByRole('button', { name: `Bỏ khỏi Today: ${name('s2')}` }));
+    fireEvent.click(within(column('today')).getByRole('button', { name: `Bỏ khỏi Hôm nay: ${name('s2')}` }));
     await waitFor(() => expect(cards('today')).toEqual([]));
   });
 

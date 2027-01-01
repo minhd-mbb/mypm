@@ -262,7 +262,7 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
         </div>
 
         <label className="block">
-          <span className={LABEL}>Assignee</span>
+          <span className={LABEL}>Người phụ trách</span>
           <input
             className="field w-full"
             maxLength={MAX_ASSIGNEE_LENGTH}
@@ -332,11 +332,10 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
           loading={saving}
           onClick={() => void submit()}
         >
-          Save
+          Lưu
         </Button>
         <Button
           size="sm"
-          variant="neutral"
           className={BAR_BUTTON}
           icon={<RotateCcw className="size-4" />}
           disabled={!dirty || saving}
@@ -345,7 +344,7 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
             setError(null);
           }}
         >
-          Reset
+          Hoàn lại
         </Button>
         {error && (
           <span role="alert" className="text-sm font-semibold text-danger dark:text-red-300">

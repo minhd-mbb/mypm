@@ -35,19 +35,19 @@ beforeEach(() => {
 describe('ListView', () => {
   it('dòng Urgent có nhãn Urgent và được tô nền', () => {
     show();
-    expect(within(row(URGENT)).getAllByText('Urgent').length).toBeGreaterThan(0);
+    expect(within(row(URGENT)).getAllByText('Gấp').length).toBeGreaterThan(0);
     expect(row(URGENT).className).toContain('flag-urgent-tint');
   });
 
-  it('mục cha hiện số mục con đang Urgent', () => {
+  it('mục cha hiện số mục con đang Gấp', () => {
     show();
-    expect(within(row(TASK)).getAllByRole('img', { name: '2 mục con đang Urgent' }).length).toBeGreaterThan(0);
+    expect(within(row(TASK)).getAllByRole('img', { name: '2 mục con đang Gấp' }).length).toBeGreaterThan(0);
   });
 
   it('mục Urgent đã Done không còn được làm nổi, chữ vẫn như bình thường', () => {
     useData.getState().update(URGENT, { status: 'done' });
     show();
-    expect(within(row(URGENT)).queryByText('Urgent')).not.toBeInTheDocument();
+    expect(within(row(URGENT)).queryByText('Gấp')).not.toBeInTheDocument();
     expect(row(URGENT).className).not.toContain('flag-urgent-tint');
     expect(screen.getByRole('button', { name: useData.getState().items[URGENT].name }).className).not.toContain('text-muted');
   });
@@ -133,7 +133,7 @@ describe('ListView: chú giải', () => {
 
   it('mỗi tên đọc liền đúng nhãn', () => {
     show();
-    expect(entries().map((li) => li.textContent)).toEqual(['To Do', 'In Progress', 'Done', 'Cancelled', 'Hold', 'Urgent']);
+    expect(entries().map((li) => li.textContent)).toEqual(['To Do', 'In Progress', 'Done', 'Cancelled', 'Hold', 'Gấp']);
   });
 
   it('dùng chung kiểu badge của Gantt: có icon, không gạch chân chữ', () => {

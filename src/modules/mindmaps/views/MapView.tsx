@@ -9,6 +9,7 @@ import { Button } from '../../../shared/ui/Button';
 import { RefreshCw } from '../../../shared/ui/icons';
 import { Toast } from '../../../shared/ui/Toast';
 import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
+import { ToolbarTrack } from '../../../shared/ui/ToolbarTrack';
 import { NodeCard, type NodeContent } from '../components/NodeCard';
 import { NodePanel } from '../components/NodePanel';
 import {
@@ -177,14 +178,16 @@ export function MapView({ id, doc }: { id: string; doc: MapDoc }) {
           <>
             <div className="flex flex-wrap items-center gap-1">
               <span className="text-xs text-secondary">Mở đến:</span>
-              {LEVELS.map((level) => (
-                <ToolbarButton key={level} aria-pressed={shown === level} onClick={() => openTo(level)}>
-                  {level}
+              <ToolbarTrack label="Mở đến">
+                {LEVELS.map((level) => (
+                  <ToolbarButton key={level} aria-pressed={shown === level} onClick={() => openTo(level)}>
+                    {level}
+                  </ToolbarButton>
+                ))}
+                <ToolbarButton aria-pressed={shown === 'all'} onClick={() => openTo('all')}>
+                  Tất cả
                 </ToolbarButton>
-              ))}
-              <ToolbarButton aria-pressed={shown === 'all'} onClick={() => openTo('all')}>
-                Tất cả
-              </ToolbarButton>
+              </ToolbarTrack>
             </div>
             <SearchBox search={search} onPick={reveal} />
           </>

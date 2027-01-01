@@ -103,7 +103,7 @@ function Editing({ id, full, onFull, onBack }: { id: string; full: boolean; onFu
           </span>
         )}
         <ToolbarButton tone="primary" icon={<Save className="size-3.5" />} onClick={() => void save(id)}>
-          Save
+          Lưu
         </ToolbarButton>
         <Tooltip content={fullLabel}>
           <Button variant="icon" size="sm" aria-label={fullLabel} aria-pressed={full} onClick={() => onFull(!full)}>

@@ -23,6 +23,8 @@ export interface ModuleFrameProps {
   sidebarSize?: SidebarSize;
   /** Phần bên trái header (đường dẫn, tiêu đề). */
   heading: ReactNode;
+  /** Hàng tab của module: cùng hàng tiêu đề, hẹp hơn 900px thì xuống dòng riêng. */
+  tabs?: ReactNode;
   /** Phần bên phải header, trước nút đổi theme. */
   actions?: ReactNode;
   /** Thanh điều hướng dưới trên điện thoại. */
@@ -37,6 +39,7 @@ export function ModuleFrame({
   sidebarResizable = false,
   sidebarSize = SIDEBAR_SIZE,
   heading,
+  tabs,
   actions,
   bottomNav,
   children,
@@ -91,7 +94,7 @@ export function ModuleFrame({
       </Drawer>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3">
+        <header className="@container flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 border-b border-line bg-surface px-3">
           <Button variant="icon" size="sm" className="lg:hidden" aria-label="Mở menu" onClick={() => setMenuOpen(true)}>
             <Menu className="size-5" />
           </Button>
@@ -108,7 +111,8 @@ export function ModuleFrame({
               </Button>
             </Tooltip>
           )}
-          <div className="flex min-w-0 flex-1 items-center">{heading}</div>
+          <div className="flex h-14 min-w-0 flex-1 items-center">{heading}</div>
+          {tabs && <div className="order-last w-full min-w-0 @min-[900px]:order-none @min-[900px]:w-auto">{tabs}</div>}
           {actions}
           <Tooltip content={switchLabel}>
             <Button variant="icon" size="sm" aria-label={switchLabel} onClick={() => setTheme(next.id)}>

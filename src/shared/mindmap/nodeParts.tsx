@@ -122,7 +122,7 @@ export function BranchToggle({ name, open, count, onToggle }: { name: string; op
     <button
       type="button"
       aria-label={open ? `Đóng nhánh ${name}` : `Mở nhánh ${name}`}
-      className="nodrag nopan absolute top-1/2 -right-3 z-10 flex h-6 min-w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-bar px-1 text-[11px] font-semibold shadow-sm hover:bg-selected"
+      className="nodrag nopan absolute top-1/2 -right-3 z-10 flex h-6 min-w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded bg-bar px-1 text-[11px] font-semibold shadow-sm hover:bg-selected"
       onClick={(e) => {
         e.stopPropagation();
         onToggle();
@@ -147,7 +147,7 @@ export function DetailButton({ name, selected, onDetail }: { name: string; selec
       <button
         type="button"
         aria-label={`Mở chi tiết ${name}`}
-        className={`nodrag nopan absolute -right-2.5 -bottom-0.5 z-10 flex size-5 cursor-pointer items-center justify-center rounded-full bg-bar text-secondary opacity-0 shadow-sm group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
+        className={`nodrag nopan absolute -right-2.5 -bottom-0.5 z-10 flex size-5 cursor-pointer items-center justify-center rounded-lg bg-bar text-secondary opacity-0 shadow-sm group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none ${
           selected ? 'pointer-coarse:opacity-100' : 'pointer-coarse:pointer-events-none'
         }`}
         onClick={(e) => {

@@ -334,11 +334,12 @@ thành **Recurring**, chức năng giữ nguyên.
 | TDY-08 | View Today có hai tab: **Today** (mặc định) và **Urgent** (mọi mục xem được đang bật Urgent, chưa Done, Cancelled; không theo phạm vi hay vùng khóa; hạn gần trước, chưa có ngày xuống cuối). Card giống nhau; ở tab Urgent nút bỏ khỏi Today thay bằng nút bật tắt Today |
 | NAV-02 | Màn hình rộng: ẩn, hiện cây thư mục của module Dự án bằng nút ở dòng tiêu đề và ở header; nhớ trên trình duyệt |
 | NAV-03 | Thanh bên trái (trên avatar; điện thoại: trong menu) có nút phóng to, về 100%, thu nhỏ (80–150%) và toàn màn hình; nhớ trên trình duyệt. Trình duyệt không cho tự vào toàn màn hình khi tải trang: nếu lần trước đang bật thì bật lại ở cú bấm đầu tiên. Khung vẽ Mindmap giữ cỡ riêng |
-| UIX-02 | Mọi nút dạng viên thuốc, không viền, chữ IN HOA, icon Phosphor bên phải |
-| UIX-03 | Ô nhập trong form giữ cỡ thường; ô chọn (dropdown) cùng dạng viên thuốc với nút; Mô tả là dữ liệu một dòng, tối đa 256 ký tự; bảng chi tiết và bảng tạo mới tự xuống dòng khi hiển thị, Enter không tạo dòng mới |
+| UIX-02 | Mọi nút bo 8px, chữ thường đầu câu, nút thường có viền, icon Phosphor bên phải; nhóm chọn cách xem nằm trong rãnh (chốt 2027-01-01, thay dạng viên thuốc) |
+| UIX-03 | Ô nhập trong form giữ cỡ thường; ô chọn (dropdown) cùng dạng với nút; Mô tả là dữ liệu một dòng, tối đa 256 ký tự; bảng chi tiết và bảng tạo mới tự xuống dòng khi hiển thị, Enter không tạo dòng mới |
 | UIX-04 | Cột Today của Kanban: khung ngoài như các cột khác, khung chứa card nền đậm hơn các cột khác, ở mọi theme |
 | UIX-05 | Cây thư mục bên trái, Danh sách và Gantt có đường chấm nối cha con, mở, đóng bằng dấu `+`/`−`; Danh sách có cột khoanh riêng ngay sau cột TT (Folder mode không kẻ đường) |
-| UIX-06 | Nút chọn view trên cùng chỉ có icon, trỏ vào hiện ngay tên view ở bên trái icon; thanh dưới trên điện thoại giữ chữ |
+| UIX-06 | Tên view trên cùng là tab chữ; đầu trang hẹp hơn 900px thì xuống dòng riêng; thanh dưới trên điện thoại giữ icon kèm chữ |
+| UIX-07 | Nhãn hiển thị bằng tiếng Việt: Hôm nay (Today), Gấp (Urgent), Lịch (Calendar), Lặp lại (Recurring), Lưu (Save), Hoàn lại (Reset), Người phụ trách (Assignee). Các yêu cầu khác trong tài liệu này vẫn gọi theo tên cũ |
 | UIX-01 | Nút hai bên thanh công cụ của mọi view cùng cỡ và kiểu với nút lọc trạng thái; nút đang chọn có viền và nền sáng. **Mở đến** (Danh sách, Gantt, Mindmap) sáng theo cấp đang mở; tự đóng mở riêng từng nhánh thì không nút nào sáng |
 | FOL-01 | Danh sách có nút **Folder mode** (nhớ trên trình duyệt): chỉ hiện các mục ngay dưới node đang chọn (MyPM là các Space); bấm chỗ trống của dòng thì đi vào mục đó, Subtask không vào được; bấm tên vẫn mở Chi tiết; **Lên một cấp** để quay ra; cây thư mục mở được tới Task. Ẩn "Mở đến" và nút khoanh; lọc, sort, Xuất Excel theo các dòng đang thấy |
 | GAN-04 | Cột Tên của Gantt giống Danh sách: nút khoanh nhánh ở mép trái (đang khoanh thì chỉ dòng trong khung vẽ thanh), dấu `+`/`−` hoặc bấm chỗ trống để mở, đóng cấp dưới |

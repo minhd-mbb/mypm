@@ -12,7 +12,7 @@ interface TodayState {
   reorder: (ids: readonly string[]) => Promise<void>;
 }
 
-const FAILED = 'Không lưu được dấu Today. Kiểm tra kết nối rồi thử lại.';
+const FAILED = 'Không lưu được dấu Hôm nay. Kiểm tra kết nối rồi thử lại.';
 
 const withMark = (ids: readonly string[], id: string, on: boolean): readonly string[] =>
   on ? (ids.includes(id) ? ids : [...ids, id]) : ids.filter((other) => other !== id);
@@ -32,7 +32,7 @@ export const useToday = create<TodayState>((set, get) => ({
       const ids = await fetchToday();
       if (changes === before) set({ ids });
     } catch (error) {
-      console.warn('Không tải được dấu Today.', error);
+      console.warn('Không tải được dấu Hôm nay.', error);
     }
   },
   reorder: async (ids) => {
@@ -42,9 +42,9 @@ export const useToday = create<TodayState>((set, get) => ({
     try {
       await saveTodayOrder(ids);
     } catch (error) {
-      console.warn('Không lưu được thứ tự Today.', error);
+      console.warn('Không lưu được thứ tự Hôm nay.', error);
       set({ ids: before });
-      report(error, 'Không lưu được thứ tự Today. Kiểm tra kết nối rồi thử lại.');
+      report(error, 'Không lưu được thứ tự Hôm nay. Kiểm tra kết nối rồi thử lại.');
     }
   },
   toggle: async (id, on) => {
@@ -53,7 +53,7 @@ export const useToday = create<TodayState>((set, get) => ({
     try {
       await saveToday(id, on);
     } catch (error) {
-      console.warn('Không lưu được dấu Today.', error);
+      console.warn('Không lưu được dấu Hôm nay.', error);
       set({ ids: withMark(get().ids, id, !on) });
       report(error, FAILED);
     }

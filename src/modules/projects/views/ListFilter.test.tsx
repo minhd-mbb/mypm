@@ -86,13 +86,13 @@ describe('lọc ở Danh sách', () => {
     await click(badge('Hold'));
     expect(rowOf(`${TASK}-u4`)).not.toBeNull();
     expect(rowOf(`${TASK}-u1`)).not.toBeNull();
-    await click(badge('Urgent'));
+    await click(badge('Gấp'));
     expect(screen.getByText('Không có mục nào khớp bộ lọc')).toBeInTheDocument();
   });
 
   it('chỉ lọc Urgent thì cha có con Urgent là cấp cha mờ', async () => {
     show();
-    await click(badge('Urgent'));
+    await click(badge('Gấp'));
     expect(shownRows()).toBe(3);
     expect(rowOf(TASK)).toHaveClass('row-context');
     expect(rowOf(`${TASK}-u2`)).not.toHaveClass('row-context');

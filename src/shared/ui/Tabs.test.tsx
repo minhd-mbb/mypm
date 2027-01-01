@@ -23,6 +23,15 @@ describe('Tabs', () => {
     expect(screen.getByText('đang ở /b')).toBeInTheDocument();
   });
 
+  it('`bare` bỏ đường kẻ dưới để nằm trong đầu trang', () => {
+    render(
+      <MemoryRouter>
+        <Tabs bare label="Mục" items={[{ to: '/a', label: 'Một' }]} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('navigation', { name: 'Mục' })).not.toHaveClass('border-b');
+  });
+
   it('nơi gọi chặn được việc chuyển tab', () => {
     mount((_to, event) => event.preventDefault());
     fireEvent.click(screen.getByRole('link', { name: 'Hai' }));

@@ -60,15 +60,15 @@ describe('tab của view Today', () => {
   it('mặc định là tab Today; mỗi tab ghi số việc', async () => {
     open('today');
     await card('s2');
-    expect(await tab(/^Today \(1\)$/)).toHaveAttribute('aria-current', 'page');
-    expect(await tab(/^Urgent \(3\)$/)).not.toHaveAttribute('aria-current');
+    expect(await tab(/^Hôm nay \(1\)$/)).toHaveAttribute('aria-current', 'page');
+    expect(await tab(/^Gấp \(3\)$/)).not.toHaveAttribute('aria-current');
     expect(cards()).toEqual(['s2']);
   });
 
   it('tab Urgent: mục đang bật cờ và chưa đóng, gần hạn trước, chưa có ngày cuối; không kéo đổi thứ tự', async () => {
     useProjectsUi.setState({ lock: 's2' });
     open('today');
-    fireEvent.click(await tab(/Urgent/));
+    fireEvent.click(await tab(/Gấp/));
     await card(U2);
     expect(at).toBe('/projects/today?tab=urgent');
     expect(cards()).toEqual([U2, U1, U4]);
@@ -80,12 +80,12 @@ describe('tab của view Today', () => {
 
   it('nút Today trên card thêm, bỏ khỏi tab Today', async () => {
     open('today?tab=urgent');
-    const button = (await card(U1)).getByRole('button', { name: `Today: ${name(U1)}` });
+    const button = (await card(U1)).getByRole('button', { name: `Hôm nay: ${name(U1)}` });
     expect(button).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(api.today).toEqual(['s2', U1]));
-    expect(await tab(/^Today \(2\)$/)).toBeInTheDocument();
+    expect(await tab(/^Hôm nay \(2\)$/)).toBeInTheDocument();
   });
 
   it('mở Chi tiết, sang Danh sách rồi quay lại vẫn ở tab Urgent', async () => {
@@ -98,14 +98,14 @@ describe('tab của view Today', () => {
     await waitFor(() => expect(at).toBe('/projects/list'));
     back();
     await waitFor(() => expect(at).toBe('/projects/today?tab=urgent'));
-    expect(await tab(/Urgent/)).toHaveAttribute('aria-current', 'page');
+    expect(await tab(/Gấp/)).toHaveAttribute('aria-current', 'page');
   });
 
-  it('không có việc Urgent thì nói rõ', async () => {
+  it('không có việc Gấp thì nói rõ', async () => {
     set(U1, { urgent: false });
     set(U2, { urgent: false });
     set(U4, { urgent: false });
     open('today?tab=urgent');
-    expect(await screen.findByText('Không có việc Urgent')).toBeInTheDocument();
+    expect(await screen.findByText('Không có việc Gấp')).toBeInTheDocument();
   });
 });

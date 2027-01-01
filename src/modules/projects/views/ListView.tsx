@@ -9,7 +9,7 @@ import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { AddButton } from '../components/AddButton';
 import { DaysInput } from '../components/DaysInput';
-import { rowTone, StatusIcon, StatusLegend, TypeBadge, UrgentFlag } from '../components/common';
+import { rowTone, StatusIcon, StatusLegend, StatusPill, TypeBadge, UrgentFlag } from '../components/common';
 import { FilterArea } from '../components/FilterArea';
 import { CheckInCell } from '../components/CheckInCell';
 import { CheckInHistory } from '../components/CheckInHistory';
@@ -20,7 +20,7 @@ import { dayCount, formatDate } from '../../../shared/lib/dates';
 import { branchRange, rowNumbers } from '../domain/outline';
 import { nextSort, sortTree, type SortKey } from '../domain/sort';
 import { progressPercent, type Tree } from '../domain/tree';
-import { isClosed, STATUS_LABEL, type Status } from '../domain/types';
+import { isClosed, type Status } from '../domain/types';
 import { useCheckinToday } from '../store/useCheckinToday';
 import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
@@ -268,7 +268,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                               type="button"
                               aria-label="Khoanh nhánh"
                               aria-pressed={framed}
-                              className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-letter ${framed ? 'bg-selected text-selected-ink' : 'text-muted'}`}
+                              className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-lg hover:bg-letter ${framed ? 'bg-selected text-selected-ink' : 'text-muted'}`}
                               onClick={() => setFocusId(framed ? null : node.id)}
                             >
                               <SquareDashed className="size-4" aria-hidden />
@@ -325,9 +325,9 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                       </div>
                     </td>
                     <td
-                      className={`hidden px-1 py-1 text-center text-[11px] uppercase md:table-cell ${emphasized ? 'font-bold' : 'font-normal'} ${frame()}`}
+                      className={`hidden px-0.5 py-1 text-center text-[11px] md:table-cell ${emphasized ? 'font-bold' : 'font-normal'} ${frame()}`}
                     >
-                      {detailed && STATUS_LABEL[node.status]}
+                      {detailed && <StatusPill status={node.status} weight={emphasized ? 'bold' : 'normal'} />}
                     </td>
                     <td className={`hidden px-0.5 py-1 text-center md:table-cell ${frame()}`}>
                       {detailed && <StatusLetters node={node} />}

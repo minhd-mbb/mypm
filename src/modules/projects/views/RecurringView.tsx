@@ -131,7 +131,7 @@ export default function RecurringView() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
         <SegmentedControl<Mode>
           variant="toolbar"
-          label="Kiểu xem Recurring"
+          label="Kiểu xem Lặp lại"
           value={mode}
           options={[
             { value: 'month', label: 'Tháng' },

@@ -126,7 +126,7 @@ export function DependencyDialog({ onClose }: { onClose: () => void }) {
               disabledReason={disabledReason}
               mark={(id) =>
                 picked.includes(id) ? (
-                  <span className="rounded-full bg-primary px-2 text-xs font-bold text-inverse">{picked.indexOf(id) + 1}</span>
+                  <span className="rounded bg-primary px-2 text-xs font-bold text-inverse">{picked.indexOf(id) + 1}</span>
                 ) : null
               }
             />

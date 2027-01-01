@@ -76,7 +76,7 @@ describe('GanttView', () => {
     useProjectsUi.setState({ expanded: { [`gantt:${EPIC}-t3`]: true } });
     const { container } = show();
     expect(bar(container, urgent)).toHaveClass('status-todo', 'mark-urgent');
-    expect(bar(container, urgent).getAttribute('aria-label')).toContain('To Do, Urgent');
+    expect(bar(container, urgent).getAttribute('aria-label')).toContain('To Do, Gấp');
     expect(bar(container, TASK)).toHaveClass('status-cancelled', 'mark-closed');
   });
 });

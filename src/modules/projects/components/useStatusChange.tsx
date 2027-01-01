@@ -52,7 +52,7 @@ export function useStatusChanger(): {
       open
       onClose={() => setPending(null)}
       title={`Chuyển ${pending.changed} mục sang ${STATUS_LABEL[pending.status]}?`}
-      description={`${pending.changedDone ? `Trong đó ${pending.changedDone} mục đã Done. ` : ''}${pending.draft ? 'Chỉ ghi khi bấm Save hoặc hết giờ tự lưu.' : 'Có thể hoàn tác ngay sau đó.'}`}
+      description={`${pending.changedDone ? `Trong đó ${pending.changedDone} mục đã Done. ` : ''}${pending.draft ? 'Chỉ ghi khi bấm Lưu hoặc hết giờ tự lưu.' : 'Có thể hoàn tác ngay sau đó.'}`}
       actions={[
         { label: 'Hủy', autoFocus: true },
         { label: 'Chuyển', variant: 'primary', onClick: pending.run },
