@@ -20,7 +20,7 @@ describe('quy tắc giao diện', () => {
 
   // Gợi ý dùng `Tooltip` (bàn phím cũng thấy). Còn lại `title` cho chữ bị cắt: hiện đầy đủ tên, đường dẫn.
   it('không dùng thuộc tính title để gợi ý', () => {
-    const native = /<(?:button|Button|span|a|div|label|Link)\b(?:[^<>]|=>)*?\stitle=(?!\{(?:name|entry\.path|hint \?\? node\.name)\})/;
+    const native = /<(?:button|Button|span|a|div|label|Link)\b(?:[^<>]|=>)*?\stitle=(?!\{(?:name|node\.name|child\.name|entry\.path|hint \?\? node\.name)\})/;
     expect(containing(native)).toEqual([]);
   });
 

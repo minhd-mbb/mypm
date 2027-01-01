@@ -331,6 +331,9 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
   bị cắt. Nút chỉ có hình hoặc một chữ, như chữ trạng thái: luôn hiện tên. Không dùng thuộc tính `title`,
   trừ nơi chỉ để lộ tên bị cắt (`title={name}`) và rãnh Gantt.
 - Trên cảm ứng không có hover: thông tin bị cắt phải xem được ở màn hình chi tiết.
+- Tên công việc trong card và ô lịch: tối đa 2 dòng (`line-clamp-2`), không cắt một dòng khi còn thể xuống hàng.
+- Màn thấp (cao tối đa 500px, ví dụ phóng to 200%): thanh công cụ của view dùng `ui-view-toolbar`, thu thành một
+  hàng cuộn ngang.
 
 ## 7. Bố cục, điều hướng, responsive
 

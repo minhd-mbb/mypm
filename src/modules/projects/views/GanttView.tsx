@@ -221,12 +221,13 @@ export function GanttView() {
     },
   });
 
+  // Dưới `md` cột Tên theo bề rộng khung (160px ở điện thoại, tới 288px khi phóng to) để tên không còn vài chữ.
   const nameColumn =
-    'sticky left-0 z-20 w-40 shrink-0 border-r border-line bg-surface md:w-(--name-w)';
+    'sticky left-0 z-20 w-(--name-narrow) shrink-0 border-r border-line bg-surface md:w-(--name-w)';
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <div className="ui-view-toolbar flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1">
             {(Object.keys(ZOOM) as Zoom[]).map((z) => (
@@ -278,7 +279,7 @@ export function GanttView() {
             {...{ [REORDER_AREA]: '' }}
             className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface select-none"
           >
-            <div className="w-max" style={{ '--name-w': `${nameWidth}px` } as CSSProperties}>
+            <div className="w-max" style={{ '--name-w': `${nameWidth}px`, '--name-narrow': 'clamp(10rem, 45vw, 18rem)' } as CSSProperties}>
               {/* Tiêu đề thời gian */}
               <div className="sticky top-0 z-30 flex border-b border-line bg-surface">
                 <div className={`${nameColumn} flex items-end px-3 pb-1 text-xs font-medium text-muted`}>Tên</div>
@@ -290,7 +291,7 @@ export function GanttView() {
                       style={{ left: m.from * dayW, width: m.length * dayW }}
                     >
                       {/* Nhãn tháng bám theo mép trái khi cuộn ngang. */}
-                      <span className="sticky left-40 inline-block px-1.5 md:left-(--name-w)">
+                      <span className="sticky left-(--name-narrow) inline-block px-1.5 md:left-(--name-w)">
                         Tháng {Number(m.key.slice(5))}/{m.key.slice(0, 4)}
                       </span>
                     </div>
@@ -312,7 +313,7 @@ export function GanttView() {
 
               <div className="relative">
                 {/* Nền: cuối tuần, đường chia tuần, vạch hôm nay */}
-                <div className="pointer-events-none absolute inset-y-0 left-40 md:left-(--name-w)" style={{ width }}>
+                <div className="pointer-events-none absolute inset-y-0 left-(--name-narrow) md:left-(--name-w)" style={{ width }}>
                   {days.map((d, i) => {
                     const day = weekday(d);
                     return (
@@ -335,7 +336,7 @@ export function GanttView() {
                 {/* Mũi tên dependency: trên thanh, dưới cột Tên; không nhận chuột. */}
                 <svg
                   aria-hidden
-                  className="pointer-events-none absolute top-0 left-40 z-10 text-secondary md:left-(--name-w)"
+                  className="pointer-events-none absolute top-0 left-(--name-narrow) z-10 text-secondary md:left-(--name-w)"
                   width={width}
                   height={rows.length * ROW_H}
                 >
@@ -444,6 +445,7 @@ export function GanttView() {
                           offset={46}
                           nameClass={`${isParent ? 'font-medium' : ''} ${context ? 'text-muted' : rowTone(node, filtering).name}`}
                           onPick={() => openDetail(node.id)}
+                          revealOnFocus
                         />
                         <AddButton node={node} className="ml-auto" />
                       </div>

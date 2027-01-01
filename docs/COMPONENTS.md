@@ -253,7 +253,7 @@ hết phần tử đó nên nối liền giữa các dòng.
 ## TreeRow, OutlineTree (module Dự án)
 
 `modules/projects/components/`. `TreeRow`: một dòng cây (đường kẻ, `+`/`−`, nhãn cấp tùy chọn `badge`, nút tên), Gantt và
-popup Dependency dùng chung; phần tử chứa phải `relative`. `OutlineTree`: cả cây có mở đóng riêng; thuộc tính `tree`,
+popup Dependency dùng chung; phần tử chứa phải `relative`. `revealOnFocus?`: focus bàn phím thì tên bị cắt hiện đủ (Gantt). `OutlineTree`: cả cây có mở đóng riêng; thuộc tính `tree`,
 `rootIds`, `onPick`, `reveal?` (mở tới và tô sáng một mục), `disabledReason?`, `mark?`.
 
 ## EmptyState
@@ -281,7 +281,7 @@ popup Dependency dùng chung; phần tử chứa phải `relative`. `OutlineTree
 `shared/mindmap/`, dùng chung cho Mindmap công việc và Free mindmap.
 
 - `MindmapCanvas.tsx`: khung vẽ (bố cục cây, chuyển động, kéo thả, Căn node, Toàn màn hình). Module đưa vào dữ liệu qua
-  `roots`, `childrenOf`, `content` và vẽ node bằng `card`; chi tiết ở kiểu `MindmapCanvasProps`. `rootDroppable`: node gốc cũng nhận thả.
+  `roots`, `childrenOf`, `content` và vẽ node bằng `card`; chi tiết ở kiểu `MindmapCanvasProps`. `rootDroppable`: node gốc cũng nhận thả. Khung nhìn lúc mở tính ở `readableViewport.ts` (không thu dưới 85%).
 - `nodeParts.tsx`: `NodeTitle` (sửa tên tại chỗ), `BranchToggle`, `DetailButton`, `nodeBorder`.
 - `SearchBox.tsx`: ô **Tìm node**; `search(query)` trả `{ id, name, detail?, badge? }[]`, `onPick(id)`.
 

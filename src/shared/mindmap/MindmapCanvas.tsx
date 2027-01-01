@@ -21,6 +21,7 @@ import { LocateFixed, Maximize2, Minimize2 } from '../ui/icons';
 import { ToolbarButton } from '../ui/ToolbarButton';
 import { Tooltip } from '../ui/Tooltip';
 import { MOTION_MS } from './mindmapMotion';
+import { readableViewport } from './readableViewport';
 import { useMindmapMotion } from './useMindmapMotion';
 
 export const NODE_W = 240;
@@ -106,7 +107,8 @@ const nodeTypes = { card: Card };
 function Canvas<T>(props: MindmapCanvasProps<T>) {
   const { roots, childrenOf, isOpen, contentKey, selected, focus, fitSeq, panelOpen } = props;
   const dark = useIsDark();
-  const { getIntersectingNodes, fitView, setCenter } = useReactFlow<CardNode>();
+  const { getIntersectingNodes, fitView, setCenter, setViewport } = useReactFlow<CardNode>();
+  const flowRef = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
   useEffect(() => {
     if (!full || panelOpen) return;
@@ -183,12 +185,21 @@ function Canvas<T>(props: MindmapCanvasProps<T>) {
     void setCenter(node.position.x + NODE_W / 2, node.position.y + NODE_H / 2, { zoom: 1, duration: 300 });
   }, [focus?.seq, signature, setCenter]);
 
+  /** Canh khung nhìn lúc mở: không thu nhỏ quá mức đọc được (nút khớp màn hình vẫn thu hết cả cây). */
+  const fitReadable = (duration: number) => {
+    const { clientWidth: width = 0, clientHeight: height = 0 } = flowRef.current ?? {};
+    // Khung chưa đo được (ví dụ đang ẩn): để React Flow tự canh.
+    const view = width && height ? readableViewport(layoutRef.current.nodes, { width, height }, { width: NODE_W, height: NODE_H }) : null;
+    if (view) void setViewport(view, { duration });
+    else void fitView({ duration, maxZoom: 1 });
+  };
+
   // Cây đổi hẳn (bộ lọc, mở đến): canh lại khung nhìn để các nút không nằm ngoài màn hình.
   const fitted = useRef(fitSeq);
   useEffect(() => {
     if (fitted.current === fitSeq) return;
     fitted.current = fitSeq;
-    const timer = setTimeout(() => fitView({ duration: 300, maxZoom: 1 }), MOTION_MS + 50);
+    const timer = setTimeout(() => fitReadable(300), MOTION_MS + 50);
     return () => clearTimeout(timer);
   }, [fitSeq, fitView]);
 
@@ -263,6 +274,7 @@ function Canvas<T>(props: MindmapCanvasProps<T>) {
 
   const flow = (
     <ReactFlow<CardNode>
+      ref={flowRef}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
@@ -276,8 +288,7 @@ function Canvas<T>(props: MindmapCanvasProps<T>) {
       deleteKeyCode={null}
       forceColorMode={dark ? 'dark' : 'light'}
       minZoom={0.1}
-      fitView
-      fitViewOptions={{ maxZoom: 1 }}
+      onInit={() => fitReadable(0)}
       onlyRenderVisibleElements
     >
       <Background gap={24} />

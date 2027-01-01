@@ -110,14 +110,21 @@ export default function RecurringView() {
   const open = (taskId: string | null, date: string | null) => setPanel({ taskId, date });
   const loadError = useRecurring((s) => s.loadError);
   const retry = useRecurring((s) => s.retry);
-  const { scopeId } = useProjectRoute();
+  const { scopeId, setScope } = useProjectRoute();
   const items = useData((s) => s.items);
   const onAdd = useRole() === 'viewer' ? undefined : () => open(null, null);
   const tasks = useRecurring((s) => s.tasks);
   // Ở MyPM chỉ hiện việc gán Space: nói rõ phần còn lại ở đâu, để lưới trống không bị hiểu là mất dữ liệu.
-  const inProjects = scopeId
-    ? 0
-    : Object.values(tasks).filter((t) => t.itemId !== null && Object.hasOwn(items, t.itemId) && items[t.itemId].type === 'project').length;
+  const hidden = new Map<string, number>();
+  if (!scopeId) {
+    for (const { itemId } of Object.values(tasks)) {
+      if (itemId !== null && Object.hasOwn(items, itemId) && items[itemId].type === 'project') {
+        hidden.set(itemId, (hidden.get(itemId) ?? 0) + 1);
+      }
+    }
+  }
+  const inProjects = [...hidden.values()].reduce((sum, count) => sum + count, 0);
+  const shortcuts = [...hidden].sort(([a], [b]) => items[a].name.localeCompare(items[b].name, 'vi'));
 
   return (
     <div className="flex h-full flex-col">
@@ -143,9 +150,14 @@ export default function RecurringView() {
         </div>
       )}
       {inProjects > 0 && (
-        <p className="mx-3 mb-2 text-sm text-secondary">
-          {`${inProjects} công việc lặp lại đang gán cho Project nên không hiện ở MyPM. Chọn Space hoặc Project ở cây bên trái để xem.`}
-        </p>
+        <div className="mx-3 mb-2 flex flex-wrap items-center gap-2 text-sm text-secondary">
+          <p>{`${inProjects} công việc lặp lại đang gán cho Project nên không hiện ở MyPM. Mở Project để xem:`}</p>
+          {shortcuts.map(([id, count]) => (
+            <Button key={id} size="sm" onClick={() => setScope(id)}>
+              {`${items[id].name} (${count})`}
+            </Button>
+          ))}
+        </div>
       )}
       {mode === 'month' ? (
         <RecurringMonth scopeId={scopeId} onOpen={open} onAdd={onAdd} />

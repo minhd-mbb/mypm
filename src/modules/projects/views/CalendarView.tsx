@@ -65,7 +65,7 @@ export default function CalendarView({ tree }: { tree: Tree }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <div className="ui-view-toolbar flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
         <SegmentedControl<Mode>
           variant="toolbar"
           label="Kiểu xem Calendar"
@@ -133,13 +133,17 @@ function Month({ due, onOpen }: Props) {
                 type="button"
                 data-end={node.id}
                 aria-label={summary(node)}
-                className={`status-${node.status} flex w-full min-w-0 cursor-pointer items-center gap-1 rounded border-l-4 border-(--st-border) bg-hover px-1 text-left text-xs text-ink ${FOCUS} ${rowTone(node).row}`}
+                className={`status-${node.status} block w-full min-w-0 cursor-pointer rounded border-l-4 border-(--st-border) bg-hover px-1 text-left text-xs text-ink ${FOCUS} ${rowTone(node).row}`}
                 onClick={() => onOpen(node.id)}
               >
-                {/* Trạng thái không chỉ bằng màu: mỗi trạng thái một hình. */}
-                <StatusIcon status={node.status} decorative />
-                <TypeBadge type={node.type} compact />
-                <span className={`truncate ${rowTone(node).name}`}>{node.name}</span>
+                {/* Tên tối đa hai dòng; dòng sau dùng cả bề rộng dưới icon và nhãn cấp. */}
+                <span className="line-clamp-2 min-w-0 break-words [&>*]:align-middle [&>*:not(:last-child)]:mr-1">
+                  {/* Trạng thái không chỉ bằng màu: mỗi trạng thái một hình. */}
+                  <StatusIcon status={node.status} decorative />
+                  <TypeBadge type={node.type} compact />
+                  <wbr />
+                  <span className={rowTone(node).name}>{node.name}</span>
+                </span>
               </button>
             </Tooltip>
           );

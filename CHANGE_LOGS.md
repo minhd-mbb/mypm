@@ -13,6 +13,9 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Đánh bóng: logo ứng dụng ở màn đăng nhập; nút trên thanh Lịch cùng kiểu viên thuốc, chữ hoa; Kanban ghi cấp của thẻ; Báo cáo tách nhóm tab; các trang Cài đặt canh giữa; nền trang (Sáng) và viền (Tối) rõ hơn.
 - **Notes một thanh bên** (REQ-20270101-03, NOTE-04, NOTE-21; [thiết kế](docs/superpowers/specs/2027-01-01-notes-mot-thanh-ben-design.md)): gộp cây folder và danh sách note; folder đóng sẵn, note chỉ tải khi mở folder (không đổi API); đường dẫn lên header
 - Notes: trình soạn thành trang giấy canh giữa, thanh định dạng chia nhóm; thêm lớp `ui-field`, `ui-focus-ring`, `ui-reading-content`, `ui-truncate` theo `styles/uiux-additions.css` và token `--ui-field-border-hover` cho 4 theme; `ModuleFrame` thêm `sidebarSize`
+- **Rà soát giao diện bằng unslop-anything** (chỉ tài liệu, không đổi mã): báo cáo và đề xuất ở [.unslop-anything/visits/2027-01-01-0912-app.md](.unslop-anything/visits/2027-01-01-0912-app.md), 17/24; việc nặng nhất là tên công việc bị cắt ở zoom 200%.
+- **Sửa kết quả rà soát** (REQ-20270101-04): tên công việc ở Hôm nay, Gantt, Lịch tháng đọc được khi khung hẹp; Mindmap không tự thu dưới 85% (trừ cây quá lớn); Lặp lại ở MyPM có nút mở Project đang có việc; thanh công cụ Danh sách, Gantt, Lịch thành một hàng khi màn thấp. Nới quy tắc `title` trong `guardrails.test` cho `node.name`, `child.name` (chữ bị cắt). Định dạng ngày chưa sửa, chờ bàn.
+- Định dạng ngày: chủ dự án chốt để nguyên ô ngày của trình duyệt (máy đang hiện dd/mm/yyyy), không sửa `DateInput`.
 
 ## 2026-12-30
 

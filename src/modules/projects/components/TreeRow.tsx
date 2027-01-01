@@ -20,10 +20,12 @@ export interface TreeRowProps {
   disabled?: boolean;
   /** Lý do không chọn được, hiện khi trỏ. */
   hint?: string;
+  /** Focus bàn phím thì tên bị cắt hiện đủ, đè sang phần bên phải (`title` chỉ giúp người dùng chuột). */
+  revealOnFocus?: boolean;
 }
 
 /** Một dòng của cây thư mục: đường kẻ, dấu `+`/`−`, nhãn cấp, tên. Dùng chung cho Gantt và popup chọn mục. */
-export function TreeRow({ node, guide, open, onToggle, offset, badge, nameClass = '', onPick, pressed, disabled, hint }: TreeRowProps) {
+export function TreeRow({ node, guide, open, onToggle, offset, badge, nameClass = '', onPick, pressed, disabled, hint, revealOnFocus }: TreeRowProps) {
   return (
     <>
       <TreeGuides {...guide} open={open} onToggle={onToggle} label={node.name} offset={offset} />
@@ -33,7 +35,7 @@ export function TreeRow({ node, guide, open, onToggle, offset, badge, nameClass 
         data-pick
         aria-pressed={pressed}
         disabled={disabled}
-        className={`min-w-0 cursor-pointer truncate text-left text-sm hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-45 ${nameClass}`}
+        className={`min-w-0 cursor-pointer truncate text-left text-sm hover:underline disabled:cursor-default disabled:no-underline disabled:opacity-45 ${revealOnFocus ? 'focus-visible:relative focus-visible:z-10 focus-visible:shrink-0 focus-visible:bg-surface' : ''} ${nameClass}`}
         title={hint ?? node.name}
         onClick={onPick}
       >

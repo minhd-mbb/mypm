@@ -7,6 +7,7 @@ import { resetStore, type FakeApi } from '../../../test/api';
 import { task } from '../../../test/recurring';
 import { NO_FILTER } from '../domain/filter';
 import { useRecurring } from '../store/recurring';
+import { useData } from '../store/data';
 import { useProjectsUi } from '../store/ui';
 import RecurringView from './RecurringView';
 
@@ -218,6 +219,18 @@ describe('Recurring ở MyPM', () => {
     assigned('s1-p1', 's1-p1', 's1');
     show();
     expect(await screen.findByText(/^2 công việc lặp lại đang gán cho Project/)).toBeInTheDocument();
+  });
+
+  it('mỗi Project đang có việc ẩn có một nút đi thẳng tới đó', async () => {
+    assigned('s1-p1', 's1-p1', 's1-p2');
+    show();
+    const first = useData.getState().items['s1-p1'].name;
+    const second = useData.getState().items['s1-p2'].name;
+    expect(await screen.findByRole('button', { name: `${second} (1)` })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: `${first} (2)` }));
+    // Đã đổi phạm vi: việc hiện trên lưới, câu giải thích không còn.
+    await waitForBadges(/./);
+    expect(screen.queryByText(hint)).not.toBeInTheDocument();
   });
 
   it('đang chọn Project, hoặc không có việc bị ẩn: không báo', async () => {

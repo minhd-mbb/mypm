@@ -324,6 +324,22 @@ select.field option {
   zoom: calc(1 / var(--app-zoom, 1));
 }
 
+/* Thanh công cụ của view khi màn thấp (phóng to 200%): một hàng cuộn ngang, nhường chỗ cho dữ liệu. */
+@media (max-height: 500px) {
+  .ui-view-toolbar,
+  .ui-view-toolbar > div,
+  .ui-view-toolbar > div > div {
+    flex-wrap: nowrap;
+  }
+  .ui-view-toolbar {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  .ui-view-toolbar > * {
+    flex-shrink: 0;
+  }
+}
+
 /* Bảng nổi và tooltip của Radix: vị trí đã tính theo pixel trên màn hình nên lớp bọc không được phóng thêm,
    chỉ nội dung bên trong phóng theo trang. */
 [data-radix-popper-content-wrapper] {

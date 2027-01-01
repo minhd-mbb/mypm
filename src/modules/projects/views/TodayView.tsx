@@ -252,7 +252,8 @@ function TodayCard({ tree, node, path, onOpen, onHistory, onLocate, holidays, ha
               <StatusIcon status={child.status} />
               <button
                 type="button"
-                className={`min-w-0 flex-1 cursor-pointer truncate text-left hover:underline ${childTone.name}`}
+                className={`line-clamp-2 min-w-0 flex-1 cursor-pointer text-left break-words hover:underline ${childTone.name}`}
+                title={child.name}
                 onClick={() => onOpen(id)}
               >
                 {child.name}
@@ -294,12 +295,13 @@ function TodayCard({ tree, node, path, onOpen, onHistory, onLocate, holidays, ha
       >
         {handle}
         {arrow(node)}
-        <div className={`min-w-0 flex-1 basis-3/5 sm:basis-40 ${closed ? 'opacity-60' : ''}`}>
+        <div className={`min-w-0 flex-1 basis-3/5 sm:basis-80 ${closed ? 'opacity-60' : ''}`}>
           <div className="flex min-w-0 items-center gap-2">
             <TypeBadge type={node.type} />
             <button
               type="button"
-              className={`cursor-pointer truncate text-left font-medium hover:underline ${tone.name}`}
+              className={`line-clamp-2 min-w-0 cursor-pointer text-left font-medium break-words hover:underline ${tone.name}`}
+              title={node.name}
               onClick={() => onOpen(node.id)}
             >
               {node.name}

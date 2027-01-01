@@ -116,7 +116,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <div className="ui-view-toolbar flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           {folder ? (
             <>
