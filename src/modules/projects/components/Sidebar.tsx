@@ -1,7 +1,8 @@
 import { Layers, Lock, LockOpen } from '../../../shared/ui/icons';
-import type { ReactNode } from 'react';
+import { useId, useMemo, type ReactNode } from 'react';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { Tooltip } from '../../../shared/ui/Tooltip';
+import { openCounts, openLeaves } from '../domain/dueRules';
 import type { Tree } from '../domain/tree';
 import { TreeGuides } from '../../../shared/ui/TreeGuides';
 import { useProjectRoute } from '../routing';
@@ -35,6 +36,21 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
   const setOpen = useProjectsUi((s) => s.setSidebarOpen);
   const lockId = useLock();
   const setLock = useProjectsUi((s) => s.setLock);
+  /** Số việc đang mở dưới mỗi node, và của cả cây. */
+  const counts = useMemo(() => openCounts(tree), [tree]);
+  const total = useMemo(() => openLeaves(tree, null).length, [tree]);
+  const countId = useId();
+
+  /** Số ở cuối dòng: chữ số cho mắt, cả câu là mô tả của nút (tên nút vẫn là tên node). */
+  const countOf = (id: string, count: number | undefined) =>
+    count ? (
+      <span id={`${countId}${id}`} aria-hidden className="ml-auto shrink-0 pl-1 text-xs font-normal text-muted tabular-nums">
+        {`${count} `}
+        <span className="sr-only">việc đang mở</span>
+      </span>
+    ) : null;
+  const describedBy = (id: string, count: number | undefined) => (count ? `${countId}${id}` : undefined);
+
   /** Cây chỉ còn nhánh bị khóa. */
   const narrowed = !full && lockId !== null && !!tree.byId[lockId];
 
@@ -50,7 +66,7 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
   };
 
   const itemClass = (active: boolean) =>
-    `flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm ${
+    `flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${
       active
         ? 'bg-selected font-medium text-selected-ink'
         : 'hover:bg-hover'
@@ -82,9 +98,15 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
             onToggle={() => setOpen(id, !isOpen)}
             label={node.name}
           />
-          <button type="button" className={itemClass(scopeId === id)} onClick={() => pick(id)}>
+          <button
+            type="button"
+            aria-describedby={describedBy(id, counts[id])}
+            className={itemClass(scopeId === id)}
+            onClick={() => pick(id)}
+          >
             <span className={`size-2 shrink-0 rounded-sm ${ICON[node.type]}`} />
             <span className="truncate">{node.name}</span>
+            {countOf(id, counts[id])}
           </button>
           {node.type === 'task' ? (
             // Task không lock được; giữ chỗ để tên thẳng cột.
@@ -120,8 +142,14 @@ export function ScopeTree({ tree, scopeId, onPick: pick, action, full = false, t
     <nav aria-label="Phạm vi dự án" className="p-2">
       {!narrowed && (
         <div className="group flex items-center gap-1">
-          <button type="button" className={itemClass(scopeId === null)} onClick={() => pick(null)}>
+          <button
+            type="button"
+            aria-describedby={describedBy('', total)}
+            className={itemClass(scopeId === null)}
+            onClick={() => pick(null)}
+          >
             <Layers className="size-4" /> MyPM
+            {countOf('', total)}
           </button>
           {action}
         </div>

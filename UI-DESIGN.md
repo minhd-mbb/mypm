@@ -208,6 +208,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `Button` | `variant` 6 loại, `size` sm/md/lg, `icon` (bên phải chữ), `loading` |
 | `Dialog` | `actions` 1–3 nút, `size`, `dismissible`, nội dung tùy ý |
 | `Drawer` | `side` trái/phải, `footer` |
+| `SidePanel` | `open`, `onClose`, `title`, `footer`; khung chi tiết bên phải, tự chọn ghim hoặc `Drawer` theo bề rộng vùng module; `Esc`, trả focus |
 | `EmptyState` | `tone` rỗng/đang tải/lỗi, `action` |
 | `PasswordInput` | `size` md/lg; nút con mắt nằm trong ô; dùng cho mọi ô mật khẩu |
 | `DateInput` | `allowEmpty` (ô rỗng hợp lệ, dùng cho ngày không bắt buộc); chỉ lưu giá trị hợp lệ; bấm vào ô là mở lịch; chọn trong lịch lưu ngay, gõ tay lưu khi Enter hoặc rời ô, Esc bỏ |
@@ -217,7 +218,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `Tabs` | `label`, `items`, `onSelect`, `bare`; hàng tab bằng liên kết, mỗi tab một URL |
 | `SegmentedControl` | `label`, `value`, `options`, `onChange`; chọn một trong vài chế độ (radio), vẽ thành rãnh |
 | `ToolbarTrack` | `label`; rãnh cho một nhóm `ToolbarButton` bật tắt (Mở đến, zoom Gantt), nút vẫn là `aria-pressed` |
-| `ToolbarButton` | `icon`, `tone`, `loading`, `aria-pressed`; nút của thanh công cụ, cao 32px, bo 8px. Mọi nút hai bên thanh công cụ dùng nút này (bộ chọn chế độ dùng `SegmentedControl variant="toolbar"`, nút của lưới lịch dùng lớp `toolbar-chip`) |
+| `ToolbarButton` | `icon`, `tone`, `loading`, `aria-pressed`, `count`, `alert` (số đỏ, cho hàng lọc); nút của thanh công cụ, cao 32px, bo 8px. Mọi nút hai bên thanh công cụ dùng nút này (bộ chọn chế độ dùng `SegmentedControl variant="toolbar"`, nút của lưới lịch dùng lớp `toolbar-chip`) |
 | `FooterNotice` | **Chỉ cho xác nhận đã lưu**, ở thanh trạng thái (`useNotice().show`), nhấp nháy 2 lần, tự ẩn sau 3 giây |
 | `FloatMessages` | Float message (`floatMessage.show`): mọi thông báo ngắn khác, `timeout: 5`; 3 vị trí, 4 kiểu nhấn, nền frosted |
 | `Toast` | `message`, `action`, `duration` (10 giây), `onClose`; Radix Toast, F8 để tới |
@@ -225,7 +226,7 @@ Sau khi được đồng ý và dựng xong, cập nhật danh mục dưới đ�
 | `Tooltip` | `content`, `side`; hiện ngay khi trỏ hoặc focus; Radix Tooltip |
 
 Khung bố cục (`src/shared/layout/`): `ModuleFrame` (`sidebarResizable`: thanh bên kéo được từ 160 đến 256px, nhớ độ
-rộng; module Dự án và Notes bật, Notes có khoảng riêng 200–480px qua `sidebarSize`), `NotFoundPage`.
+rộng; module Dự án và Notes bật, Notes có khoảng riêng 200–480px qua `sidebarSize`; chừa chỗ ghim `SidePanel` bên phải), `NotFoundPage`.
 
 **Lớp bổ sung** (`shared/styles/index.css`, theo `styles/uiux-additions.css`): `ui-field` (ô nhập, viền khi trỏ dùng
 `--ui-field-border-hover`, khai theo từng theme), `ui-focus-ring` (vòng focus bằng `outline`), `ui-reading-content`
@@ -244,7 +245,7 @@ co giãn ngày), `NumberInput` (số nguyên trong khoảng `min`–`max`: số 
 hoặc focus, cảm ứng luôn hiện), `CreatePanel` (bảng thêm mới), `OpenToButtons`, `MindCard` (node Mindmap, sửa tên tại chỗ), `NodeSearch` (ô tìm node), `DaysInput` (ô Số ngày kèm thanh trượt 0–30 nổi khi bấm vào ô),
 `SaveStatus` (trạng thái lưu; lỗi dùng màu `danger`, đọc bằng trình đọc màn hình; số giây đếm ngược
 không được đọc liên tục), `DbTarget` (tên database), `FilterArea` (phủ thông báo khi không mục nào
-khớp bộ lọc), `ReorderHandle` (tay nắm đổi thứ tự: kéo chuột hoặc mũi tên lên, xuống; có `aria-label`, tooltip, ẩn trên cảm ứng; logic kéo ở hook `useReorder`), `CheckInCell` (nút ô cột Check-In, đổi hình icon khi đã check-in), `CheckInPopup` (Radix Popover: ô ghi chú, check-in, lịch sử, đóng), `CheckInHistory` (`Drawer` phải: bảng ngày giờ và ghi chú, xóa từng dòng), `OccurrenceBadge` (badge viết tắt một lần xuất hiện của việc lặp lại), `RecurringWeek` (lưới tuần), `RecurringPanel` (`Drawer` phải: tạo, sửa, xóa việc lặp lại, ô **Gán cho** Space/Project, đánh dấu từng lần), `RecurrenceField` (nhập luật lặp và chọn cùng ngày hay theo thứ). Module Báo cáo: `CheckInGrid` (bảng cây công việc × ngày: mở sẵn tới Task, nút đóng mở từng nhánh, mỗi cấp lùi 2 ký tự có đường chấm nối cha con; đầu bảng nền `neutral`, viền `line-contrast`; cột tên đứng yên, cuộn ngang, ô có số là nút lọc, ngày hôm nay viền `primary`), `CheckInJournal` (nhật ký theo ngày, nhãn đang lọc và nút Bỏ lọc).
+khớp bộ lọc), `ReorderHandle` (tay nắm đổi thứ tự: kéo chuột hoặc mũi tên lên, xuống; có `aria-label`, tooltip, ẩn trên cảm ứng; logic kéo ở hook `useReorder`), `CheckInCell` (nút ô cột Check-In, đổi hình icon khi đã check-in), `DaysLeft` (số ngày làm việc còn lại bằng chữ), `CheckInPopup` (Radix Popover: ô ghi chú, check-in, lịch sử, đóng), `CheckInHistory` (`SidePanel`: bảng ngày giờ và ghi chú, xóa từng dòng), `OccurrenceBadge` (badge viết tắt một lần xuất hiện của việc lặp lại), `RecurringWeek` (lưới tuần), `RecurringPanel` (`SidePanel`: tạo, sửa, xóa việc lặp lại, ô **Gán cho** Space/Project, đánh dấu từng lần), `RecurrenceField` (nhập luật lặp và chọn cùng ngày hay theo thứ). Module Báo cáo: `CheckInGrid` (bảng cây công việc × ngày: mở sẵn tới Task, nút đóng mở từng nhánh, mỗi cấp lùi 2 ký tự có đường chấm nối cha con; đầu bảng nền `neutral`, viền `line-contrast`; cột tên đứng yên, cuộn ngang, ô có số là nút lọc, ngày hôm nay viền `primary`), `CheckInJournal` (nhật ký theo ngày, nhãn đang lọc và nút Bỏ lọc).
 
 **Chú giải trạng thái là bộ lọc:** mỗi badge xoay vòng 3 chế độ (`data-mode`): bỏ → lọc có (viền
 `primary`, nền `selected`) → loại trừ (icon `Ban`, viền đứt `danger`, chữ gạch ngang, tên đọc "Loại trừ …"); nút Bỏ lọc (`RotateCcw`) đứng cạnh, vô hiệu khi chưa lọc. Cấp cha không
@@ -305,15 +306,18 @@ Dùng chung cho menu và tự lưu (2026-12-15): `Menu` (thả xuống; dùng �
 
 ### 5.3. Bảng
 
-- Header dính trên, 11px/600, màu chữ phụ, sentence case. Danh sách: căn giữa, viết hoa toàn bộ, không xuống dòng.
+- Header dính trên, 11px/600, màu chữ phụ, sentence case. Danh sách, Hôm nay, Báo cáo, Người dùng, Ngày lễ: viết hoa toàn bộ, không xuống dòng.
 - Hàng ngăn bằng đường 1px; hover đổi nền.
 - Cột định danh dính trái khi bảng cuộn ngang.
 - Cột số căn phải. Danh sách: cột Chuyển, Bắt đầu, Kết thúc, Số ngày căn giữa.
+- Dòng (hoặc card, ô) của mục đang xem trong `SidePanel`: nền `selected` 25% và vạch `primary` 3px ở mép trái; card viền `primary`. Nền `selected` đặc làm chữ phụ và chữ trạng thái dưới 4,5:1.
 
 ### 5.4. Drawer và modal
 
-- Chi tiết mục mở bằng drawer bên phải; điện thoại chiếm toàn màn hình.
-- Đóng được bằng nút, phím Esc và bấm nền mờ. Giữ focus trong drawer, trả focus khi đóng.
+- Chi tiết mục mở bằng `SidePanel`: vùng module rộng từ 920px thì ghim cạnh nội dung (320px; từ 1280px là 384px), hẹp hơn hoặc view đang toàn màn hình thì là drawer; điện thoại chiếm toàn màn hình.
+- Drawer: đóng được bằng nút, phím Esc và bấm nền mờ; giữ focus trong drawer, trả focus khi đóng.
+- Khung ghim: không nền mờ, không giữ focus; mở bằng bàn phím thì focus vào khung, `Esc` khi focus đang trong khung thì đóng và trả focus. Mỗi lúc một nội dung.
+- Có chữ chưa lưu mà thao tác trong ứng dụng làm đổi hoặc đóng khung: hỏi **Lưu thay đổi?** (`useLeaveGuard`, `shared/lib/leaveGuard.ts`). Nút Back của trình duyệt đóng khung, bản nháp còn trong bộ nhớ.
 - Xác nhận hành động phá hủy bằng modal của ứng dụng, không dùng `window.confirm`.
 
 ### 5.5. Trạng thái màn hình
@@ -341,18 +345,19 @@ Mỗi view có đủ: đang tải, rỗng (kèm gợi ý việc làm tiếp), l�
 ## 7. Bố cục, điều hướng, responsive
 
 ```text
-┌──────┬────────────┬──────────────────────────────┐
-│ Cột  │ Sidebar    │ Header                       │
-│module│ của module ├──────────────────────────────┤
-│      │            │ Nội dung                     │
-├──────┴────────────┴──────────────────────────────┤
-│ Dòng phiên bản                                   │
-└──────────────────────────────────────────────────┘
+┌──────┬────────────┬──────────────────────────────┬─────────────┐
+│ Cột  │ Sidebar    │ Header                       │             │
+│module│ của module ├──────────────────────────────┤ SidePanel   │
+│      │            │ Nội dung                     │ (khi ghim)  │
+├──────┴────────────┴──────────────────────────────┴─────────────┤
+│ Dòng phiên bản                                                 │
+└────────────────────────────────────────────────────────────────┘
 ```
 
 - URL: `/<module>/<chức năng>`; tải lại trang hoặc chia sẻ liên kết mở đúng màn hình.
 - Mọi màn hình dùng `ModuleFrame`, trừ trang đăng nhập (`LoginPage`, không có thanh module).
 - Cột module chỉ có icon, mỗi mục có `aria-label` và `Tooltip` bên phải; avatar tài khoản (`UserMenu`) ở đáy
+- Đầu trang view Dự án có một nút chính **Thêm {cấp con}** (`HeaderAddButton`); cây bên trái ghi số việc đang mở ở cuối dòng (bằng 0 thì không ghi).
   cột. Menu trượt hiện icon kèm chữ.
 - Logo ứng dụng và icon trên tab trình duyệt dùng chung ảnh `public/apps.png` (chủ dự án cung cấp).
 - Ô bắt buộc: nhãn có lớp `required` (dấu `*`) và ô nhập có `aria-required`.
@@ -391,12 +396,13 @@ Quy tắc chung:
 
 | View | Quy tắc riêng |
 |---|---|
-| Danh sách | Tiêu đề cột sort là nút, đang sort có mũi tên `ArrowUp`/`ArrowDown` (`aria-sort`). Cây vẽ bằng `TreeGuides` (đường chấm, dấu `+`/`−`). Nút `SquareDashed` ở cột riêng sau cột TT (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 940px (cảm ứng 1160px; ở laptop 1280px vừa khung, không cuộn ngang), cột ngày rộng 108px, hẹp hơn 1000px thì ẩn nhãn cấp để tên còn chỗ; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
-| Lịch | Dạng Tháng (FullCalendar, `buttons` thêm nút **Thêm Công việc** cạnh **Hôm nay**, `eventContent` vẽ `OccurrenceBadge`, tối đa 4 badge một ô rồi "+n") và dạng Tuần (`RecurringWeek`, bảng cuộn: cột trái dính tên việc, 15 cột ngày T-4 … T+10, ngày quá khứ nền `bg-page` tối hơn nền bảng ở cả sáng và tối, hôm nay viền `primary`, hàng cao 44px); chuyển bằng `SegmentedControl`. Badge theo token trạng thái: đã làm `status-done` + `CircleCheck`, bỏ lỡ `status-cancelled` + `CircleAlert`, hôm nay `status-in_progress` + viền, tương lai `status-todo`; chú giải `OccurrenceLegend` ở thanh trên giải nghĩa bốn tình trạng này; ngày quá khứ hoặc hôm nay mà dấu chưa tải thì `status-todo` không icon (không báo "bỏ lỡ"). Tải lỗi: thanh báo `role="alert"` trên Lịch kèm nút **Thử lại** |
+| Danh sách | Tiêu đề cột sort là nút, đang sort có mũi tên `ArrowUp`/`ArrowDown` (`aria-sort`). Vùng bảng hẹp thì ẩn cột: dưới 940px ẩn Tiến độ, Số ngày; dưới 820px ẩn thêm %, Check-In, Bắt đầu (không ẩn Chuyển). Cây vẽ bằng `TreeGuides` (đường chấm, dấu `+`/`−`). Nút `SquareDashed` ở cột riêng sau cột TT (`aria-pressed`, tooltip) khoanh nhánh: nhóm dòng có khung 1px `primary`, dòng ngoài nhóm để trống từ cột Trạng thái; cột TT trước cột Công việc; bấm chỗ trống ở cột Công việc để mở, đóng nhánh; thụt lề theo cấp; mục cha in đậm; giá trị cộng dồn hiển thị dạng chỉ đọc; ô ngày và Số ngày dùng class `field-quiet`; ô ngày thêm `date-center`, rộng vừa đủ ngày và icon lịch; Số ngày dùng `DaysInput`; % mục cuối nhánh dùng `PercentSlider`; cột Tiến độ chỉ có thanh (`progressbar`); dòng cao tối thiểu 40px (cảm ứng 56px), phần trống dưới bảng kẻ ngang cùng nhịp; từ 768px tên xuống dòng, bảng rộng tối thiểu 600px (cảm ứng 712px), cột ngày rộng 108px, hẹp hơn 1000px thì ẩn nhãn cấp để tên còn chỗ; dưới 1536px cờ Urgent của mục chỉ là icon; dùng chuột thì nút + nổi trên mép ô Công việc; tay nắm `ReorderHandle` nổi ở mép trái ô TT, hiện khi trỏ hoặc focus, dòng đang kéo mờ 50%, vạch thả 2px `primary` trên hoặc dưới nhóm dòng cùng cha; cột **Check-In** sau cột Chuyển, nút icon mở popup check-in, thuộc nhóm cột bị để trống ở dòng ngoài khung |
+| Lặp lại | Dạng Tháng (FullCalendar, `buttons` thêm nút **Thêm Công việc** cạnh **Hôm nay**, `eventContent` vẽ `OccurrenceBadge`, tối đa 4 badge một ô rồi "+n") và dạng Tuần (`RecurringWeek`, bảng cuộn: cột trái dính tên việc, 15 cột ngày T-4 … T+10, ngày quá khứ nền `bg-page` tối hơn nền bảng ở cả sáng và tối, hôm nay viền `primary`, hàng cao 44px); chuyển bằng `SegmentedControl`. Badge theo token trạng thái: đã làm `status-done` + `CircleCheck`, bỏ lỡ `status-cancelled` + `CircleAlert`, hôm nay `status-in_progress` + viền, tương lai `status-todo`; chú giải `OccurrenceLegend` ở thanh trên giải nghĩa bốn tình trạng này; ngày quá khứ hoặc hôm nay mà dấu chưa tải thì `status-todo` không icon (không báo "bỏ lỡ"). Tải lỗi: thanh báo `role="alert"` trên Lịch kèm nút **Thử lại** |
+| Lịch | Hàng công cụ: rãnh Tuần/Tháng, tên tháng, **Hôm nay**, tháng trước, sau (chỉ dạng Tháng), chú giải bên phải; lưới phẳng không khung; thanh việc bỏ nhãn cấp Subtask; số ngày ngoài tháng dùng `text-muted`; mục đang xem viền `primary`; vẽ lại khi vùng đổi bề rộng |
 | Gantt | Mục cha là thanh mảnh; mọi thanh không viền, phần hoàn thành tô từ trái bằng màu viền pha 45% với nền, icon trên thanh dùng màu `-text`; Urgent giữ viền hồng; vạch hôm nay; cột Tên kéo được từ 768px; tay nắm đổi thứ tự ở đầu ô Tên, vạch thả 2px `primary`; mục thiếu một ngày là huy hiệu tròn 20px có viền và icon trạng thái, kéo thì hiện khung nét đứt `primary`; mục thiếu cả hai: dòng trống con trỏ `copy`; cảm ứng chỉ xem |
 | Dependency | Popup `Dialog` cỡ `xl`: trái ô tìm và `OutlineTree` (mục không chọn được mờ, tooltip nêu lý do), phải hai card Node 1, Node 2, **Đảo thứ tự**, **Kết nối** (primary), lý do lỗi cạnh nút; điện thoại xếp dọc. Gantt: mũi tên 1.5px màu `text-secondary` từ cuối thanh trước tới đầu thanh sau, không nhận chuột |
-| Hôm nay | Hai tab `Tabs` **Hôm nay** và **Gấp** (kèm số việc; `?tab=urgent`), dùng chung card: tab Urgent xếp theo hạn, không kéo, nút `×` thay bằng nút **Hôm nay** bật tắt. Card rộng tối đa 921.6px; ngày bắt đầu ngoài card bên trái, ngày kết thúc bên phải kèm `(số ngày làm việc còn lại)` (quá hạn: số âm, đậm, `danger`); dưới 640px hai ngày nằm trên card; ô trạng thái `compact` cao bằng nút Check-in; icon `ListTree` cạnh tên để xem trong Danh sách (dòng đích tô `selected` 3 giây) |
-| Kanban | 5 cột chia đều (rộng tối thiểu 1000px, cuộn trong khung), đầu cột là pill trạng thái và số card; bên trái hàng chú giải là đường dẫn phân cấp `PathBar` (`/`, phần cuối đậm, mỗi phần là nút); card: nhãn cấp, cờ Urgent, tay nắm `GripVertical`, tên, Assignee, ngày, %; đang kéo card nghiêng 2°, cột đích viền `primary`, cột không nhận mờ 40%; đổi chỗ thì trượt 300ms (luôn chạy) |
+| Hôm nay | Hàng lọc `ToolbarButton` kèm số (Quá hạn có việc thì số đỏ); bảng phẳng, cấp dưới mở tại chỗ; tay nắm đổi thứ tự chỉ ở **Của tôi**; cột Còn lại dùng `DaysLeft`; ẩn cột Bắt đầu khi vùng bảng dưới 720px; dưới 640px mỗi dòng xếp thành khối; icon `ListTree` cạnh tên để xem trong Danh sách (dòng đích tô `selected` 3 giây) |
+| Kanban | Cột có card chia đều (tối thiểu 144px, cuộn trong khung), cột trạng thái trống thu còn 44px (tên dọc, số 0) và mở ra khi kéo card tới; cột nền trong, viền 1px, card chỉ đổ bóng khi đang kéo, đầu cột là pill trạng thái và số card; bên trái hàng chú giải là đường dẫn phân cấp `PathBar` (`/`, phần cuối đậm, mỗi phần là nút); card: nhãn cấp, cờ Urgent, tay nắm `GripVertical`, tên, Assignee, ngày, %; đang kéo card nghiêng 2°, cột đích viền `primary`, cột không nhận mờ 40%; đổi chỗ thì trượt 300ms (luôn chạy) |
 | Excel | Bảng kẻ ô, tiêu đề dính; cột theo phần trăm vừa khung, chữ 11–14px theo bề rộng, hẹp hơn 900px mới cuộn ngang; mép cột kéo được (`separator`, mũi tên, bấm đúp về mặc định); tiêu đề sort là nút như Danh sách; ô là input không viền, focus có vòng `focus` bên trong; nền dòng: Space tím, Project xanh trời, Epic hồng tím, Task vàng nhạt, Subtask không màu; thanh trên: đường dẫn, số ô chưa lưu, **Bỏ thay đổi**, **Lưu** (primary), nút toàn màn hình (khung phủ cửa sổ như Mindmap) |
 | Mindmap | Trái sang phải; tô sáng đích hợp lệ khi kéo; con cháu đi theo nút; node đang chọn viền `primary`; node vừa tạo được đưa vào giữa khung; bấm chữ tên sửa tại chỗ; bấm node mở, đóng cấp ngay dưới (chuyển động 400ms, đường nối đi theo), nút bút dưới nút đóng mở mở chi tiết; thả vào khoảng giữa các node cùng cha (còn trong cột của mình) thì đổi thứ tự; toàn màn hình là khung phủ cửa sổ, nằm dưới bảng trượt, hộp thoại, thông báo và tooltip |
 

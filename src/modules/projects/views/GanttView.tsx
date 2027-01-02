@@ -28,6 +28,7 @@ import type { Computed, Items } from '../domain/types';
 import { useData } from '../store/data';
 import { useLock } from '../store/useLock';
 import { lockTree } from '../domain/lock';
+import { useElementWidth } from '../../../shared/lib/elementWidth';
 import { useProjectRoute } from '../routing';
 import { markClass } from './appearance';
 import { NAME_DEFAULT, NAME_MAX, NAME_MIN, NAME_STEP, useGanttNameWidth, fitNameWidth } from './ganttWidth';
@@ -85,7 +86,7 @@ export function GanttView() {
   const items = useData((s) => s.items);
   const shift = useData((s) => s.shift);
   const setDates = useData((s) => s.setDates);
-  const { openDetail, scopeId } = useProjectRoute();
+  const { openDetail, scopeId, itemId } = useProjectRoute();
   const [zoom, setZoom] = useState<Zoom>('week');
   const [drag, setDrag] = useState<Drag | null>(null);
   const dayW = ZOOM[zoom];
@@ -133,6 +134,9 @@ export function GanttView() {
   const width = range.days * dayW;
   const todayX = diffDays(range.start, todayIso()) * dayW;
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Khung chi tiết ghim làm vùng hẹp lại: cột Tên không được chiếm quá nửa, để còn thấy trục thời gian.
+  const area = useElementWidth(scrollRef);
+  const shownName = area ? Math.max(NAME_MIN, Math.min(nameWidth, Math.floor(area / 2))) : nameWidth;
   // Nhánh đang khoanh, nhớ theo phạm vi như Danh sách.
   const focusKey = `gantt:${scopeId ?? ''}`;
   const focusId = useProjectsUi((s) => s.focus[focusKey] ?? null);
@@ -266,7 +270,7 @@ export function GanttView() {
         <div className="relative flex min-h-0 flex-1 flex-col">
           <ResizeHandle
             label="Độ rộng cột tên"
-            value={nameWidth}
+            value={shownName}
             min={NAME_MIN}
             max={NAME_MAX}
             step={NAME_STEP}
@@ -275,14 +279,14 @@ export function GanttView() {
             // Bấm đúp: đặt vừa nội dung đang hiện một lần, rồi giữ nguyên.
             onReset={() => scrollRef.current && setNameWidth(fitNameWidth(scrollRef.current))}
             className="absolute inset-y-0 z-30 hidden md:block"
-            style={{ left: nameWidth - 4 }}
+            style={{ left: shownName - 4 }}
           />
           <div
             ref={scrollRef}
             {...{ [REORDER_AREA]: '' }}
             className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface select-none"
           >
-            <div className="w-max" style={{ '--name-w': `${nameWidth}px`, '--name-narrow': 'clamp(10rem, 45vw, 18rem)' } as CSSProperties}>
+            <div className="w-max" style={{ '--name-w': `${shownName}px`, '--name-narrow': 'clamp(10rem, 45vw, 18rem)' } as CSSProperties}>
               {/* Tiêu đề thời gian */}
               <div className="sticky top-0 z-30 flex border-b border-line bg-surface">
                 <div className={`${nameColumn} flex items-end px-3 pb-1 text-xs font-medium text-muted`}>Tên</div>
@@ -396,6 +400,7 @@ export function GanttView() {
                       }}
                       {...{ [REORDER_ROW]: node.id }}
                       data-drop={dropEdge ?? undefined}
+                      aria-current={node.id === itemId ? 'true' : undefined}
                       className={`relative flex border-b border-line ${beingMoved ? 'opacity-50' : ''}`}
                       style={{ height: ROW_H }}
                     >
@@ -409,7 +414,7 @@ export function GanttView() {
                       {/* Bấm chỗ trống để mở, đóng nhánh. */}
                       <div
                         data-name-cell={node.id}
-                        className={`group ${nameColumn} relative flex items-center gap-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame} ${inGroup ? 'border-l border-l-primary' : ''}`}
+                        className={`group ${nameColumn} relative flex items-center gap-1 pr-2 ${expandable ? 'cursor-pointer' : ''} ${frame} ${inGroup ? 'border-l border-l-primary' : ''} ${node.id === itemId ? 'bg-selected/25! shadow-[inset_3px_0_0_0_var(--color-primary)]' : ''}`}
                         style={{ paddingLeft: 18 }}
                         onClick={(e) => {
                           if (expandable && !(e.target as HTMLElement).closest('button')) toggle(node);

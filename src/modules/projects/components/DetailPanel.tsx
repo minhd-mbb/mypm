@@ -1,11 +1,12 @@
 import { Flame, RefreshCw, RotateCcw, Save, Trash2, X } from '../../../shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { dayCount, formatDate } from '../../../shared/lib/dates';
+import { useLeaveGuard } from '../../../shared/lib/leaveGuard';
 import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { Dialog } from '../../../shared/ui/Dialog';
-import { Drawer } from '../../../shared/ui/Drawer';
+import { SidePanel } from '../../../shared/ui/SidePanel';
 import { MAX_ASSIGNEE_LENGTH, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
 import { fullKey } from '../domain/identity';
 import { isLastSpace } from '../domain/remove';
@@ -19,7 +20,9 @@ import { useRightsOf } from '../store/rights';
 import { oneLine, rowTone, StatusIcon, TypeBadge, UrgentFlag } from './common';
 import { NumberInput } from './NumberInput';
 import { StatusField } from './StatusField';
+import { CheckInSummary } from './CheckInSummary';
 import { DependencyLinks } from './DependencyLinks';
+import { Remaining } from './Remaining';
 import { TodayButton } from './TodayButton';
 import { UndoBar } from './UndoBar';
 
@@ -46,6 +49,14 @@ export function DetailPanel({ tree }: { tree: Tree }) {
     return () => {
       latest.current = null;
     };
+  });
+  // Đóng bảng, sang mục khác, đổi phạm vi hay view: còn chữ chưa lưu thì hỏi trước.
+  useLeaveGuard((next) => {
+    if (!node) return false;
+    const pending = changedText(useDrafts.getState().drafts[node.id], node);
+    if (!Object.keys(pending).length) return false;
+    setLeaving(() => next);
+    return true;
   });
 
   if (!node) return null;
@@ -77,12 +88,6 @@ export function DetailPanel({ tree }: { tree: Tree }) {
     const id = node.id;
     if ((await saveText()) && latest.current?.itemId === id) latest.current.openDetail(null);
   };
-  /** Đóng bảng hoặc sang mục khác: còn chữ chưa lưu thì hỏi trước. */
-  const go = (id: string | null) => {
-    if (dirty) setLeaving(() => () => openDetail(id));
-    else openDetail(id);
-  };
-
   const lastSpace = isLastSpace(items, node.id);
   const below = isParent ? subtreeIds(tree, node.id).length - 1 : 0;
   /** Xóa mục cùng bản nháp của nó; bảng tự đóng vì mục không còn. */
@@ -93,20 +98,20 @@ export function DetailPanel({ tree }: { tree: Tree }) {
   };
 
   return (
-    <Drawer open side="right" title={`Chi tiết ${node.name}`} onClose={() => go(null)}>
+    <SidePanel title={`Chi tiết ${node.name}`} onClose={() => openDetail(null)}>
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bar px-4 py-3">
         <TypeBadge type={node.type} />
         <nav className="min-w-0 flex-1 truncate text-xs text-secondary">
           {ancestors.slice(from).map((p) => (
             <span key={p.id}>
-              <button type="button" className="cursor-pointer hover:underline" onClick={() => go(p.id)}>
+              <button type="button" className="cursor-pointer hover:underline" onClick={() => openDetail(p.id)}>
                 {p.name}
               </button>
               {' / '}
             </span>
           ))}
         </nav>
-        <Button variant="icon" size="sm" className="hover:bg-surface!" aria-label="Đóng" onClick={() => go(null)}>
+        <Button variant="icon" size="sm" className="hover:bg-surface!" aria-label="Đóng" onClick={() => openDetail(null)}>
           <X className="size-5" />
         </Button>
       </header>
@@ -243,6 +248,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
             )}
           </label>
         </div>
+        <Remaining node={node} />
         {(isParent || noProgress) && (
           <p className="text-sm text-muted">
             {isParent && !noProgress && `${node.doneLeaves}/${node.totalLeaves} mục cuối nhánh đã xong. `}
@@ -269,6 +275,8 @@ export function DetailPanel({ tree }: { tree: Tree }) {
 
         </fieldset>
 
+        <CheckInSummary key={node.id} node={node} />
+
         {isParent && (
           <div>
             <span className="mb-1 block text-xs font-medium text-muted">Mục con ({node.childIds.length})</span>
@@ -280,7 +288,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
                     <button
                       type="button"
                       className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-hover ${rowTone(child).row}`}
-                      onClick={() => go(id)}
+                      onClick={() => openDetail(id)}
                     >
                       <StatusIcon status={child.status} />
                       <span className={`min-w-0 flex-1 truncate ${rowTone(child).name}`}>{child.name}</span>
@@ -298,7 +306,7 @@ export function DetailPanel({ tree }: { tree: Tree }) {
       </div>
       {/* Tên, Assignee, mô tả chỉ lưu khi bấm Save; các trường khác tự lưu. */}
       {(rights.edit || rights.remove) && (
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-line bg-bar px-4 py-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-line bg-bar px-2 py-2">
         {rights.edit && (
         <>
         <Button
@@ -398,6 +406,6 @@ export function DetailPanel({ tree }: { tree: Tree }) {
           ]}
         />
       )}
-    </Drawer>
+    </SidePanel>
   );
 }

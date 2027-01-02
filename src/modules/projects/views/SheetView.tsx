@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Maximize2, Minimize2 } from '../../../shared/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { floatMessage } from '../../../shared/lib/floatMessage';
+import { useFullView } from '../../../shared/lib/fullView';
 import { FooterNotice } from '../../../shared/ui/FooterNotice';
 import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Tooltip } from '../../../shared/ui/Tooltip';
@@ -238,6 +239,7 @@ export function SheetView() {
   }
 
   const [full, setFull] = useState(false);
+  useFullView(full);
   useEffect(() => {
     if (!full) return;
     // Hộp thoại, ô đang gõ đã xử lý Esc thì không thoát toàn màn hình.

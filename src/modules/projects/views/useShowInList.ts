@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router';
 import { floatMessage } from '../../../shared/lib/floatMessage';
+import { leave } from '../../../shared/lib/leaveGuard';
 import { clampScope } from '../domain/lock';
 import { pathTo } from '../domain/tree';
 import { useData } from '../store/data';
@@ -23,6 +24,10 @@ export function useShowInList() {
       floatMessage.show({ content: 'Mục nằm ngoài vùng đang khóa nên không mở được ở Danh sách.', highlight: 'warning', timeout: 5 });
       return;
     }
+    leave(() => open(id));
+  };
+
+  function open(id: string) {
     const ui = useProjectsUi.getState();
     // Folder mode chỉ hiện cấp ngay dưới phạm vi: đứng ở thư mục cha. Chính node khóa thì không có cha trong vùng.
     if (ui.folder && id === lockId) ui.setFolder(false);
@@ -35,5 +40,5 @@ export function useShowInList() {
       { pathname: '/projects/list', search: buildSearch({ scopeId, itemId: null }) },
       { state: { locate: id } satisfies LocateState },
     );
-  };
+  }
 }

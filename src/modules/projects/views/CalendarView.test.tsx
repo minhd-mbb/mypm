@@ -79,6 +79,45 @@ describe('Calendar theo ngày kết thúc', () => {
   });
 });
 
+describe('Calendar: hàng công cụ và thanh việc', () => {
+  const month = () => {
+    const now = new Date();
+    return `tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`;
+  };
+
+  it('dạng Tháng: tên tháng, Hôm nay và nút sang tháng nằm ở hàng công cụ', async () => {
+    only({ [U1]: TODAY });
+    open(T1);
+    const title = await screen.findByRole('heading', { level: 2, name: new RegExp(month(), 'i') });
+    fireEvent.click(screen.getByRole('button', { name: 'Tháng sau' }));
+    await waitFor(() => expect(title).not.toHaveTextContent(new RegExp(month(), 'i')));
+    fireEvent.click(screen.getByRole('button', { name: 'Hôm nay' }));
+    await waitFor(() => expect(title).toHaveTextContent(new RegExp(month(), 'i')));
+    fireEvent.click(screen.getByRole('button', { name: 'Tháng trước' }));
+    await waitFor(() => expect(title).not.toHaveTextContent(new RegExp(month(), 'i')));
+  });
+
+  it('dạng Tuần không có nút sang tháng', () => {
+    only({ [U1]: TODAY });
+    open(T1);
+    fireEvent.click(screen.getByRole('radio', { name: 'Tuần' }));
+    expect(screen.queryByRole('button', { name: 'Tháng sau' })).not.toBeInTheDocument();
+  });
+
+  it('thanh của Subtask bỏ nhãn cấp; mục đang xem được viền', async () => {
+    only({ [U1]: TODAY, [T1]: TODAY });
+    open(T1);
+    await waitFor(() => expect(badges()).toHaveLength(2), { timeout: 4000 });
+    const bar = (id: string) => document.querySelector<HTMLElement>(`[data-end="${id}"]`)!;
+    expect(bar(U1)).not.toHaveTextContent('Subtask');
+    expect(bar(T1)).toHaveTextContent('T');
+    fireEvent.click(bar(U1));
+    await waitFor(() => expect(bar(U1)).toHaveAttribute('aria-current', 'true'));
+    expect(bar(U1)).toHaveClass('outline-primary');
+    expect(bar(T1)).not.toHaveAttribute('aria-current');
+  });
+});
+
 describe('Calendar: gợi ý', () => {
   it('focus vào mục ở dạng Tuần thì hiện tên, ngày, trạng thái', async () => {
     only({ [U1]: TODAY });

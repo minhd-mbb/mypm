@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { useTheme } from '../../shared/theme';
 import { resetStore } from '../../test/api';
 import SettingsModule from './SettingsModule';
 
@@ -13,6 +14,26 @@ const show = () =>
       </Routes>
     </MemoryRouter>,
   );
+
+describe('Cài đặt → Giao diện', () => {
+  it('là rãnh chọn bốn theme, bấm thì đổi ngay', () => {
+    resetStore();
+    useTheme.getState().setTheme('light');
+    render(
+      <MemoryRouter initialEntries={['/settings/appearance']}>
+        <Routes>
+          <Route path="/settings/*" element={<SettingsModule />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('group', { name: 'Chế độ hiển thị' })).toBeInTheDocument();
+    expect(screen.getAllByRole('radio')).toHaveLength(4);
+    expect(screen.getByRole('radio', { name: 'Sáng' })).toBeChecked();
+    fireEvent.click(screen.getByRole('radio', { name: 'Tối' }));
+    expect(useTheme.getState().theme).toBe('dark');
+    useTheme.getState().setTheme('light');
+  });
+});
 
 describe('Cài đặt → Dữ liệu', () => {
   it('database local: không còn nút đặt lại, chỉ hướng dẫn lệnh nạp dữ liệu mẫu', async () => {

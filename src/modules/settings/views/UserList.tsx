@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from '../../../shared/ui/icons';
+import { Plus } from '../../../shared/ui/icons';
 import { Link } from 'react-router';
 import { Button } from '../../../shared/ui/Button';
 import { EmptyState } from '../../../shared/ui/EmptyState';
@@ -26,23 +26,34 @@ export function UserList() {
           <EmptyState tone="error" title={users.error} action={<Button onClick={reload}>Thử lại</Button>} />
         )}
         {users.state === 'ready' && (
-          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
-            {users.data.map((user) => (
-              <li key={user.id}>
-                <Link
-                  to={`/settings/users/${user.id}/info`}
-                  className="flex min-h-12 items-center gap-3 px-4 py-2 text-sm hover:bg-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset"
-                >
-                  <span className="min-w-0 flex-1 truncate font-semibold">{user.username}</span>
-                  <span className="text-secondary">{ROLE_LABEL[user.role]}</span>
-                  <span className={`w-16 text-right ${user.active ? 'text-secondary' : 'font-semibold text-danger'}`}>
+          <table aria-label="Người dùng" className="w-full table-fixed border-collapse bg-surface text-sm">
+            <thead className="bg-bar text-[11px] text-muted">
+              <tr className="text-left uppercase [&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
+                <th>Tên đăng nhập</th>
+                <th className="w-32">Vai trò</th>
+                <th className="w-28">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.data.map((user) => (
+                // Liên kết ở tên phủ cả dòng: bấm đâu cũng mở, Tab vẫn tới tên.
+                <tr key={user.id} className="relative h-12 border-b border-line hover:bg-hover">
+                  <td className="truncate px-3">
+                    <Link
+                      to={`/settings/users/${user.id}/info`}
+                      className="rounded font-semibold after:absolute after:inset-0 focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-focus focus-visible:ring-offset-surface focus-visible:outline-none"
+                    >
+                      {user.username}
+                    </Link>
+                  </td>
+                  <td className="px-3 text-secondary">{ROLE_LABEL[user.role]}</td>
+                  <td className={`px-3 ${user.active ? 'text-secondary' : 'font-semibold text-danger dark:text-red-300'}`}>
                     {user.active ? 'Active' : 'Inactive'}
-                  </span>
-                  <ChevronRight className="size-4 text-muted" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </section>
     </SettingsFrame>

@@ -21,6 +21,10 @@ tài liệu thì thêm gạch đầu dòng ngắn; không sửa hay xóa dòng c
 - Chủ dự án chọn hướng C, bỏ nút viên thuốc: viết thiết kế "Bàn làm việc" cho mọi màn (`docs/superpowers/specs/2027-01-01-ban-lam-viec-design.md`, REQ-20270101-05), chờ duyệt; chưa sửa mã.
 - Duyệt thiết kế, giữ cột Chuyển (T P D C H) ở Danh sách, đổi nhãn sang tiếng Việt; viết kế hoạch đợt 1 (`docs/superpowers/plans/2027-01-01-ban-lam-viec-dot-1.md`). REQ-20270101-05.
 - **Bàn làm việc đợt 1** (REQ-20270101-05, UIX-02, UIX-06, UIX-07): nút bo 8px chữ thường thay dạng viên thuốc, bỏ biến thể `neutral`; thêm `ToolbarTrack` cho Mở đến và zoom Gantt; trạng thái thành chip bo 6px; tên view ở đầu trang là tab chữ; nhãn Hôm nay, Gấp, Lịch, Lặp lại, Lưu, Hoàn lại, Người phụ trách. Không đổi cách dùng, API, database.
+- **Bàn làm việc đợt 2** (REQ-20270101-05, UIX-08, UIX-09): chi tiết, thêm mới, lịch sử check-in, việc lặp lại, node mindmap ghim bên phải khi vùng đủ rộng (`shared/ui/SidePanel.tsx`), hỏi lưu khi bấm sang chỗ khác; Danh sách ẩn bớt cột khi hẹp; Chi tiết có dòng Check-in và số ngày còn lại.
+- **Bàn làm việc đợt 3** (TDY-02, 04, 05, 06, 08): Hôm nay thành bảng với sáu bộ lọc; quy tắc hạn chuyển sang `modules/projects/domain/dueRules.ts` để Hôm nay và Báo cáo ra cùng con số.
+- **Bàn làm việc đợt 4** (NAV-04, NAV-05, KAN-06, CAL-02): nút Thêm ở đầu trang, số việc đang mở ở cây, Kanban thu cột trống, Lịch phẳng có hàng công cụ riêng; số ngày ngoài tháng đủ tương phản.
+- **Bàn làm việc đợt 5** (UIX-10, DUE-04): Báo cáo dùng tab chữ và bảng; Người dùng, Ngày lễ thành bảng; Giao diện chọn theme bằng rãnh; dòng đang xem đổi sang nền nhạt có vạch bên trái cho đủ tương phản ở bốn theme.
 
 ## 2026-12-30
 

@@ -60,18 +60,18 @@ describe('view Today', () => {
     useData.setState((s) => ({ items: { ...s.items, [U1]: { ...s.items[U1], status: 'done' } } }));
     api.today = [U1, 's2'];
     open(`today?scope=${EPIC}`);
-    await waitFor(() => expect(screen.getAllByRole('listitem').length).toBeGreaterThan(0));
-    const list = screen.getByRole('list', { name: 'Việc hôm nay' });
-    const rows = within(list).getAllByRole('listitem');
+    await waitFor(() => expect(document.querySelector('tr[data-item]')).not.toBeNull());
+    const list = screen.getByRole('table', { name: 'Việc hôm nay' });
+    const rows = [...list.querySelectorAll<HTMLElement>('tr[data-item]')];
     expect(rows.map((row) => row.getAttribute('data-item'))).toEqual(['s2', U1]);
     fireEvent.click(within(rows[0]).getByRole('button', { name: `Bỏ khỏi Hôm nay: ${name('s2')}` }));
     await waitFor(() => expect(api.today).toEqual([U1]));
   });
 
-  const order = () => [...document.querySelectorAll('li[data-item]')].map((el) => el.getAttribute('data-item'));
+  const order = () => [...document.querySelectorAll('tr[data-item]')].map((el) => el.getAttribute('data-item'));
   const card = async (id: string) => {
-    await waitFor(() => expect(document.querySelector(`li[data-item="${id}"]`)).not.toBeNull());
-    return within(document.querySelector<HTMLElement>(`li[data-item="${id}"]`)!);
+    await waitFor(() => expect(document.querySelector(`tr[data-item="${id}"]`)).not.toBeNull());
+    return within(document.querySelector<HTMLElement>(`tr[data-item="${id}"]`)!);
   };
 
   it('giữ thứ tự ưu tiên đã lưu; mũi tên ở tay nắm đổi thứ tự và lưu', async () => {
@@ -94,17 +94,19 @@ describe('view Today', () => {
     expect(useFloatMessages.getState().items.at(-1)).toMatchObject({ highlight: 'error' });
   });
 
-  it('card có nút Check-in; mở cây cấp dưới ngay trong card', async () => {
+  it('dòng có nút Check-in; mở cấp dưới ngay tại dòng, mỗi dòng con cũng check-in được', async () => {
     api.today = [T1];
     open('today');
     const main = await card(T1);
     expect(main.getByRole('button', { name: `Check-in ${name(T1)}` })).toBeInTheDocument();
-    expect(main.queryByRole('button', { name: name(U1) })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: name(U1) })).not.toBeInTheDocument();
     fireEvent.click(main.getByRole('button', { name: 'Cấp dưới' }));
-    expect(main.getByRole('button', { name: name(U1) })).toBeInTheDocument();
-    expect(main.getByRole('button', { name: `Check-in ${name(U1)}` })).toBeInTheDocument();
-    fireEvent.click(document.querySelector(`li[data-item="${T1}"] [data-card-head]`)!);
-    expect(main.queryByRole('button', { name: name(U1) })).not.toBeInTheDocument();
+    const child = within(document.querySelector<HTMLElement>(`tr[data-sub="${U1}"]`)!);
+    expect(child.getByRole('button', { name: name(U1) })).toBeInTheDocument();
+    expect(child.getByRole('button', { name: `Check-in ${name(U1)}` })).toBeInTheDocument();
+    // Bấm chỗ trống của dòng cũng đóng lại.
+    fireEvent.click(document.querySelector(`tr[data-item="${T1}"]`)!);
+    expect(screen.queryByRole('button', { name: name(U1) })).not.toBeInTheDocument();
   });
 
   it('chưa đánh dấu gì thì hướng dẫn', async () => {

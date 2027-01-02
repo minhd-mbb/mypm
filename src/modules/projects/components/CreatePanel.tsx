@@ -1,11 +1,12 @@
 import { Flame, X } from '../../../shared/ui/icons';
 import { useEffect, useRef, useState, useId } from 'react';
 import { addDays, dayCount, todayIso } from '../../../shared/lib/dates';
+import { useLeaveGuard } from '../../../shared/lib/leaveGuard';
 import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { Dialog } from '../../../shared/ui/Dialog';
-import { Drawer } from '../../../shared/ui/Drawer';
+import { SidePanel } from '../../../shared/ui/SidePanel';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
 import { canBulk, parseBulk } from '../domain/bulk';
 import { MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
@@ -63,7 +64,8 @@ function Form({ parent }: { parent: Computed | null }) {
   const { drafts, edit, discard } = useCreateDrafts();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
+  /** Đang hỏi về chữ chưa lưu; `then` là việc làm tiếp khi người dùng đang rời đi chỗ khác. */
+  const [leaving, setLeaving] = useState<{ then?: () => void } | null>(null);
   const [reviewing, setReviewing] = useState(false);
   // Gửi lại sau lỗi dùng đúng mã cũ, nên database không tạo trùng nếu lần trước thật ra đã nhận.
   const singleId = useRef<string | null>(null);
@@ -84,6 +86,13 @@ function Form({ parent }: { parent: Computed | null }) {
   const values = drafts[key] ?? initial;
   const change = (patch: Partial<CreateDraft>) => edit(key, { ...values, ...patch });
   const dirty = (Object.keys(initial) as (keyof CreateDraft)[]).some((field) => values[field] !== initial[field]);
+
+  // Bảng ghim không khóa phần còn lại: bấm sang chỗ khác khi đang gõ dở thì hỏi trước.
+  useLeaveGuard((next) => {
+    if (!dirty) return false;
+    setLeaving({ then: next });
+    return true;
+  });
 
   const bulkAllowed = canBulk(type);
   // Mở lại bảng còn danh sách đang gõ thì vào thẳng Thêm nhiều.
@@ -110,7 +119,7 @@ function Form({ parent }: { parent: Computed | null }) {
     if (view !== 'recurring') setExpanded(Object.fromEntries(ids.map((id) => [`${view}:${id}`, true])));
   };
 
-  const save = async () => {
+  const save = async (then?: () => void) => {
     setSaving(true);
     setError(null);
     const id = (singleId.current ??= newId());
@@ -136,7 +145,8 @@ function Form({ parent }: { parent: Computed | null }) {
     showNotice(`Đã thêm ${TYPE_LABEL[type]} “${values.name.trim()}”`);
     if (parent) reveal([parent.id]);
     if (!mounted.current) return;
-    if (parent) openCreate(null);
+    if (then) then();
+    else if (parent) openCreate(null);
     else showScope(id);
   };
 
@@ -169,24 +179,22 @@ function Form({ parent }: { parent: Computed | null }) {
   };
 
   const formId = useId();
-  const submit = () => {
+  const submit = (then?: () => void) => {
     if (!ready || saving) return;
     if (many) {
       setError(null);
       setReviewing(true);
-    } else void save();
+    } else void save(then);
   };
 
   const close = () => {
     discard(key);
     openCreate(null);
   };
-  const requestClose = () => (dirty ? setLeaving(true) : close());
+  const requestClose = () => (dirty ? setLeaving({}) : close());
 
   return (
-    <Drawer
-      open
-      side="right"
+    <SidePanel
       title={title}
       onClose={requestClose}
       footer={
@@ -383,17 +391,26 @@ function Form({ parent }: { parent: Computed | null }) {
       {leaving && (
         <Dialog
           open
-          onClose={() => setLeaving(false)}
+          onClose={() => setLeaving(null)}
           title="Lưu thay đổi?"
           description="Mục mới chưa được tạo."
           actions={[
             { label: 'Ở lại', autoFocus: true },
-            { label: 'Bỏ', variant: 'danger', onClick: close },
+            {
+              label: 'Bỏ',
+              variant: 'danger',
+              // Đang đi chỗ khác thì chỉ bỏ chữ: việc điều hướng kia tự đóng bảng.
+              onClick: () => {
+                if (!leaving.then) return close();
+                discard(key);
+                leaving.then();
+              },
+            },
             // Chưa đủ thông tin thì ở lại bảng để nhập tiếp.
-            { label: 'Lưu', variant: 'primary', onClick: submit },
+            { label: 'Lưu', variant: 'primary', onClick: () => submit(leaving.then) },
           ]}
         />
       )}
-    </Drawer>
+    </SidePanel>
   );
 }

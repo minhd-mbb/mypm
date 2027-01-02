@@ -65,7 +65,7 @@ export function UserPage() {
             items={TABS.map((one) => ({ to: `${LIST}/${id}/${one.key}`, label: one.label }))}
           />
         )}
-        <div className="rounded-xl border border-line bg-surface p-5">
+        <div>
           {id === undefined ? (
             <UserInfoForm onDirty={setDirty} onSaved={(created) => navigate(`${LIST}/${created.id}/password`)} />
           ) : users.state === 'error' ? (

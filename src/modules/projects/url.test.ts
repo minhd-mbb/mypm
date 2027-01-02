@@ -34,3 +34,14 @@ describe('URL module Dự án', () => {
     expect(isViewKey(undefined)).toBe(false);
   });
 });
+
+describe('bộ lọc của view Hôm nay trên URL', () => {
+  it.each(['urgent', 'overdue', 'due', 'hold', 'stale'])('nhận tab=%s', (tab) => {
+    expect(parseQuery(`?tab=${tab}`, {}).tab).toBe(tab);
+    expect(buildSearch(parseQuery(`?tab=${tab}`, {}))).toBe(`?tab=${tab}`);
+  });
+
+  it.each(['mine', 'constructor', 'URGENT', ''])('giá trị lạ "%s" về Của tôi', (tab) => {
+    expect(parseQuery(`?tab=${tab}`, {}).tab).toBeUndefined();
+  });
+});

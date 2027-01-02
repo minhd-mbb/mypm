@@ -3,9 +3,8 @@ import { Navigate, Route, Routes } from 'react-router';
 import { useSession } from '../../shared/auth/session';
 import { NotFoundPage } from '../../shared/layout/NotFoundPage';
 import { THEMES, useTheme } from '../../shared/theme';
-import { Button } from '../../shared/ui/Button';
 import { EmptyState } from '../../shared/ui/EmptyState';
-import { THEME_ICONS } from '../../shared/ui/themeIcons';
+import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { fetchDbTarget } from '../projects';
 import { SettingsFrame } from './components/SettingsFrame';
 
@@ -15,7 +14,7 @@ const HolidaysPage = lazy(() => import('./views/HolidaysPage').then((m) => ({ de
 function Page({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
     <SettingsFrame title={title}>
-      <section className="mx-auto max-w-xl space-y-3 rounded-xl border border-line bg-surface p-5">
+      <section className="mx-auto max-w-xl space-y-3">
         <p className="text-sm text-secondary">{description}</p>
         {children}
       </section>
@@ -28,21 +27,13 @@ function AppearancePage() {
   const setTheme = useTheme((s) => s.setTheme);
   return (
     <Page title="Giao diện" description="Chọn chế độ hiển thị. Lựa chọn được nhớ trên trình duyệt này.">
-      <div className="flex flex-wrap gap-2">
-        {THEMES.map(({ id, label }) => {
-          const Icon = THEME_ICONS[id];
-          return (
-            <Button
-              key={id}
-              variant={theme === id ? 'primary' : 'outline'}
-              aria-pressed={theme === id}
-              icon={<Icon className="size-4" />}
-              onClick={() => setTheme(id)}
-            >
-              {label}
-            </Button>
-          );
-        })}
+      <div className="flex">
+        <SegmentedControl
+          label="Chế độ hiển thị"
+          value={theme}
+          options={THEMES.map(({ id, label }) => ({ value: id, label }))}
+          onChange={setTheme}
+        />
       </div>
     </Page>
   );

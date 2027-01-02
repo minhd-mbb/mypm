@@ -1,10 +1,12 @@
 import { Menu, PanelLeftClose, PanelLeftOpen } from '../ui/icons';
-import { useContext, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
+import { useElementWidth } from '../lib/elementWidth';
 import { nextTheme, themeOf, useTheme } from '../theme';
 import { Button } from '../ui/Button';
 import { Drawer } from '../ui/Drawer';
 import { THEME_ICONS } from '../ui/themeIcons';
 import { Tooltip } from '../ui/Tooltip';
+import { DOCK_MIN, DOCK_WIDE, DockContext } from './dock';
 import { ShellContext } from './ShellContext';
 import { SidebarHandle } from './SidebarHandle';
 import { SIDEBAR_MAX, SIDEBAR_SIZE, useSidebarCollapsed, type SidebarSize } from './sidebarWidth';
@@ -57,6 +59,9 @@ export function ModuleFrame({
   const stored = useSidebarCollapsed((s) => s.collapsed);
   const setCollapsed = useSidebarCollapsed((s) => s.setCollapsed);
   const collapsed = sidebarResizable && stored;
+  const column = useRef<HTMLDivElement>(null);
+  const area = useElementWidth(column);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
 
   return (
     <div className="flex min-w-0 flex-1 overflow-hidden">
@@ -93,7 +98,8 @@ export function ModuleFrame({
         )}
       </Drawer>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <DockContext.Provider value={area >= DOCK_MIN ? slot : null}>
+      <div ref={column} className="flex min-w-0 flex-1 flex-col">
         <header className="@container flex min-h-14 shrink-0 flex-wrap items-center gap-x-2 border-b border-line bg-surface px-3">
           <Button variant="icon" size="sm" className="lg:hidden" aria-label="Mở menu" onClick={() => setMenuOpen(true)}>
             <Menu className="size-5" />
@@ -120,9 +126,19 @@ export function ModuleFrame({
             </Button>
           </Tooltip>
         </header>
-        <main id={MAIN_ID} className="min-h-0 flex-1 outline-none">{children}</main>
+        <div className="flex min-h-0 flex-1">
+          <main id={MAIN_ID} className="min-h-0 min-w-0 flex-1 outline-none">
+            {children}
+          </main>
+          {/* Ô ghim của SidePanel: trống thì không chiếm chỗ; mở chồng thì chỉ hiện khung mới nhất. */}
+          <div
+            ref={setSlot}
+            className={`flex min-h-0 shrink-0 flex-col border-l border-line bg-surface empty:hidden [&>*:not(:last-child)]:hidden ${area >= DOCK_WIDE ? 'w-96' : 'w-80'}`}
+          />
+        </div>
         {bottomNav}
       </div>
+      </DockContext.Provider>
     </div>
   );
 }

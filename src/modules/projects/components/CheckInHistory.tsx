@@ -2,7 +2,7 @@ import { Trash2, X } from '../../../shared/ui/icons';
 import { useEffect, useRef, useState } from 'react';
 import { formatDateTime } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
-import { Drawer } from '../../../shared/ui/Drawer';
+import { SidePanel } from '../../../shared/ui/SidePanel';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import type { CheckIn } from '../domain/checkin';
 import type { Computed } from '../domain/types';
@@ -64,7 +64,7 @@ export function CheckInHistory({ node, onClose }: { node: Computed; onClose: () 
   };
 
   return (
-    <Drawer open side="right" title={`Check-in: ${node.name}`} onClose={onClose}>
+    <SidePanel title={`Check-in: ${node.name}`} onClose={onClose}>
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bar px-4 py-3">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{`Check-in: ${node.name}`}</h2>
         <Button variant="icon" size="sm" aria-label="Đóng" onClick={onClose}>
@@ -127,6 +127,6 @@ export function CheckInHistory({ node, onClose }: { node: Computed; onClose: () 
           </>
         )}
       </div>
-    </Drawer>
+    </SidePanel>
   );
 }

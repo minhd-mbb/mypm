@@ -36,6 +36,15 @@ const grid = () => screen.findByRole('table', { name: 'Số lần check-in theo 
 const journal = () => screen.getByRole('region', { name: 'Nhật ký' });
 const entries = () => within(journal()).queryAllByRole('listitem');
 const click = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
+
+describe('đầu trang và hàng công cụ', () => {
+  it('hai trang là tab chữ ở đầu trang; Tuần, Tháng nằm trong rãnh của thanh công cụ', async () => {
+    resetStore();
+    show();
+    expect(within(screen.getByRole('banner')).getByRole('navigation', { name: 'Loại báo cáo' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Tuần' }).closest('fieldset')!.parentElement).toHaveClass('ui-view-toolbar');
+  });
+});
 const tree = () => within(screen.getAllByRole('navigation', { name: 'Phạm vi dự án' })[0]);
 const pick = (id: string) => userEvent.click(tree().getByRole('button', { name: api.items[id].name }));
 

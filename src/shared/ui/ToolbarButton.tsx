@@ -7,6 +7,10 @@ export interface ToolbarButtonProps extends ButtonHTMLAttributes<HTMLButtonEleme
   /** `primary`: hành động chính của thanh (Save). */
   tone?: 'neutral' | 'primary';
   loading?: boolean;
+  /** Số đứng sau chữ, cho hàng bộ lọc. */
+  count?: ReactNode;
+  /** Số cần chú ý: chữ màu nguy hiểm. */
+  alert?: boolean;
   ref?: Ref<HTMLButtonElement>;
 }
 
@@ -27,6 +31,8 @@ export function ToolbarButton({
   icon,
   tone = 'neutral',
   loading = false,
+  count,
+  alert = false,
   disabled,
   className = '',
   children,
@@ -51,6 +57,14 @@ export function ToolbarButton({
         } ${inTrack && tone === 'neutral' ? IN_TRACK : TONE[tone]}`}
       >
         {children}
+        {count !== undefined && (
+          <>
+            {' '}
+            <span data-count className={`tabular-nums ${alert ? 'font-bold text-danger dark:text-red-300' : 'font-normal text-muted'}`}>
+              {count}
+            </span>
+          </>
+        )}
         {icon}
       </span>
     </button>

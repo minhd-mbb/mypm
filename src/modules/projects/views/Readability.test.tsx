@@ -40,20 +40,18 @@ describe('Today: tên không bị cắt còn vài chữ', () => {
   it('tên mục xuống tối đa hai dòng và có title', async () => {
     api.today = [T1];
     open('today');
-    const card = await found(`li[data-item="${T1}"] [data-card-head]`);
+    const card = await found(`tr[data-item="${T1}"]`);
     const button = card.querySelector<HTMLElement>(`button[title="${name(T1)}"]`)!;
     expect(button).toHaveTextContent(name(T1));
     expect(button).toHaveClass('line-clamp-2');
     expect(button).not.toHaveClass('truncate');
-    // Khối tên đòi đủ rộng, trạng thái và Check-in xuống hàng khi thiếu chỗ.
-    expect(button.parentElement!.parentElement).toHaveClass('sm:basis-80');
   });
 
-  it('tên mục con trong card cũng vậy', async () => {
+  it('tên mục con cũng vậy', async () => {
     api.today = [T1];
     useProjectsUi.setState({ expanded: { [`today:${T1}`]: true } });
     open('today');
-    const row = await found(`li[data-sub="${U1}"]`);
+    const row = await found(`tr[data-sub="${U1}"]`);
     const button = row.querySelector<HTMLElement>(`button[title="${name(U1)}"]`)!;
     expect(button).toHaveClass('line-clamp-2');
     expect(button).not.toHaveClass('truncate');
@@ -88,8 +86,8 @@ describe('Calendar tháng: tên tối đa hai dòng', () => {
     const badge = await found(`button[data-end="${U1}"]`);
     const flow = badge.querySelector<HTMLElement>('.line-clamp-2')!;
     expect(flow).toHaveTextContent(name(U1));
-    // Nhãn cấp nằm trong cùng khối để dòng thứ hai dùng hết bề rộng ô.
-    expect(flow.querySelectorAll(':scope > span').length).toBeGreaterThanOrEqual(3);
+    // Icon và tên nằm trong cùng khối để dòng thứ hai dùng hết bề rộng ô; thanh của Subtask không có nhãn cấp.
+    expect(flow.querySelectorAll(':scope > span')).toHaveLength(2);
     expect(badge.querySelector('.truncate')).toBeNull();
     // Ô hẹp: tên được xuống dòng ngay sau nhãn cấp, không kéo nhãn đi theo.
     expect(flow.querySelector(':scope > wbr')).not.toBeNull();

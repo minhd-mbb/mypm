@@ -1,6 +1,7 @@
 import { CalendarDays, ChartGantt, ListTree, Network, Repeat, SquareKanban, Sun, Table, type AppIcon } from '../../shared/ui/icons';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
-import { Navigate, NavLink, Route, Routes, useLocation, useParams } from 'react-router';
+import { Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
+import { guardLink } from '../../shared/lib/leaveGuard';
 import { ModuleFrame } from '../../shared/layout/ModuleFrame';
 import { NotFoundPage } from '../../shared/layout/NotFoundPage';
 import { Button } from '../../shared/ui/Button';
@@ -8,6 +9,7 @@ import { EmptyState } from '../../shared/ui/EmptyState';
 import { Tabs } from '../../shared/ui/Tabs';
 import { CreatePanel } from './components/CreatePanel';
 import { DetailPanel } from './components/DetailPanel';
+import { HeaderAddButton } from './components/AddButton';
 import { Sidebar } from './components/Sidebar';
 import { UndoToast } from './components/UndoToast';
 import { clampScope, lockTree } from './domain/lock';
@@ -43,12 +45,14 @@ const VIEWS: Record<ViewKey, { label: string; icon: AppIcon }> = {
 function ViewLinks({ placement }: { placement: 'header' | 'bottom' }) {
   const { viewPath } = useProjectRoute();
   const { view } = useParams();
+  const navigate = useNavigate();
   if (placement === 'header') {
     return (
       <div className="hidden sm:block">
         <Tabs
           bare
           label="Kiểu xem"
+          onSelect={(to, event) => guardLink(event, () => void navigate(to))}
           items={VIEW_KEYS.map((key) => ({ to: viewPath(key), label: VIEWS[key].label, active: view === key }))}
         />
       </div>
@@ -63,6 +67,7 @@ function ViewLinks({ placement }: { placement: 'header' | 'bottom' }) {
             key={key}
             to={viewPath(key)}
             aria-label={label}
+            onClick={(event) => guardLink(event, () => void navigate(viewPath(key)))}
             className="flex min-w-16 flex-1 flex-col items-center gap-0.5 py-2 text-[11px] whitespace-nowrap text-secondary aria-[current=page]:font-semibold aria-[current=page]:text-link"
           >
             <Icon className="size-5" />
@@ -161,6 +166,7 @@ function ViewPage() {
         </>
       }
       tabs={<ViewLinks placement="header" />}
+      actions={view !== 'recurring' && <HeaderAddButton node={scopeId ? items[scopeId] : undefined} />}
       bottomNav={<ViewLinks placement="bottom" />}
     >
       <Suspense fallback={<EmptyState tone="loading" title="Đang tải…" />}>

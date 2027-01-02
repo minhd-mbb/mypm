@@ -1,6 +1,6 @@
 /** Lọc công việc theo hạn cho báo cáo. Ngày là YYYY-MM-DD theo giờ máy. */
 import { addDays } from '../../../shared/lib/dates';
-import { blockerOf, isClosed, leafProgress, type Computed, type Tree } from '../../projects';
+import { blockerOf, DUE_RULES, leafProgress, openLeaves, WARN_DAYS, type Computed, type Tree } from '../../projects';
 import { periodDays } from './period';
 
 export const DUE_FILTERS = [
@@ -22,8 +22,8 @@ export type DueFilter = (typeof DUE_FILTERS)[number]['value'];
 export const readFilter = (raw: string | null): DueFilter =>
   DUE_FILTERS.find((filter) => filter.value === raw)?.value ?? 'overdue';
 
-/** Ngưỡng "1 tuần" của Nguy cơ trễ và Lâu không check-in. */
-export const WARN_DAYS = 7;
+export { WARN_DAYS };
+
 const RISK_PROGRESS = 50;
 
 export interface DueRow {
@@ -44,59 +44,28 @@ interface Input {
   canCheckIn: (id: string) => boolean;
 }
 
-/** Epic, Task, Subtask không có cấp dưới, kèm đường dẫn, theo thứ tự cây. */
-function leaves(tree: Tree, scopeId: string | null): DueRow[] {
-  const rows: DueRow[] = [];
-  const visit = (id: string, names: string[]) => {
-    const node = tree.byId[id];
-    if (node.childIds.length === 0) {
-      if (node.type !== 'space' && node.type !== 'project') rows.push({ node, path: names.join(' / ') });
-      return;
-    }
-    for (const child of node.childIds) visit(child, [...names, node.name]);
-  };
-  if (scopeId !== null && Object.hasOwn(tree.byId, scopeId)) {
-    const names: string[] = [];
-    for (let up = tree.byId[scopeId].parentId; up; up = tree.byId[up].parentId) names.unshift(tree.byId[up].name);
-    visit(scopeId, names);
-  } else {
-    for (const id of tree.rootIds) visit(id, []);
-  }
-  return rows;
-}
-
 export function buildDue({ tree, today, scopeId, checkedIds, canCheckIn }: Input): Record<DueFilter, DueRow[]> {
   const week = periodDays({ view: 'week', anchor: today });
   const weekEnd = week[6];
   const nextStart = addDays(week[0], 7);
   const nextEnd = addDays(weekEnd, 7);
   const riskEnd = addDays(today, WARN_DAYS);
-  const staleStart = addDays(today, -WARN_DAYS);
+  const context = { today, checkedIds, canCheckIn };
 
-  const open = leaves(tree, scopeId)
-    .filter((row) => !isClosed(row.node.status))
-    .map((row) => ({ ...row, blocker: blockerOf(tree, row.node.id)?.name }))
-    .sort(
-      (a, b) =>
-        (a.node.end ?? '9999').localeCompare(b.node.end ?? '9999') || a.node.name.localeCompare(b.node.name, 'vi'),
-    );
+  const open: DueRow[] = openLeaves(tree, scopeId).map((row) => ({ ...row, blocker: blockerOf(tree, row.node.id)?.name }));
 
   const ends = (from: string, to: string) => (row: DueRow) => !!row.node.end && row.node.end >= from && row.node.end <= to;
   const tests: Record<DueFilter, (row: DueRow) => boolean> = {
-    overdue: ({ node }) => !!node.end && node.end < today,
-    today: ends(today, today),
+    overdue: ({ node }) => DUE_RULES.overdue(node, context),
+    today: ({ node }) => DUE_RULES.today(node, context),
     week: ends(today, weekEnd),
     'next-week': ends(nextStart, nextEnd),
     'late-start': ({ node }) => node.status === 'todo' && !!node.start && node.start < today,
     'no-end': ({ node }) => !node.end,
     'at-risk': (row) => ends(today, riskEnd)(row) && leafProgress(row.node) < RISK_PROGRESS,
-    hold: ({ node }) => node.status === 'pending',
+    hold: ({ node }) => DUE_RULES.hold(node, context),
     blocked: (row) => row.blocker !== undefined,
-    stale: ({ node }) =>
-      node.status === 'in_progress' &&
-      (!node.start || node.start <= staleStart) &&
-      !checkedIds.has(node.id) &&
-      canCheckIn(node.id),
+    stale: ({ node }) => DUE_RULES.stale(node, context),
   };
 
   return Object.fromEntries(DUE_FILTERS.map(({ value }) => [value, open.filter(tests[value])])) as Record<

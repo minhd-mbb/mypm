@@ -44,7 +44,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
   const setSort = useProjectsUi((s) => s.setListSort);
   const tree = useMemo(() => sortTree(ranked, sort), [ranked, sort]);
   const { rows: outlineRows, toggle, openTo, levels, empty, filtering, openLevel, visibleRoots, childrenOf, isContext } = useOutline('list', tree, 'epic');
-  const { openDetail, scopeId, setScope } = useProjectRoute();
+  const { openDetail, scopeId, setScope, itemId } = useProjectRoute();
   const folder = useProjectsUi((s) => s.folder);
   const setFolder = useProjectsUi((s) => s.setFolder);
   const lockId = useLock();
@@ -80,6 +80,8 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
   /** Mục đang xem lịch sử check-in (panel bên phải). */
   const [historyFor, setHistoryFor] = useState<string | null>(null);
   const historyNode = historyFor ? tree.byId[historyFor] : undefined;
+  // Sang xem mục khác thì đóng lịch sử, để nó không che khung chi tiết đã đổi nội dung.
+  useEffect(() => setHistoryFor(null), [itemId]);
   // Mục bị xóa trong lúc xem lịch sử: đóng panel.
   useEffect(() => {
     if (historyFor && !historyNode) setHistoryFor(null);
@@ -156,10 +158,11 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
       </div>
       <FilterArea
         empty={empty}
-        className="overflow-auto border-t border-line bg-surface"
+        // Vùng cuộn là container: cột phụ ẩn theo bề rộng nhìn thấy được, kể cả khi khung chi tiết ghim bên cạnh.
+        className="@container overflow-auto border-t border-line bg-surface"
       >
         {/* Chiều cao dòng cố định để đường kẻ ở phần trống khớp với dòng dữ liệu. */}
-        <div {...{ [REORDER_AREA]: '' }} className="@container flex min-h-full flex-col [--row-h:40px] md:min-w-[940px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[1160px]">
+        <div {...{ [REORDER_AREA]: '' }} className="flex min-h-full flex-col [--row-h:40px] md:min-w-[600px] pointer-coarse:[--row-h:56px] pointer-coarse:md:min-w-[712px]">
           <table className="w-full table-fixed border-collapse text-sm">
             <thead className="sticky top-0 z-10 bg-bar text-[11px] text-muted">
               <tr className="text-center whitespace-nowrap uppercase [&>th]:px-2 [&>th]:py-2 [&>th]:font-medium">
@@ -168,12 +171,12 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                 {sortHead('name', 'Công việc', '')}
                 {sortHead('status', 'Trạng thái', 'hidden w-22 px-1! md:table-cell')}
                 <th className="hidden w-31 px-1! md:table-cell pointer-coarse:w-59">Chuyển</th>
-                <th className="hidden w-15 px-0.5! md:table-cell">Check-In</th>
-                {sortHead('start', 'Bắt đầu', 'w-19 px-1.5! md:w-27')}
+                <th className="hidden w-15 px-0.5! md:table-cell md:@max-[819px]:hidden">Check-In</th>
+                {sortHead('start', 'Bắt đầu', 'w-19 px-1.5! md:w-27 md:@max-[819px]:hidden')}
                 {sortHead('end', 'Kết thúc', 'w-19 px-1.5! md:w-27')}
-                {sortHead('days', 'Số ngày', 'hidden w-14 px-0.5! md:table-cell')}
-                {sortHead('percent', '%', 'hidden w-13 px-1! md:table-cell')}
-                <th className="hidden w-14 px-0.5! md:table-cell">Tiến độ</th>
+                {sortHead('days', 'Số ngày', 'hidden w-14 px-0.5! md:table-cell md:@max-[939px]:hidden')}
+                {sortHead('percent', '%', 'hidden w-13 px-1! md:table-cell md:@max-[819px]:hidden')}
+                <th className="hidden w-14 px-0.5! md:table-cell md:@max-[939px]:hidden">Tiến độ</th>
               </tr>
             </thead>
             <tbody>
@@ -208,7 +211,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                 // Điện thoại chỉ hiển thị ngày; màn hình lớn sửa được, mục cha thì co giãn cấp dưới.
                 const dateCell = (field: 'start' | 'end') => (
                   <td
-                    className={`px-1.5 py-1 text-center md:px-0.5 ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary' : '')}`}
+                    className={`px-1.5 py-1 text-center md:px-0.5 ${field === 'start' ? 'md:@max-[819px]:hidden' : ''} ${frame(field === 'end' ? 'max-md:border-r max-md:border-r-primary md:@max-[819px]:border-r md:@max-[819px]:border-r-primary' : '')}`}
                   >
                     {detailed && (
                     <span className="text-xs tabular-nums md:hidden">{formatDate(node[field])}</span>
@@ -236,6 +239,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                     {...{ [REORDER_ROW]: node.id }}
                     data-drop={dropEdge ?? undefined}
                     data-located={node.id === located ? '' : undefined}
+                    aria-current={node.id === itemId ? 'true' : undefined}
                     // Bấm bất cứ đâu trên dòng ngoài khung thì bỏ khung; thao tác của cú bấm vẫn chạy sau đó.
                     onClickCapture={() => {
                       if (range && !inGroup) setFocusId(null);
@@ -246,7 +250,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                       if (!enterable || !e.currentTarget.contains(target)) return;
                       if (!target.closest('button, input, select, textarea, a, label')) setScope(node.id);
                     }}
-                    className={`group h-(--row-h) ${enterable ? 'cursor-pointer' : ''} border-b border-line hover:bg-hover ${tone.row} ${context ? 'row-context' : ''} ${beingDragged ? 'opacity-50' : ''} ${node.id === located ? '[&>td]:bg-selected!' : ''} ${dropEdge === 'top' ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-primary)]' : ''} ${dropEdge === 'bottom' ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-primary)]' : ''}`}
+                    className={`group h-(--row-h) ${enterable ? 'cursor-pointer' : ''} border-b border-line hover:bg-hover ${tone.row} ${context ? 'row-context' : ''} ${beingDragged ? 'opacity-50' : ''} ${node.id === located || node.id === itemId ? '[&>td]:bg-selected/25! [&>td:first-child]:shadow-[inset_3px_0_0_0_var(--color-primary)]' : ''} ${dropEdge === 'top' ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-primary)]' : ''} ${dropEdge === 'bottom' ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-primary)]' : ''}`}
                   >
                     <td className={`relative px-1.5 py-1 text-xs text-muted tabular-nums md:px-2 ${tone.row} ${frame('border-l border-l-primary')}`}>
                       {/* Tay nắm nổi ở mép trái ô, hiện khi trỏ vào dòng hoặc khi được chọn bằng bàn phím. */}
@@ -332,12 +336,12 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                     <td className={`hidden px-0.5 py-1 text-center md:table-cell ${frame()}`}>
                       {detailed && <StatusLetters node={node} />}
                     </td>
-                    <td className={`hidden px-1 py-1 text-center md:table-cell ${frame()}`}>
+                    <td className={`hidden px-1 py-1 text-center md:table-cell md:@max-[819px]:hidden ${frame()}`}>
                       {detailed && <CheckInCell node={node} onHistory={setHistoryFor} />}
                     </td>
                     {dateCell('start')}
                     {dateCell('end')}
-                    <td className={`hidden px-1 py-1 text-center tabular-nums md:table-cell ${frame()}`}>
+                    <td className={`hidden px-1 py-1 text-center tabular-nums md:table-cell md:@max-[939px]:hidden ${frame()}`}>
                       {detailed && (
                         <DaysInput
                           label={`Số ngày của ${node.name}`}
@@ -347,7 +351,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                         />
                       )}
                     </td>
-                    <td className={`hidden px-1 py-1 text-right tabular-nums md:table-cell ${frame()}`}>
+                    <td className={`hidden px-1 py-1 text-right tabular-nums md:table-cell md:@max-[819px]:hidden ${frame('md:@max-[939px]:border-r md:@max-[939px]:border-r-primary')}`}>
                       {!detailed ? null : percent === null ? (
                         <span aria-hidden className="pr-1 text-xs text-muted">
                           —
@@ -364,7 +368,7 @@ export function ListView({ tree: ranked }: { tree: Tree }) {
                         />
                       )}
                     </td>
-                    <td className={`hidden px-1 py-1 md:table-cell ${frame('md:border-r md:border-r-primary')}`}>
+                    <td className={`hidden px-1 py-1 md:table-cell md:@max-[939px]:hidden ${frame('md:border-r md:border-r-primary')}`}>
                       {!detailed ? null : percent === null ? (
                         <span role="img" aria-label="Không có mục nào để tính tiến độ" className="text-xs text-muted">
                           —

@@ -2,11 +2,12 @@ import { RotateCcw, Save, Trash2, X } from '../../../shared/ui/icons';
 import { useEffect, useState } from 'react';
 import { formatDate, todayIso } from '../../../shared/lib/dates';
 import { floatMessage } from '../../../shared/lib/floatMessage';
+import { useLeaveGuard } from '../../../shared/lib/leaveGuard';
 import { useNotice } from '../../../shared/lib/notice';
 import { Button } from '../../../shared/ui/Button';
 import { DateInput } from '../../../shared/ui/DateInput';
 import { Dialog } from '../../../shared/ui/Dialog';
-import { Drawer } from '../../../shared/ui/Drawer';
+import { SidePanel } from '../../../shared/ui/SidePanel';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
 import { MAX_ASSIGNEE_LENGTH, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH } from '../domain/changes';
 import {
@@ -88,10 +89,18 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
   const [draft, setDraft] = useState<RecurringTask>(initial);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  /** Đang hỏi về chữ chưa lưu; `then` là việc làm tiếp sau khi đóng. */
+  const [leaving, setLeaving] = useState<{ then?: () => void } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [markError, setMarkError] = useState<string | null>(null);
   const [marking, setMarking] = useState(false);
+
+  // Mở việc khác, đổi view hay phạm vi khi đang sửa dở: hỏi trước.
+  useLeaveGuard((next) => {
+    if (same(draft, initial)) return false;
+    setLeaving({ then: next });
+    return true;
+  });
 
   // Việc đã không còn (xóa ở nơi khác): đóng panel.
   const missing = !!taskId && !stored;
@@ -130,7 +139,7 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
       ? nextOccurrences(clean, clean.start > today ? clean.start : today, PREVIEW_COUNT, today)
       : null;
 
-  const submit = async () => {
+  const submit = async (then?: () => void) => {
     setSaving(true);
     setError(null);
     const result = await save(clean);
@@ -138,9 +147,10 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
     if (!result.ok) return setError(result.error);
     showNotice(stored ? `Đã lưu “${clean.name}”` : `Đã thêm công việc lặp lại “${clean.name}”`);
     onClose();
+    then?.();
     return undefined;
   };
-  const go = () => (dirty ? setLeaving(true) : onClose());
+  const go = () => (dirty ? setLeaving({}) : onClose());
   const erase = async () => {
     setDeleting(false);
     const result = await remove(draft.id);
@@ -165,7 +175,7 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
   const title = stored ? 'Chi tiết công việc lặp lại' : 'Thêm công việc lặp lại';
 
   return (
-    <Drawer open side="right" title={title} onClose={go}>
+    <SidePanel title={title} onClose={go}>
       <header className="flex shrink-0 items-center gap-2 border-b border-line bg-bar px-4 py-3">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
         <Button variant="icon" size="sm" className="hover:bg-surface!" aria-label="Đóng" onClick={go}>
@@ -380,25 +390,32 @@ export function RecurringPanel({ taskId, date, defaultItemId = '', onClose }: Pr
       {leaving && (
         <Dialog
           open
-          onClose={() => setLeaving(false)}
+          onClose={() => setLeaving(null)}
           title="Lưu thay đổi?"
           description="Công việc lặp lại đã sửa nhưng chưa lưu."
           actions={[
             { label: 'Ở lại', autoFocus: true },
-            { label: 'Bỏ', variant: 'danger', onClick: onClose },
+            {
+              label: 'Bỏ',
+              variant: 'danger',
+              onClick: () => {
+                onClose();
+                leaving.then?.();
+              },
+            },
             {
               label: 'Lưu',
               variant: 'primary',
               closeOnClick: false,
               disabled: blocked,
               onClick: () => {
-                setLeaving(false);
-                void submit();
+                setLeaving(null);
+                void submit(leaving.then);
               },
             },
           ]}
         />
       )}
-    </Drawer>
+    </SidePanel>
   );
 }

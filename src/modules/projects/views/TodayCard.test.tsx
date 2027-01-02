@@ -1,4 +1,4 @@
-/** Card của view Today: ngày hai bên, số ngày làm việc còn lại, ô trạng thái gọn, đi tới Danh sách. */
+/** Dòng của view Hôm nay: cột ngày, số ngày làm việc còn lại, ô trạng thái gọn, đi tới Danh sách. */
 import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,19 +35,26 @@ const name = (id: string) => useData.getState().items[id].name;
 const set = (id: string, patch: object) =>
   useData.setState((s) => ({ items: { ...s.items, [id]: { ...s.items[id], ...patch } } }));
 const card = async (id: string) => {
-  await waitFor(() => expect(document.querySelector(`li[data-item="${id}"]`)).not.toBeNull());
-  return document.querySelector<HTMLElement>(`li[data-item="${id}"]`)!;
+  await waitFor(() => expect(document.querySelector(`tr[data-item="${id}"]`)).not.toBeNull());
+  return document.querySelector<HTMLElement>(`tr[data-item="${id}"]`)!;
 };
 const part = (li: HTMLElement, key: string) => li.querySelector<HTMLElement>(`[data-${key}]`)!;
 const listRow = (id: string) => document.querySelector<HTMLElement>(`tr[data-reorder-row="${id}"]`);
 
-describe('Today: nghĩa của hai ngày', () => {
-  it('trình đọc màn hình nghe được đâu là ngày bắt đầu, đâu là ngày kết thúc', async () => {
-    api.today = [U1];
+describe('Hôm nay: các cột', () => {
+  it('bảng có tiêu đề cột, nên đọc được đâu là ngày bắt đầu, đâu là ngày kết thúc', async () => {
     open('today');
-    await waitFor(() => expect(document.querySelector('li[data-item] [data-start]')).not.toBeNull());
-    expect(document.querySelector('li[data-item] [data-start]')).toHaveTextContent(/^Bắt đầu /);
-    expect(document.querySelector('li[data-item] [data-end]')).toHaveTextContent(/^Kết thúc /);
+    await card(U1);
+    const table = document.querySelector('table')!;
+    expect([...table.querySelectorAll('th')].map((th) => th.textContent)).toEqual([
+      'Công việc',
+      'Trạng thái',
+      'Bắt đầu',
+      'Kết thúc',
+      'Còn lại',
+      'Check-in',
+      'Hôm nay',
+    ]);
   });
 });
 
@@ -63,17 +70,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('ngày trên card Today', () => {
-  it('bắt đầu bên trái, kết thúc bên phải, ngoài khung card; kèm số ngày làm việc còn lại', async () => {
+describe('ngày và số ngày còn lại', () => {
+  it('ngày bắt đầu, ngày kết thúc, số ngày làm việc còn lại ở ba cột', async () => {
     set(U1, { start: '2026-12-08', end: '2026-12-18' });
     open('today');
     const li = await card(U1);
-    const box = part(li, 'card');
     expect(part(li, 'start')).toHaveTextContent('08/12');
     expect(part(li, 'end')).toHaveTextContent('18/12');
-    expect(box.contains(part(li, 'start'))).toBe(false);
-    expect(box.contains(part(li, 'end'))).toBe(false);
-    await waitFor(() => expect(part(li, 'end')).toHaveTextContent('(4)'));
+    await waitFor(() => expect(part(li, 'left')).toHaveTextContent('Còn 4 ngày'));
   });
 
   it('trừ ngày lễ', async () => {
@@ -81,25 +85,25 @@ describe('ngày trên card Today', () => {
     set(U1, { end: '2026-12-18' });
     open('today');
     const li = await card(U1);
-    await waitFor(() => expect(part(li, 'end')).toHaveTextContent('(3)'));
+    await waitFor(() => expect(part(li, 'left')).toHaveTextContent('Còn 3 ngày'));
   });
 
-  it('quá hạn hiện số âm màu đỏ', async () => {
+  it('quá hạn ghi số ngày trễ màu đỏ', async () => {
     set(U1, { start: '2026-12-01', end: '2026-12-09' });
     open('today');
     const li = await card(U1);
-    const left = await within(li).findByText('(-3)');
+    const left = await within(li).findByText('Trễ 3 ngày');
     expect(left).toHaveClass('text-danger');
   });
 
-  it('đã đóng hoặc chưa có ngày kết thúc thì không hiện số', async () => {
+  it('đã đóng hoặc chưa có ngày kết thúc thì để trống', async () => {
     api.today = [U1, 's2'];
     set(U1, { end: '2026-12-18', status: 'done' });
     set('s2', { end: '2026-12-18' });
     open('today');
     const open2 = await card('s2');
-    await waitFor(() => expect(part(open2, 'end')).toHaveTextContent('('));
-    expect(part(await card(U1), 'end').textContent).not.toContain('(');
+    await waitFor(() => expect(part(open2, 'left')).toHaveTextContent(/Còn|Trễ|Đến hạn/));
+    expect(part(await card(U1), 'left')).toBeEmptyDOMElement();
   });
 
   it('không tải được ngày lễ thì chỉ trừ cuối tuần và báo', async () => {
@@ -107,7 +111,7 @@ describe('ngày trên card Today', () => {
     api.failReads = true;
     open('today');
     const li = await card(U1);
-    await waitFor(() => expect(part(li, 'end')).toHaveTextContent('(4)'));
+    await waitFor(() => expect(part(li, 'left')).toHaveTextContent('Còn 4 ngày'));
     expect(useFloatMessages.getState().items.map((m) => m.highlight)).toContain('warning');
   });
 

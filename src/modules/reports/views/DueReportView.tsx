@@ -4,13 +4,13 @@ import { useCanUse } from '../../../shared/auth/session';
 import { ModuleFrame } from '../../../shared/layout/ModuleFrame';
 import { addDays, formatShort, todayIso } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
-import { Tooltip } from '../../../shared/ui/Tooltip';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import {
   leafProgress,
   REPORT_LIMIT,
   ScopeTree,
+  DaysLeft,
   StatusPill,
   TypeBadge,
   UrgentFlag,
@@ -18,50 +18,49 @@ import {
   useLockedScope,
   useProjectTree,
   useRightsOf,
-  workingDaysLeft,
+  useCheckInRows,
 } from '../../projects';
 import { ReportTabs } from '../components/ReportTabs';
 import { buildDue, DUE_FILTERS, readFilter, WARN_DAYS, type DueRow } from '../domain/due';
-import { useCheckInRows } from '../store/useCheckInRows';
+
+/** Điện thoại: mỗi dòng xếp thành khối, tên chiếm cả hàng. */
+const CELL = 'px-3 py-1.5 align-middle max-sm:block';
 
 function Row({ row, today, holidays }: { row: DueRow; today: string; holidays: ReadonlySet<string> | null }) {
   const { node, path, blocker } = row;
   const canOpen = useCanUse('projects');
-  const left = node.end && holidays ? workingDaysLeft(today, node.end, holidays) : null;
-  const overdue = !!node.end && node.end < today;
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line-contrast px-3 py-2 text-sm first:border-t-0">
-      <div className="min-w-0 flex-1 basis-60">
+    <tr className="border-b border-line hover:bg-hover max-sm:flex max-sm:flex-wrap max-sm:items-center">
+      <td className={`${CELL} max-sm:basis-full`}>
         <div className="flex min-w-0 items-center gap-2">
           <TypeBadge type={node.type} />
-          {canOpen ? (
-            <Link to={`/projects/list?item=${node.id}`} className="truncate font-medium hover:underline">
-              {node.name}
-            </Link>
-          ) : (
-            <span className="truncate font-medium">{node.name}</span>
-          )}
-          <UrgentFlag node={node} />
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-2">
+              {canOpen ? (
+                <Link to={`/projects/list?item=${node.id}`} className="line-clamp-2 min-w-0 font-medium break-words hover:underline">
+                  {node.name}
+                </Link>
+              ) : (
+                <span className="line-clamp-2 min-w-0 font-medium break-words">{node.name}</span>
+              )}
+              <UrgentFlag node={node} />
+            </div>
+            <p className="truncate text-xs text-secondary">{path}</p>
+            {blocker && <p className="truncate text-xs text-secondary">Chờ “{blocker}” xong</p>}
+          </div>
         </div>
-        <p className="truncate text-xs text-secondary">{path}</p>
-        {blocker && <p className="truncate text-xs text-secondary">Chờ “{blocker}” xong</p>}
-      </div>
-      <StatusPill status={node.status} />
-      <Tooltip content="Hoàn thành">
-        <span className="w-10 text-right text-xs text-secondary tabular-nums">
-          <span className="sr-only">Hoàn thành </span>
-          {leafProgress(node)}%
-        </span>
-      </Tooltip>
-      <span className="min-w-44 text-right text-xs text-secondary tabular-nums">
+      </td>
+      <td className={`${CELL} text-center text-[11px]`}>
+        <StatusPill status={node.status} />
+      </td>
+      <td className={`${CELL} text-center text-xs text-secondary tabular-nums`}>
         {node.end ? formatShort(node.end) : 'Chưa có hạn'}
-        {left !== null && (
-          <span className={overdue ? 'ml-2 font-bold text-danger' : 'ml-2'}>
-            {overdue ? `trễ ${-left} ngày làm việc` : `còn ${left} ngày làm việc`}
-          </span>
-        )}
-      </span>
-    </li>
+      </td>
+      <td data-left className={`${CELL} text-center text-xs text-secondary tabular-nums`}>
+        <DaysLeft end={node.end} today={today} holidays={holidays} closed={false} />
+      </td>
+      <td className={`${CELL} text-center text-xs text-secondary tabular-nums`}>{leafProgress(node)}%</td>
+    </tr>
   );
 }
 
@@ -123,11 +122,24 @@ export default function DueReportView() {
     }
     if (rows.length === 0) return <EmptyState title="Không có việc nào ở mục này" />;
     return (
-      <ul aria-label="Công việc" className="overflow-hidden rounded-lg border border-line-contrast bg-surface">
-        {rows.map((row) => (
-          <Row key={row.node.id} row={row} today={today} holidays={holidays} />
-        ))}
-      </ul>
+      <table aria-label="Công việc" className="w-full border-collapse text-sm max-sm:block sm:table-fixed">
+        <thead className="sticky top-0 z-10 bg-bar text-[11px] text-muted max-sm:hidden">
+          <tr className="text-center whitespace-nowrap uppercase [&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
+            <th>Công việc</th>
+            <th className="w-32">Trạng thái</th>
+            <th className="w-24">Kết thúc</th>
+            <th className="w-36">Còn lại</th>
+            <th aria-label="Hoàn thành" className="w-16">
+              %
+            </th>
+          </tr>
+        </thead>
+        <tbody className="max-sm:block">
+          {rows.map((row) => (
+            <Row key={row.node.id} row={row} today={today} holidays={holidays} />
+          ))}
+        </tbody>
+      </table>
     );
   };
 
@@ -146,23 +158,28 @@ export default function DueReportView() {
       )}
       sidebarResizable
       heading={<h1 className="truncate text-sm font-semibold">Hạn công việc</h1>}
+      tabs={<ReportTabs active="due" scope={wanted} />}
     >
       <div className="flex h-full flex-col">
-        <ReportTabs active="due" scope={wanted} />
-        <div role="group" aria-label="Tiêu chí" className="flex shrink-0 flex-wrap gap-1 border-b border-line-contrast bg-surface px-3 py-2">
+        <div role="group" aria-label="Tiêu chí" className="ui-view-toolbar flex shrink-0 flex-wrap items-center gap-1 px-3 py-2">
           {DUE_FILTERS.map(({ value, label }) => (
             <Fragment key={value}>
               {/* Bốn mục đầu chia theo hạn; từ đây là các dấu hiệu cần chú ý. */}
               {value === 'late-start' && <span role="separator" aria-orientation="vertical" className="mx-1 w-px self-stretch bg-line-strong" />}
-              <ToolbarButton aria-pressed={value === filter} onClick={() => set('filter', value)}>
-                {`${label} ${value === 'stale' && unknown ? unknown : due[value].length}`}
+              <ToolbarButton
+                aria-pressed={value === filter}
+                count={value === 'stale' && unknown ? unknown : due[value].length}
+                alert={value === 'overdue' && due[value].length > 0}
+                onClick={() => set('filter', value)}
+              >
+                {label}
               </ToolbarButton>
             </Fragment>
           ))}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto bg-bar p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto border-t border-line bg-surface">
           {filter === 'stale' && checkins.truncated && (
-            <p className="mb-2 text-sm text-secondary">
+            <p className="px-3 py-2 text-sm text-secondary">
               Chỉ đọc được {REPORT_LIMIT} lần check-in mới nhất nên danh sách này có thể thừa mục.
             </p>
           )}

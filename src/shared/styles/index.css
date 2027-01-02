@@ -14,6 +14,10 @@
   --fc-classic-background: var(--color-bg-surface);
   --fc-classic-border: var(--color-border-default);
 }
+/* Ngày ngoài tháng của lịch: màu chữ phụ của giao diện, vì màu mờ mặc định chỉ đạt 2,5:1. */
+html:root {
+  --fc-classic-faint-foreground: var(--color-text-muted);
+}
 /* React Flow có màu riêng: cho theo nền của hai theme mới. */
 :root[data-theme='tokyo'] .react-flow,
 :root[data-theme='grey'] .react-flow {

@@ -66,6 +66,45 @@ describe('Kanban: đang xem cấp nào', () => {
   });
 });
 
+describe('Kanban: cột không có card', () => {
+  it('thu lại còn dải hẹp ghi số 0; cột Hôm nay không thu', async () => {
+    await open(T1);
+    await screen.findByRole('button', { name: item(U1).name });
+    expect(column('done')).toHaveAttribute('data-collapsed');
+    expect(column('done')).toHaveClass('w-11');
+    expect(column('done')).toHaveTextContent('0');
+    expect(column('todo')).not.toHaveAttribute('data-collapsed');
+    expect(column('today')).not.toHaveAttribute('data-collapsed');
+  });
+
+  it('kéo card tới thì mở rộng, kéo đi thì thu lại, thả vào vẫn đổi trạng thái', async () => {
+    layout();
+    await open(T1);
+    await screen.findByRole('button', { name: item(U1).name });
+    fireEvent.pointerDown(card(U2), { button: 0, clientX: 0, clientY: 0, pointerType: 'mouse' });
+    fireEvent.pointerMove(card(U2), { clientX: COLUMN_X.done, clientY: 50 });
+    expect(column('done')).not.toHaveAttribute('data-collapsed');
+    fireEvent.pointerMove(card(U2), { clientX: COLUMN_X.cancelled, clientY: 50 });
+    expect(column('done')).toHaveAttribute('data-collapsed');
+    fireEvent.pointerUp(card(U2), { clientX: COLUMN_X.cancelled, clientY: 50 });
+    expect(item(U2).status).toBe('cancelled');
+    expect(column('cancelled')).not.toHaveAttribute('data-collapsed');
+  });
+
+  it('card đang xem được tô sáng', async () => {
+    await open(T1);
+    await userEvent.click(await screen.findByRole('button', { name: item(U1).name }));
+    expect(card(U1)).toHaveAttribute('aria-current', 'true');
+    expect(card(U2)).not.toHaveAttribute('aria-current');
+  });
+
+  it('chỉ card đang kéo mới đổ bóng', async () => {
+    await open(T1);
+    await screen.findByRole('button', { name: item(U1).name });
+    expect(card(U1).className).not.toMatch(/\bshadow/);
+  });
+});
+
 describe('Kanban', () => {
   it('5 cột trạng thái và cột Today; card là cấp ngay dưới node đang chọn, theo Rank', async () => {
     await open(T1);

@@ -2,7 +2,7 @@
 import { useId, useState } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { ColorSwatches } from '../../../shared/ui/ColorSwatches';
-import { Drawer } from '../../../shared/ui/Drawer';
+import { SidePanel } from '../../../shared/ui/SidePanel';
 import { Trash2 } from '../../../shared/ui/icons';
 import { MAX_NAME, MAX_NOTE, MIND_COLORS, type MindColor, type MindNode } from '../domain/doc';
 
@@ -33,10 +33,9 @@ interface Props {
 
 export function NodePanel({ node, onPatch, onRemove, onClose }: Props) {
   return (
-    <Drawer
+    <SidePanel
       open={!!node}
       onClose={onClose}
-      side="right"
       title="Thông tin node"
       footer={
         <>
@@ -49,7 +48,7 @@ export function NodePanel({ node, onPatch, onRemove, onClose }: Props) {
       }
     >
       {node && <Fields key={node.id} node={node} onPatch={onPatch} />}
-    </Drawer>
+    </SidePanel>
   );
 }
 

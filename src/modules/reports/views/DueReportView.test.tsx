@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,7 +49,7 @@ const show = (query = '') =>
       <Probe />
     </MemoryRouter>,
   );
-const list = () => screen.getByRole('list', { name: 'Công việc' });
+const list = () => screen.getByRole('table', { name: 'Công việc' });
 const names = () => within(list()).getAllByRole('link').map((link) => link.textContent);
 const tile = (name: string) => screen.getByRole('button', { name });
 const tree = () => within(screen.getAllByRole('navigation', { name: 'Phạm vi dự án' })[0]);
@@ -69,6 +69,35 @@ describe('báo cáo hạn: nhóm tiêu chí', () => {
   });
 });
 
+describe('báo cáo hạn: đầu trang, hàng lọc và bảng', () => {
+  it('hai trang là tab chữ ở đầu trang', () => {
+    show();
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByRole('navigation', { name: 'Loại báo cáo' })).toBeInTheDocument();
+  });
+
+  it('số quá hạn nổi bật khi lớn hơn 0', async () => {
+    show();
+    expect(tile('Quá hạn 2').querySelector('[data-count]')).toHaveClass('text-danger');
+    expect(tile('Hôm nay 1').querySelector('[data-count]')).not.toHaveClass('text-danger');
+  });
+
+  it('bảng có năm cột; việc chưa có hạn để trống cột Còn lại', async () => {
+    show('?filter=no-end');
+    expect(within(list()).getAllByRole('columnheader').map((th) => th.textContent)).toEqual([
+      'Công việc',
+      'Trạng thái',
+      'Kết thúc',
+      'Còn lại',
+      '%',
+    ]);
+    const row = within(list()).getByRole('link', { name: 'Việc đang làm' }).closest('tr')!;
+    expect(row).toHaveTextContent('Chưa có hạn');
+    expect(row.querySelector('[data-left]')).toBeEmptyDOMElement();
+    expect(row).toHaveTextContent('40%');
+  });
+});
+
 describe('báo cáo hạn công việc', () => {
   it('mặc định mở Quá hạn: số ở từng ô, dòng có đường dẫn và liên kết Chi tiết', async () => {
     show();
@@ -78,7 +107,7 @@ describe('báo cáo hạn công việc', () => {
     expect(names()).toEqual(['Việc trễ', 'Việc dự án B']);
     expect(within(list()).getByRole('link', { name: 'Việc trễ' })).toHaveAttribute('href', '/projects/list?item=tre');
     expect(list()).toHaveTextContent('Space A / Dự án A / Epic A');
-    expect(list()).toHaveTextContent(/trễ \d+ ngày làm việc/);
+    await waitFor(() => expect(list()).toHaveTextContent(/Trễ \d+ ngày/));
   });
 
   it('không được dùng Dự án thì tên mục là chữ, không phải liên kết', async () => {
@@ -93,7 +122,7 @@ describe('báo cáo hạn công việc', () => {
     await userEvent.click(tile('Hôm nay 1'));
     expect(search).toBe('?filter=today');
     expect(names()).toEqual(['Việc hôm nay']);
-    expect(list()).toHaveTextContent('còn 0 ngày làm việc');
+    await waitFor(() => expect(list()).toHaveTextContent('Đến hạn hôm nay'));
   });
 
   it('chọn node trên cây thì chỉ tính node đó và giữ ô đang chọn', async () => {

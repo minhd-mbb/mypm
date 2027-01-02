@@ -1,7 +1,8 @@
-/** Các lần check-in của một kỳ. Đọc khi đổi kỳ và khi tab hiện lại; phản hồi của kỳ cũ bị bỏ. */
+/** Các lần check-in của một kỳ, cho Báo cáo và màn Hôm nay. Đọc khi đổi kỳ và khi tab hiện lại; phản hồi của kỳ cũ bị bỏ. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { localDayStartIso } from '../../../shared/lib/dates';
-import { fetchCheckInRange, type CheckInRow } from '../../projects';
+import type { CheckInRow } from '../domain/checkin';
+import { fetchCheckInRange } from '../sync/checkinApi';
 
 interface Loaded {
   /** Kỳ mà dữ liệu thuộc về. */

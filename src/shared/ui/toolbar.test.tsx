@@ -43,3 +43,20 @@ describe('nút công cụ và rãnh chọn', () => {
     expect(screen.getByRole('radio', { name: 'Tuần' }).parentElement).not.toHaveClass('bg-surface');
   });
 });
+
+describe('nút bộ lọc', () => {
+  it('số đứng sau chữ và vào tên đọc; cảnh báo thì số đỏ', () => {
+    render(
+      <ToolbarButton count={3} alert>
+        Quá hạn
+      </ToolbarButton>,
+    );
+    const button = screen.getByRole('button', { name: 'Quá hạn 3' });
+    expect(button.firstElementChild!.querySelector('[data-count]')).toHaveClass('text-danger');
+  });
+
+  it('không cảnh báo thì số màu phụ', () => {
+    render(<ToolbarButton count="…">Hold</ToolbarButton>);
+    expect(screen.getByRole('button', { name: 'Hold …' }).querySelector('[data-count]')).toHaveClass('text-muted');
+  });
+});

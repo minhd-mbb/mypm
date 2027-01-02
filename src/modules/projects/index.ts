@@ -12,6 +12,8 @@ export { isRole, ROLE_LABEL, ROLES, type Role } from './domain/access';
 export { isCheckInRow, REPORT_LIMIT, type CheckInRow } from './domain/checkin';
 export { buildTree, type Tree } from './domain/tree';
 // Cho báo cáo hạn công việc.
+export { DUE_RULES, openLeaves, WARN_DAYS } from './domain/dueRules';
+export { useCheckInRows } from './store/useCheckInRows';
 export { blockerOf } from './domain/dependency';
 export { workingDaysLeft } from './domain/holidays';
 export { leafProgress } from './domain/progress';
@@ -35,3 +37,4 @@ export const projectsModule: ModuleDefinition = {
   icon: FolderKanban,
   Component: lazy(() => import('./ProjectsModule')),
 };
+export { DaysLeft } from './components/DaysLeft';

@@ -68,6 +68,10 @@ describe('dáng nút và chữ hoa', () => {
       'src/modules/projects/views/CalendarView.tsx': 1,
       'src/modules/projects/views/ListView.tsx': 2,
       'src/modules/projects/views/SheetView.tsx': 2,
+      'src/modules/projects/views/TodayView.tsx': 1,
+      'src/modules/reports/views/DueReportView.tsx': 1,
+      'src/modules/settings/views/HolidaysPage.tsx': 1,
+      'src/modules/settings/views/UserList.tsx': 1,
       'src/modules/reports/components/CheckInGrid.tsx': 4,
       'src/shared/styles/index.css': 1,
     });

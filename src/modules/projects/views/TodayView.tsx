@@ -1,54 +1,96 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { formatShort, todayIso } from '../../../shared/lib/dates';
+import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { addDays, formatShort, todayIso } from '../../../shared/lib/dates';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { Button } from '../../../shared/ui/Button';
 import { EmptyState } from '../../../shared/ui/EmptyState';
-import { Tabs } from '../../../shared/ui/Tabs';
 import { ChevronRight, ListTree } from '../../../shared/ui/icons';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { CheckInCell } from '../components/CheckInCell';
 import { CheckInHistory } from '../components/CheckInHistory';
-import { rowTone, StatusIcon, TypeBadge, UrgentFlag } from '../components/common';
+import { rowTone, StatusPill, TypeBadge, UrgentFlag } from '../components/common';
+import { DaysLeft } from '../components/DaysLeft';
 import { ReorderHandle, type ReorderDragProps } from '../components/ReorderHandle';
 import { StatusField } from '../components/StatusField';
 import { RemoveToday, TodayChip } from '../components/TodayButton';
-import { workingDaysLeft } from '../domain/holidays';
+import { DUE_RULES, openLeaves, WARN_DAYS, type DueContext } from '../domain/dueRules';
 import { dropSlot, placeAmong, sameList, stepAmong } from '../domain/order';
 import { todayOrder, urgentOrder } from '../domain/today';
 import { pathTo, type Tree } from '../domain/tree';
 import { isClosed, type Computed } from '../domain/types';
 import { useProjectRoute } from '../routing';
+import { useCheckInRows } from '../store/useCheckInRows';
+import { useCheckins } from '../store/checkins';
 import { useData } from '../store/data';
 import { useHolidayDates } from '../store/holidays';
 import { useRightsOf } from '../store/rights';
 import { useToday } from '../store/today';
-import { buildSearch } from '../url';
 import { useProjectsUi } from '../store/ui';
 import { useCheckinToday } from '../store/useCheckinToday';
+import type { TodayTab } from '../url';
 import { useShowInList } from './useShowInList';
 
-const cardSelector = (id: string) => `li[data-item="${id}"]`;
+const rowSelector = (id: string) => `tr[data-item="${id}"]`;
+
+const FILTERS: { tab?: TodayTab; label: string; table: string }[] = [
+  { label: 'Của tôi', table: 'Việc hôm nay' },
+  { tab: 'overdue', label: 'Quá hạn', table: 'Việc quá hạn' },
+  { tab: 'due', label: 'Đến hạn hôm nay', table: 'Việc đến hạn hôm nay' },
+  { tab: 'hold', label: 'Hold', table: 'Việc Hold' },
+  { tab: 'stale', label: 'Lâu chưa check-in', table: 'Việc lâu chưa check-in' },
+  { tab: 'urgent', label: 'Gấp', table: 'Việc Gấp' },
+];
+
+/** Điện thoại: mỗi dòng xếp thành khối, tên chiếm cả hàng. */
+const CELL = 'px-1.5 py-1 align-middle max-sm:block';
 
 /**
- * Hai tab card: việc đã đánh dấu Today (theo thứ tự ưu tiên riêng của người dùng) và việc đang Urgent (theo hạn).
- * Không phụ thuộc node đang chọn hay vùng khóa.
+ * Bảng việc theo bộ lọc: Của tôi (việc đã đánh dấu Hôm nay, theo thứ tự ưu tiên riêng), các dấu hiệu theo hạn và
+ * check-in (cùng quy tắc với Báo cáo), và Gấp. Không phụ thuộc node đang chọn hay vùng khóa.
  */
 export function TodayView({ tree }: { tree: Tree }) {
   const ids = useToday((s) => s.ids);
   const reorder = useToday((s) => s.reorder);
   const items = useData((s) => s.items);
-  const { openDetail, scopeId, tab } = useProjectRoute();
-  const urgent = tab === 'urgent';
-  const shown = useMemo(() => todayOrder(ids, tree.byId), [ids, tree]);
-  const urgentIds = useMemo(() => urgentOrder(Object.values(tree.byId)), [tree]);
-  /** Các card của tab đang mở. */
-  const listed = urgent ? urgentIds : shown;
+  const { openDetail, itemId, tab, setTab } = useProjectRoute();
+  const filter = FILTERS.find((entry) => entry.tab === tab) ?? FILTERS[0];
+  const mine = !filter.tab;
+
+  const today = todayIso();
+  const checkins = useCheckInRows(addDays(today, 1 - WARN_DAYS), addDays(today, 1));
+  // Số lần của hôm nay đổi ngay khi check-in, nên việc vừa check-in rời danh sách mà không phải đọc lại.
+  const counts = useCheckins((s) => s.counts);
+  const rightsOf = useRightsOf();
+  const lists = useMemo(() => {
+    const context: DueContext = {
+      today,
+      checkedIds: new Set([...checkins.rows.map((row) => row.itemId), ...Object.keys(counts)]),
+      canCheckIn: (id) => rightsOf(id).edit,
+    };
+    const leaves = openLeaves(tree, null);
+    const by = (rule: keyof typeof DUE_RULES) => leaves.filter((row) => DUE_RULES[rule](row.node, context)).map((row) => row.node.id);
+    return {
+      mine: todayOrder(ids, tree.byId),
+      overdue: by('overdue'),
+      due: by('today'),
+      hold: by('hold'),
+      stale: by('stale'),
+      urgent: urgentOrder(Object.values(tree.byId)),
+    };
+  }, [tree, ids, today, checkins.rows, counts, rightsOf]);
+  const shown = lists.mine;
+  const listed = lists[filter.tab ?? 'mine'];
+  /** Chưa đọc được check-in thì chưa biết số việc lâu chưa check-in. */
+  const unknown = checkins.state === 'loading' ? '…' : checkins.state === 'error' ? '?' : null;
+
   useCheckinToday();
   const holidays = useHolidayDates();
   const showInList = useShowInList();
   /** Mục đang xem lịch sử check-in. */
   const [historyFor, setHistoryFor] = useState<string | null>(null);
   const historyNode = historyFor ? tree.byId[historyFor] : undefined;
+  // Sang xem mục khác thì đóng lịch sử, để nó không che khung chi tiết đã đổi nội dung.
+  useEffect(() => setHistoryFor(null), [itemId]);
 
   /** Mục chưa xong và mục đã xong xếp riêng: chỉ đổi chỗ trong cùng nhóm. */
   const groupOf = (id: string) => shown.filter((other) => isClosed(tree.byId[other].status) === isClosed(tree.byId[id].status));
@@ -75,7 +117,7 @@ export function TodayView({ tree }: { tree: Tree }) {
       groupOf(id)
         .filter((other) => other !== id)
         .flatMap((other) => {
-          const rect = document.querySelector(cardSelector(other))?.getBoundingClientRect();
+          const rect = document.querySelector(rowSelector(other))?.getBoundingClientRect();
           return rect ? [{ id: other, y: rect.top + rect.height / 2 }] : [];
         }),
       pointerY,
@@ -117,234 +159,210 @@ export function TodayView({ tree }: { tree: Tree }) {
     return groupOf(drag.id).filter((other) => other !== drag.id).at(-1) === id ? 'bottom' : null;
   };
 
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 px-3 pt-2">
-        <div className="mx-auto max-w-[66.6rem]">
-          <Tabs
-            label="Nhóm việc"
-            items={[
-              { to: `/projects/today${buildSearch({ scopeId, itemId: null })}`, label: `Hôm nay (${shown.length})`, active: !urgent },
-              {
-                to: `/projects/today${buildSearch({ scopeId, itemId: null, tab: 'urgent' })}`,
-                label: `Gấp (${urgentIds.length})`,
-                active: urgent,
-              },
-            ]}
-          />
-        </div>
-      </div>
-      <div className="flex min-h-0 flex-1">
-        {listed.length === 0 ? (
-          <div className="min-w-0 flex-1">
-            {urgent ? (
-              <EmptyState title="Không có việc Gấp" description="Bật cờ Gấp ở Chi tiết một mục thì mục đó hiện ở đây." />
-            ) : (
-              <EmptyState
-                title="Chưa có việc nào cho hôm nay"
-                description="Mở Chi tiết một mục rồi bấm nút Hôm nay, hoặc kéo card vào cột Hôm nay ở Kanban."
-              />
-            )}
-          </div>
-        ) : (
-          <div className="h-full flex-1 overflow-y-auto p-3">
-            <ul aria-label={urgent ? 'Việc Gấp' : 'Việc hôm nay'} className="mx-auto max-w-[66.6rem] space-y-2">
-              {listed.map((id) => (
-                <TodayCard
-                  key={id}
-                  tree={tree}
-                  node={tree.byId[id]}
-                  path={pathTo(items, id)
-                    .slice(0, -1)
-                    .map((p) => p.name)
-                    .join(' / ')}
-                  onOpen={openDetail}
-                  onHistory={setHistoryFor}
-                  onLocate={showInList}
-                  holidays={holidays}
-                  handle={
-                    !urgent && groupOf(id).length > 1 ? (
-                      <ReorderHandle
-                        label={`Đổi thứ tự ${tree.byId[id].name}`}
-                        onMove={(delta) => move(id, delta)}
-                        dragProps={dragProps(id)}
-                        className="pointer-coarse:inline-flex! pointer-coarse:size-8"
-                      />
-                    ) : null
-                  }
-                  action={
-                    urgent ? (
-                      <TodayChip id={id} name={tree.byId[id].name} />
-                    ) : (
-                      <RemoveToday id={id} name={tree.byId[id].name} />
-                    )
-                  }
-                  dragging={drag?.id === id}
-                  edge={urgent ? null : dropEdge(id)}
-                />
-              ))}
-            </ul>
-          </div>
-        )}
-        {historyNode && <CheckInHistory key={historyNode.id} node={historyNode} onClose={() => setHistoryFor(null)} />}
-      </div>
-    </div>
-  );
-}
-
-interface CardProps {
-  tree: Tree;
-  node: Computed;
-  path: string;
-  onOpen: (id: string) => void;
-  onHistory: (id: string) => void;
-  onLocate: (id: string) => void;
-  /** `null` khi đang tải: chưa hiện số ngày làm việc còn lại. */
-  holidays: ReadonlySet<string> | null;
-  handle: React.ReactNode;
-  /** Nút cuối card: bỏ khỏi Today, hoặc bật tắt Today ở tab Urgent. */
-  action: React.ReactNode;
-  dragging: boolean;
-  edge: 'top' | 'bottom' | null;
-}
-
-/** Card của một mục, dùng chung cho hai tab; cấp dưới mở ra dạng cây ngay trong card. */
-function TodayCard({ tree, node, path, onOpen, onHistory, onLocate, holidays, handle, action, dragging, edge }: CardProps) {
-  const rights = useRightsOf()(node.id);
   const expanded = useProjectsUi((s) => s.expanded);
   const setExpanded = useProjectsUi((s) => s.setExpanded);
-  const hasChildren = node.childIds.length > 0;
-  const open = (id: string) => expanded[`today:${id}`] === true;
-  const toggle = (id: string) => setExpanded({ [`today:${id}`]: !open(id) });
-  const tone = rowTone(node);
-  const closed = isClosed(node.status);
-  const today = todayIso();
-  const left = !closed && node.end && holidays ? workingDaysLeft(today, node.end, holidays) : null;
-  const overdue = !!node.end && node.end < today;
+  const isOpen = (id: string) => expanded[`today:${id}`] === true;
+  const toggle = (id: string) => setExpanded({ [`today:${id}`]: !isOpen(id) });
 
-  const arrow = (item: Computed) =>
-    item.childIds.length > 0 ? (
-      <button
-        type="button"
-        aria-label="Cấp dưới"
-        aria-expanded={open(item.id)}
-        className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-ink/8"
-        onClick={() => toggle(item.id)}
-      >
-        <ChevronRight className={`size-4 transition-transform ${open(item.id) ? 'rotate-90' : ''}`} />
-      </button>
-    ) : (
-      <span aria-hidden className="size-6 shrink-0" />
-    );
+  /** Cấp dưới đang mở của một mục, theo thứ tự hiển thị. */
+  const below = (node: Computed, depth: number): { node: Computed; depth: number }[] =>
+    isOpen(node.id)
+      ? node.childIds.flatMap((id) => [{ node: tree.byId[id], depth }, ...below(tree.byId[id], depth + 1)])
+      : [];
 
-  const branch = (ids: readonly string[], depth: number) => (
-    <ul>
-      {ids.map((id) => {
-        const child = tree.byId[id];
-        const childTone = rowTone(child);
-        return (
-          <li key={id} data-sub={id}>
-            <div className={`group flex items-center gap-2 py-1 pr-3 ${childTone.row}`} style={{ paddingLeft: depth * 20 + 12 }}>
-              {arrow(child)}
-              <span className="hidden sm:inline-flex">
-                <TypeBadge type={child.type} />
-              </span>
-              <StatusIcon status={child.status} />
-              <button
-                type="button"
-                className={`line-clamp-2 min-w-0 flex-1 cursor-pointer text-left break-words hover:underline ${childTone.name}`}
-                title={child.name}
-                onClick={() => onOpen(id)}
-              >
-                {child.name}
-              </button>
-              <UrgentFlag node={child} compact />
-              <CheckInCell node={child} onHistory={onHistory} alwaysShown />
-            </div>
-            {open(id) && child.childIds.length > 0 && branch(child.childIds, depth + 1)}
-          </li>
-        );
-      })}
-    </ul>
-  );
-
-  // Ngày nằm ngoài khung card: hai bên; màn hình hẹp thì một dòng phía trên.
-  return (
-    <li data-item={node.id} className="grid grid-cols-2 items-start gap-x-2 gap-y-1 text-sm sm:grid-cols-[3rem_minmax(0,1fr)_5rem]">
-      <Tooltip content="Ngày bắt đầu">
-        <span data-start className="text-xs text-secondary tabular-nums sm:pt-4 sm:text-right">
-          <span className="sr-only">Bắt đầu </span>
-          {formatShort(node.start)}
-        </span>
-      </Tooltip>
-      <div
-        data-card
-        className={`order-last col-span-2 min-w-0 sm:order-none sm:col-span-1 rounded-xl border border-line bg-surface ${tone.row} ${dragging ? 'opacity-50' : ''} ${
-        edge === 'top' ? 'shadow-[0_-3px_0_0_var(--color-primary)]' : ''
-      } ${edge === 'bottom' ? 'shadow-[0_3px_0_0_var(--color-primary)]' : ''}`}
-    >
-      {/* Bấm chỗ trống ở đầu card để mở, đóng cấp dưới; bàn phím dùng nút mũi tên. */}
-      <div
-        data-card-head
-        className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 ${hasChildren ? 'cursor-pointer' : ''}`}
+  const row = (node: Computed, depth: number, edge: 'top' | 'bottom' | null) => {
+    const top = depth === 0;
+    const tone = rowTone(node);
+    const closed = isClosed(node.status);
+    const hasChildren = node.childIds.length > 0;
+    const path = top
+      ? pathTo(items, node.id)
+          .slice(0, -1)
+          .map((p) => p.name)
+          .join(' / ')
+      : '';
+    return (
+      <tr
+        {...(top ? { 'data-item': node.id } : { 'data-sub': node.id })}
+        aria-current={node.id === itemId ? 'true' : undefined}
+        // Bấm chỗ trống để mở, đóng cấp dưới; bàn phím dùng nút mũi tên.
         onClick={(e) => {
           const target = e.target as HTMLElement;
           if (!hasChildren || !e.currentTarget.contains(target)) return;
           if (!target.closest('button, select, input, a, label, fieldset')) toggle(node.id);
         }}
+        className={`group border-b border-line hover:bg-hover max-sm:flex max-sm:flex-wrap max-sm:items-center ${tone.row} ${hasChildren ? 'cursor-pointer' : ''} ${top && drag?.id === node.id ? 'opacity-50' : ''} ${node.id === itemId ? '[&>td]:bg-selected/25! [&>td:first-child]:shadow-[inset_3px_0_0_0_var(--color-primary)]' : ''} ${edge === 'top' ? '[&>td]:shadow-[inset_0_2px_0_0_var(--color-primary)]' : ''} ${edge === 'bottom' ? '[&>td]:shadow-[inset_0_-2px_0_0_var(--color-primary)]' : ''}`}
       >
-        {handle}
-        {arrow(node)}
-        <div className={`min-w-0 flex-1 basis-3/5 sm:basis-80 ${closed ? 'opacity-60' : ''}`}>
-          <div className="flex min-w-0 items-center gap-2">
-            <TypeBadge type={node.type} />
-            <button
-              type="button"
-              className={`line-clamp-2 min-w-0 cursor-pointer text-left font-medium break-words hover:underline ${tone.name}`}
-              title={node.name}
-              onClick={() => onOpen(node.id)}
-            >
-              {node.name}
-            </button>
-            <Tooltip content="Xem trong Danh sách">
-              <Button
-                variant="icon"
-                size="sm"
-                className="size-6!"
-                aria-label={`Xem trong Danh sách: ${node.name}`}
-                onClick={() => onLocate(node.id)}
+        <td className={`${CELL} max-sm:basis-full`}>
+          <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: depth * 20 }}>
+            <span className="flex w-5 shrink-0 justify-center pointer-coarse:w-8">
+              {top && mine && groupOf(node.id).length > 1 && (
+                <ReorderHandle
+                  label={`Đổi thứ tự ${node.name}`}
+                  onMove={(delta) => move(node.id, delta)}
+                  dragProps={dragProps(node.id)}
+                  className="pointer-coarse:inline-flex! pointer-coarse:size-8"
+                />
+              )}
+            </span>
+            {hasChildren ? (
+              <button
+                type="button"
+                aria-label="Cấp dưới"
+                aria-expanded={isOpen(node.id)}
+                className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-ink/8"
+                onClick={() => toggle(node.id)}
               >
-                <ListTree className="size-4" aria-hidden />
-              </Button>
-            </Tooltip>
-            <UrgentFlag node={node} />
+                <ChevronRight className={`size-4 transition-transform ${isOpen(node.id) ? 'rotate-90' : ''}`} />
+              </button>
+            ) : (
+              <span aria-hidden className="size-6 shrink-0" />
+            )}
+            <span className="hidden shrink-0 @min-[800px]:inline-flex">
+              <TypeBadge type={node.type} />
+            </span>
+            <div className={`min-w-0 flex-1 ${closed ? 'opacity-60' : ''}`}>
+              <div className="flex min-w-0 items-center gap-1">
+                <button
+                  type="button"
+                  className={`line-clamp-2 min-w-0 cursor-pointer text-left break-words hover:underline ${top ? 'font-medium' : ''} ${tone.name}`}
+                  title={node.name}
+                  onClick={() => openDetail(node.id)}
+                >
+                  {node.name}
+                </button>
+                {top && (
+                  <Tooltip content="Xem trong Danh sách">
+                    <Button
+                      variant="icon"
+                      size="sm"
+                      className="size-6!"
+                      aria-label={`Xem trong Danh sách: ${node.name}`}
+                      onClick={() => showInList(node.id)}
+                    >
+                      <ListTree className="size-4" aria-hidden />
+                    </Button>
+                  </Tooltip>
+                )}
+                <UrgentFlag node={node} compact={!top} />
+              </div>
+              {path && <p className="truncate text-xs text-secondary">{path}</p>}
+            </div>
           </div>
-          {path && <p className="truncate text-xs text-secondary">{path}</p>}
-        </div>
-        <fieldset disabled={!rights.edit} className="contents">
-          <StatusField node={node} compact />
-        </fieldset>
-        <CheckInCell node={node} onHistory={onHistory} labeled />
-        {action}
+        </td>
+        <td className={`${CELL} text-center text-[11px]`}>
+          {top ? (
+            <fieldset disabled={!rightsOf(node.id).edit} className="contents">
+              <StatusField node={node} compact />
+            </fieldset>
+          ) : (
+            <StatusPill status={node.status} />
+          )}
+        </td>
+        <td data-start className={`${CELL} text-center text-xs text-secondary tabular-nums sm:@max-[719px]:hidden`}>
+          {formatShort(node.start)}
+        </td>
+        <td data-end className={`${CELL} text-center text-xs text-secondary tabular-nums`}>
+          {formatShort(node.end)}
+        </td>
+        <td data-left className={`${CELL} text-center text-xs text-secondary tabular-nums`}>
+          <DaysLeft end={node.end} today={today} holidays={holidays} closed={closed} />
+        </td>
+        <td className={`${CELL} text-center`}>
+          <CheckInCell node={node} onHistory={setHistoryFor} alwaysShown />
+        </td>
+        <td className={`${CELL} text-center`}>
+          {top && (mine ? <RemoveToday id={node.id} name={node.name} /> : <TodayChip id={node.id} name={node.name} />)}
+        </td>
+      </tr>
+    );
+  };
+
+  const table = () => (
+    <table aria-label={filter.table} className="w-full border-collapse text-sm max-sm:block sm:table-fixed">
+      <thead className="sticky top-0 z-10 bg-bar text-[11px] text-muted max-sm:hidden">
+        <tr className="text-center whitespace-nowrap uppercase [&>th]:px-1.5 [&>th]:py-2 [&>th]:font-medium">
+          <th>Công việc</th>
+          <th className="w-28">Trạng thái</th>
+          <th className="w-16 sm:@max-[719px]:hidden">Bắt đầu</th>
+          <th className="w-16">Kết thúc</th>
+          <th className="w-28">Còn lại</th>
+          <th className="w-16">Check-in</th>
+          <th className="w-16">Hôm nay</th>
+        </tr>
+      </thead>
+      <tbody className="max-sm:block">
+        {listed.map((id) => {
+          const node = tree.byId[id];
+          const rows = [{ node, depth: 0 }, ...below(node, 1)];
+          const edge = mine ? dropEdge(id) : null;
+          return (
+            <Fragment key={id}>
+              {rows.map((entry, index) => (
+                // Vạch thả ở trên dòng của mục, hoặc dưới dòng cuối của cả nhánh.
+                <Fragment key={entry.node.id}>
+                  {row(
+                    entry.node,
+                    entry.depth,
+                    (edge === 'top' && index === 0) || (edge === 'bottom' && index === rows.length - 1) ? edge : null,
+                  )}
+                </Fragment>
+              ))}
+            </Fragment>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+
+  const content = (): ReactNode => {
+    if (filter.tab === 'stale' && checkins.state === 'loading') return <EmptyState tone="loading" title="Đang tải…" />;
+    if (filter.tab === 'stale' && checkins.state === 'error') {
+      return (
+        <EmptyState
+          tone="error"
+          title="Chưa tải được check-in"
+          description="Các bộ lọc khác vẫn xem được."
+          action={<Button onClick={checkins.reload}>Thử lại</Button>}
+        />
+      );
+    }
+    if (listed.length > 0) return table();
+    if (filter.tab === 'urgent') {
+      return <EmptyState title="Không có việc Gấp" description="Bật cờ Gấp ở Chi tiết một mục thì mục đó hiện ở đây." />;
+    }
+    if (mine) {
+      return (
+        <EmptyState
+          title="Chưa có việc nào cho hôm nay"
+          description="Mở Chi tiết một mục rồi bấm nút Hôm nay, hoặc kéo card vào cột Hôm nay ở Kanban."
+        />
+      );
+    }
+    return <EmptyState title="Không có việc nào ở mục này" />;
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div role="group" aria-label="Bộ lọc" className="ui-view-toolbar flex shrink-0 flex-wrap items-center gap-1 px-3 py-2">
+        {FILTERS.map((entry) => {
+          const count = lists[entry.tab ?? 'mine'].length;
+          const value = entry.tab === 'stale' && unknown ? unknown : count;
+          return (
+            <ToolbarButton
+              key={entry.label}
+              aria-pressed={entry === filter}
+              count={value}
+              alert={entry.tab === 'overdue' && count > 0}
+              onClick={() => entry !== filter && setTab(entry.tab)}
+            >
+              {entry.label}
+            </ToolbarButton>
+          );
+        })}
       </div>
-      {hasChildren && open(node.id) && <div className="border-t border-line py-1">{branch(node.childIds, 0)}</div>}
-      </div>
-      <span data-end className="text-right text-xs text-secondary tabular-nums sm:pt-4 sm:text-left">
-        <span className="sr-only">Kết thúc </span>
-        <Tooltip content="Ngày kết thúc">
-          <span>{formatShort(node.end)}</span>
-        </Tooltip>
-        {left !== null && (
-          <>
-            {' '}
-            <Tooltip content="Số ngày làm việc còn lại">
-              <span className={overdue ? 'font-bold text-danger' : undefined}>
-                ({left})<span className="sr-only"> ngày làm việc còn lại</span>
-              </span>
-            </Tooltip>
-          </>
-        )}
-      </span>
-    </li>
+      <div className="@container min-h-0 flex-1 overflow-auto border-t border-line bg-surface">{content()}</div>
+      {historyNode && <CheckInHistory key={historyNode.id} node={historyNode} onClose={() => setHistoryFor(null)} />}
+    </div>
   );
 }

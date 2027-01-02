@@ -22,6 +22,9 @@ import { useOutline } from './useOutline';
 const COLUMNS: readonly Status[] = ['todo', 'in_progress', 'pending', 'done', 'cancelled'];
 /** Con trỏ đi quá khoảng này mới coi là kéo. */
 const DRAG_START = 5;
+/** Bề rộng tối thiểu của cột đang mở và cột đang thu (px). */
+const OPEN_WIDTH = 144;
+const SHUT_WIDTH = 44;
 
 /** Nơi thả được: cột trạng thái, hoặc cột Today. */
 type Target = Status | 'today';
@@ -41,7 +44,7 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
   const todayIds = useToday((s) => s.ids);
   const toggleToday = useToday((s) => s.toggle);
   const marked = todayOrder(todayIds, allTree.byId);
-  const { scopeId, openDetail } = useProjectRoute();
+  const { scopeId, itemId, openDetail } = useProjectRoute();
   const { visibleRoots, childrenOf, empty } = useOutline('kanban', tree, 'task');
   const reorder = useData((s) => s.reorder);
   const { allowedFor, choose, dialog } = useStatusChanger();
@@ -54,9 +57,20 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
   const deeper = cards.some((id) => tree.byId[id].childIds.length > 0);
 
   const board = useRef<HTMLDivElement>(null);
-  const press = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
+  const press = useRef<{ id: string; x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   useFlip(board, drag?.id ?? null);
+
+  // Cột mở, thu giữa lúc kéo làm chỗ gốc của card dời đi: bù lại để card vẫn theo con trỏ.
+  useLayoutEffect(() => {
+    const start = press.current;
+    const el = drag && board.current?.querySelector<HTMLElement>(`[data-card="${drag.id}"]`);
+    if (!el || !start) return;
+    el.style.translate = `${start.left - el.offsetLeft}px ${start.top - el.offsetTop}px`;
+    return () => {
+      el.style.translate = '';
+    };
+  });
 
   /** Card vừa chuyển bằng phím sang cột khác được dựng lại: trả focus về tay nắm của nó. */
   const refocus = useRef<string | null>(null);
@@ -118,7 +132,8 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
       if ((e.target as HTMLElement).closest('button:not([data-handle])')) return;
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
-      press.current = { id: node.id, x: e.clientX, y: e.clientY, moved: false };
+      const { offsetLeft: left, offsetTop: top } = e.currentTarget;
+      press.current = { id: node.id, x: e.clientX, y: e.clientY, left, top, moved: false };
     },
     onPointerMove: (e: PointerEvent<HTMLElement>) => {
       const start = press.current;
@@ -164,6 +179,12 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
   };
 
   const dragged = drag ? tree.byId[drag.id] : undefined;
+  const isBlocked = (status: Status) =>
+    !!dragged && dragged.status !== status && !allowedFor(dragged).includes(status);
+  /** Cột không có card thu thành dải hẹp; card kéo tới, và thả được, thì mở ra. */
+  const isShut = (status: Status) => inColumn(status).length === 0 && (drag?.over !== status || isBlocked(status));
+  const boardWidth =
+    COLUMNS.reduce((sum, status) => sum + (isShut(status) ? SHUT_WIDTH : OPEN_WIDTH), 0) + (COLUMNS.length - 1) * 12 + 24;
 
   return (
     <div className="flex h-full flex-col">
@@ -186,9 +207,10 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
           </div>
         ) : (
           <FilterArea empty={empty}>
-            <div className="flex min-h-full min-w-[760px] items-stretch gap-3 p-3">
+            <div className="flex min-h-full items-stretch gap-3 p-3" style={{ minWidth: boardWidth }}>
               {COLUMNS.map((status) => {
-                const blocked = !!dragged && dragged.status !== status && !allowedFor(dragged).includes(status);
+                const blocked = isBlocked(status);
+                const shut = isShut(status);
                 const target = !blocked && drag?.over === status && dragged?.status !== status;
                 return (
                   <section
@@ -196,12 +218,15 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
                     data-column={status}
                     data-blocked={blocked || undefined}
                     aria-label={STATUS_LABEL[status]}
-                    className={`flex min-w-0 flex-1 flex-col gap-2 rounded-lg border bg-hover p-2 ${
+                    data-collapsed={shut || undefined}
+                    className={`flex flex-col gap-2 rounded-lg border ${shut ? 'w-11 shrink-0 items-center py-2' : 'min-w-36 flex-1 p-2'} ${
                       target ? 'border-primary' : 'border-line'
                     } ${blocked ? 'opacity-40' : ''}`}
                   >
-                    <h2 className="flex items-center justify-between px-1">
-                      <StatusPill status={status} />
+                    <h2 className={`flex items-center ${shut ? 'flex-col gap-2' : 'justify-between px-1'}`}>
+                      <span className={shut ? '[writing-mode:vertical-rl]' : ''}>
+                        <StatusPill status={status} />
+                      </span>
                       <span className="text-xs text-secondary tabular-nums">{inColumn(status).length}</span>
                     </h2>
                     <ul className="flex flex-col gap-2">
@@ -215,11 +240,12 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
                           <li
                             key={id}
                             data-card={id}
+                            aria-current={id === itemId ? 'true' : undefined}
                             {...dragProps(node)}
                             style={moving ? { transform: `translate(${toCssPx(drag.dx)}px, ${toCssPx(drag.dy)}px) rotate(2deg)` } : undefined}
                             className={`flex flex-col gap-1.5 rounded-md border border-line bg-surface p-2 text-sm select-none ${
                               'pointer-fine:cursor-grab'
-                            } ${moving ? 'relative z-20 cursor-grabbing! shadow-lg' : 'shadow-sm'} ${tone.row}`}
+                            } ${moving ? 'relative z-20 cursor-grabbing! shadow-lg' : ''} ${tone.row} ${id === itemId ? 'border-primary bg-selected/25!' : ''}`}
                           >
                             <div className="flex items-center justify-between gap-1">
                               <TypeBadge type={node.type} />
@@ -283,9 +309,10 @@ export function KanbanView({ tree, allTree }: { tree: Tree; allTree: Tree }) {
                   <li
                     key={id}
                     data-today-card={id}
-                    className={`flex flex-col gap-1 rounded-md border border-line bg-surface p-2 text-sm shadow-sm ${tone.row} ${
+                    aria-current={id === itemId ? 'true' : undefined}
+                    className={`flex flex-col gap-1 rounded-md border border-line bg-surface p-2 text-sm ${tone.row} ${
                       isClosed(node.status) ? 'opacity-60' : ''
-                    }`}
+                    } ${id === itemId ? 'border-primary bg-selected/25!' : ''}`}
                   >
                     <div className="flex items-center gap-1">
                       <TypeBadge type={node.type} />

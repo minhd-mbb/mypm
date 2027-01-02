@@ -141,6 +141,26 @@ import icon từ đây.
 | `footer?` | `ReactNode` | | Phần cố định ở đáy |
 | `frosted?` | `boolean` \| số | tắt | |
 
+## SidePanel
+
+`shared/ui/SidePanel.tsx`: khung chi tiết bên phải (Chi tiết, Thêm mới, Lịch sử check-in, Việc lặp lại, Node mindmap).
+
+| Thuộc tính | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `open?` | `boolean` | `true` | |
+| `onClose`, `children` | | bắt buộc | |
+| `title` | `string` | bắt buộc | Tên cho trình đọc màn hình; tiêu đề nhìn thấy do nội dung tự vẽ |
+| `footer?` | `ReactNode` | | Phần cố định ở đáy |
+| `frosted?` | `boolean` \| số | tắt | Chỉ áp dụng khi là drawer |
+
+Nằm trong `ModuleFrame` có vùng rộng từ `DOCK_MIN` (920px, `shared/layout/dock.ts`) thì ghim cạnh nội dung (320px; từ
+`DOCK_WIDE` 1280px là 384px): không che, không giữ focus, `Esc` trong khung thì đóng. Còn lại, kể cả khi một view đang
+toàn màn hình (`useFullView`, `shared/lib/fullView.ts`), là `Drawer` phải. Nơi gọi không cần biết đang ở chế độ nào.
+
+Khi ghim, người dùng bấm được ra ngoài, nên nội dung có chữ chưa lưu phải đăng ký `useLeaveGuard(guard)`
+(`shared/lib/leaveGuard.ts`): `guard(next)` trả `true` nếu giữ lại để hỏi, hỏi xong gọi `next`. Điều hướng trong
+ứng dụng đi qua `leave(proceed)`; liên kết dùng `guardLink(event, proceed)`.
+
 ## Toast
 
 `shared/ui/Toast.tsx`. Một thông báo **có nút hành động** ở góc dưới (hiện dùng cho Hoàn tác). Thông báo thường dùng
@@ -224,6 +244,8 @@ công cụ của view dùng nút này; nút trong form, hộp thoại vẫn dùn
 | `icon?` | `ReactNode` | | Icon bên phải chữ; không có chữ thì nút vuông, phải đặt `aria-label` |
 | `tone?` | `'neutral'` \| `'primary'` | `'neutral'` | `primary` cho hành động chính (Lưu) |
 | `loading?` | `boolean` | `false` | Đang xử lý: khóa nút |
+| `count?` | `ReactNode` | | Số đứng sau chữ, cho hàng bộ lọc |
+| `alert?` | `boolean` | `false` | Số cần chú ý: màu nguy hiểm |
 | `aria-pressed?` | `boolean` | | Nút bật tắt: đang chọn thì có viền `primary` và nền `selected` |
 
 Còn lại là thuộc tính của `<button>`.
@@ -268,6 +290,12 @@ hết phần tử đó nên nối liền giữa các dòng.
 `modules/projects/components/`. `TreeRow`: một dòng cây (đường kẻ, `+`/`−`, nhãn cấp tùy chọn `badge`, nút tên), Gantt và
 popup Dependency dùng chung; phần tử chứa phải `relative`. `revealOnFocus?`: focus bàn phím thì tên bị cắt hiện đủ (Gantt). `OutlineTree`: cả cây có mở đóng riêng; thuộc tính `tree`,
 `rootIds`, `onPick`, `reveal?` (mở tới và tô sáng một mục), `disabledReason?`, `mark?`.
+
+## DaysLeft (module Dự án)
+
+`modules/projects/components/DaysLeft.tsx`, xuất qua `index.ts`: `end?`, `today`, `holidays` (`null` khi chưa tải),
+`closed`. Ghi “Còn N ngày”, “Đến hạn hôm nay”, “Trễ N ngày” theo ngày làm việc; để trống khi không có hạn, mục đã đóng
+hoặc chưa tải ngày lễ. Dùng ở Hôm nay và Báo cáo.
 
 ## EmptyState
 
@@ -325,6 +353,8 @@ Nội dung nằm trong `<main id={MAIN_ID}>`, đích của liên kết bỏ qua 
 | `sidebarSize?` | `SidebarSize` | `SIDEBAR_SIZE` | Khoảng độ rộng riêng của module: `{ useWidth, min, max, initial, step }`, `useWidth` tạo bằng `createStoredWidth`. Truyền hằng số (Notes: 200–480px). Chỉ dùng khi `sidebarResizable` |
 | `tabs?` | `ReactNode` | | Hàng tab của module: cùng hàng tiêu đề; đầu trang hẹp hơn 900px thì xuống dòng riêng |
 | `actions?`, `bottomNav?` | `ReactNode` | | Header phải; thanh dưới trên điện thoại |
+
+Bên phải nội dung có sẵn một chỗ ghim cho `SidePanel`, cung cấp qua `DockContext` khi vùng module rộng từ 920px.
 
 ## NotFoundPage
 

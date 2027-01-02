@@ -4,15 +4,16 @@ import { useSearchParams } from 'react-router';
 import { ModuleFrame } from '../../../shared/layout/ModuleFrame';
 import { addDays, todayIso } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
+import { Tooltip } from '../../../shared/ui/Tooltip';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
-import { REPORT_LIMIT, ScopeTree, useLockedScope, useProjectTree } from '../../projects';
+import { REPORT_LIMIT, ScopeTree, useLockedScope, useProjectTree, useCheckInRows } from '../../projects';
 import { CheckInGrid } from '../components/CheckInGrid';
 import { CheckInJournal } from '../components/CheckInJournal';
 import { ReportTabs } from '../components/ReportTabs';
 import { periodDays, periodLabel, readPeriod, shiftPeriod, type Period, type ReportView } from '../domain/period';
 import { buildReport, type JournalFilter } from '../domain/report';
-import { useCheckInRows } from '../store/useCheckInRows';
 
 const VIEWS: { value: ReportView; label: string }[] = [
   { value: 'week', label: 'Tuần' },
@@ -136,25 +137,37 @@ export default function CheckInReportView() {
       )}
       sidebarResizable
       heading={<h1 className="truncate text-sm font-semibold">Báo cáo check-in</h1>}
+      tabs={<ReportTabs active="checkin" scope={wanted} />}
     >
       <div className="flex h-full flex-col">
-        <ReportTabs active="checkin" scope={wanted} />
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line-contrast bg-surface px-3 py-2">
-          <SegmentedControl label="Kỳ xem" value={view} options={VIEWS} onChange={(next) => go({ view: next, anchor })} />
-          <Button variant="icon" size="sm" aria-label="Kỳ trước" onClick={() => go(shiftPeriod(period, -1))}>
-            <ChevronLeft className="size-5" />
-          </Button>
+        <div className="ui-view-toolbar flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
+          <SegmentedControl
+            variant="toolbar"
+            label="Kỳ xem"
+            value={view}
+            options={VIEWS}
+            onChange={(next) => go({ view: next, anchor })}
+          />
+          <Tooltip content="Kỳ trước">
+            <ToolbarButton
+              aria-label="Kỳ trước"
+              icon={<ChevronLeft className="size-4" />}
+              onClick={() => go(shiftPeriod(period, -1))}
+            />
+          </Tooltip>
           <span aria-live="polite" className="min-w-36 text-center text-sm font-semibold tabular-nums">
             {periodLabel(period)}
           </span>
-          <Button variant="icon" size="sm" aria-label="Kỳ sau" onClick={() => go(shiftPeriod(period, 1))}>
-            <ChevronRight className="size-5" />
-          </Button>
-          <Button size="sm" onClick={() => go({ view, anchor: today })}>
-            Hôm nay
-          </Button>
+          <Tooltip content="Kỳ sau">
+            <ToolbarButton
+              aria-label="Kỳ sau"
+              icon={<ChevronRight className="size-4" />}
+              onClick={() => go(shiftPeriod(period, 1))}
+            />
+          </Tooltip>
+          <ToolbarButton onClick={() => go({ view, anchor: today })}>Hôm nay</ToolbarButton>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto bg-bar p-3">
+        <div className="min-h-0 flex-1 overflow-y-auto border-t border-line bg-bar p-3">
           <PeriodReport
             key={`${view}/${days[0]}`}
             project={project}

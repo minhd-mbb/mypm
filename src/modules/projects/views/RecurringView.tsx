@@ -8,6 +8,7 @@ import { addDays, isoOfLocalDate } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
 import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
 import { OccurrenceBadge, OccurrenceLegend } from '../components/OccurrenceBadge';
+import { leave } from '../../../shared/lib/leaveGuard';
 import { RecurringPanel } from '../components/RecurringPanel';
 import { RecurringWeek } from '../components/RecurringWeek';
 import { useRole } from '../store/rights';
@@ -107,7 +108,12 @@ function RecurringMonth({ scopeId, onOpen, onAdd }: MonthProps) {
 export default function RecurringView() {
   const [mode, setMode] = useState<Mode>('month');
   const [panel, setPanel] = useState<Panel | null>(null);
-  const open = (taskId: string | null, date: string | null) => setPanel({ taskId, date });
+  /** Mở việc khác thay cho việc đang sửa thì hỏi trước; cùng việc, khác ngày thì chữ đã gõ còn nguyên. */
+  const open = (taskId: string | null, date: string | null) => {
+    const show = () => setPanel({ taskId, date });
+    if (panel && panel.taskId === taskId) show();
+    else leave(show);
+  };
   const loadError = useRecurring((s) => s.loadError);
   const retry = useRecurring((s) => s.retry);
   const { scopeId, setScope } = useProjectRoute();

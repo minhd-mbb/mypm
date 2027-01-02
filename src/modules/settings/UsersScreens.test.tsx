@@ -58,7 +58,9 @@ describe('ai thấy', () => {
 describe('danh sách', () => {
   it('hiện username, level, trạng thái; có nút Thêm user', async () => {
     open('/settings/users');
-    const row = (await screen.findByRole('link', { name: /nguoi-xem/ })).closest('li')!;
+    const row = (await screen.findByRole('link', { name: /nguoi-xem/ })).closest('tr')!;
+    const table = screen.getByRole('table', { name: 'Người dùng' });
+    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Tên đăng nhập', 'Vai trò', 'Trạng thái']);
     expect(within(row).getByText('Viewer')).toBeInTheDocument();
     expect(within(row).getByText('Inactive')).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Người dùng' })[0]).toBeInTheDocument();

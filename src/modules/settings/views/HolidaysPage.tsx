@@ -112,23 +112,37 @@ export function HolidaysPage() {
           (list.length === 0 ? (
             <EmptyState title={`Năm ${year} chưa có ngày lễ`} />
           ) : (
-            <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
-              {list.map((holiday) => (
-                <li key={holiday.date} className="flex min-h-12 items-center gap-3 px-4 py-1 text-sm">
-                  <span className="w-24 shrink-0 tabular-nums">{shortDate(holiday.date)}</span>
-                  <span className="hidden w-20 shrink-0 text-secondary sm:block">{WEEKDAY[weekday(holiday.date)]}</span>
-                  <span className="min-w-0 flex-1 truncate">{holiday.name}</span>
-                  <Button
-                    variant="icon"
-                    size="sm"
-                    aria-label={`Xóa ngày ${shortDate(holiday.date)}`}
-                    onClick={() => setAsking(holiday)}
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <table aria-label="Ngày lễ" className="w-full table-fixed border-collapse bg-surface text-sm">
+              <thead className="bg-bar text-[11px] text-muted">
+                <tr className="text-left uppercase [&>th]:px-3 [&>th]:py-2 [&>th]:font-medium">
+                  <th className="w-28">Ngày</th>
+                  <th className="w-28 max-sm:hidden">Thứ</th>
+                  <th>Tên ngày lễ</th>
+                  <th className="w-14">
+                    <span className="sr-only">Xóa</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((holiday) => (
+                  <tr key={holiday.date} className="h-12 border-b border-line hover:bg-hover">
+                    <td className="px-3 tabular-nums">{shortDate(holiday.date)}</td>
+                    <td className="px-3 text-secondary max-sm:hidden">{WEEKDAY[weekday(holiday.date)]}</td>
+                    <td className="truncate px-3">{holiday.name}</td>
+                    <td className="px-2 text-center">
+                      <Button
+                        variant="icon"
+                        size="sm"
+                        aria-label={`Xóa ngày ${shortDate(holiday.date)}`}
+                        onClick={() => setAsking(holiday)}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ))}
       </section>
       {asking && (

@@ -1,12 +1,14 @@
 import { toCssPx } from '../../../shared/lib/display';
-import FullCalendar from '@fullcalendar/react';
+import FullCalendar, { type CalendarRef } from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/react/daygrid';
 import interactionPlugin from '@fullcalendar/react/interaction';
 import viLocale from '@fullcalendar/react/locales/vi';
 import classicTheme from '@fullcalendar/react/themes/classic';
-import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { formatDate, formatShort, isoOfLocalDate, todayIso, weekday } from '../../../shared/lib/dates';
 import { Button } from '../../../shared/ui/Button';
+import { ChevronLeft, ChevronRight } from '../../../shared/ui/icons';
+import { ToolbarButton } from '../../../shared/ui/ToolbarButton';
 import { Tooltip } from '../../../shared/ui/Tooltip';
 import { floatMessage } from '../../../shared/lib/floatMessage';
 import { EmptyState } from '../../../shared/ui/EmptyState';
@@ -51,7 +53,9 @@ function useMoveEnd() {
 /** Lịch hạn chót: ngày kết thúc của node đang chọn và mọi cấp dưới. Bấm thì mở Chi tiết, kéo thì đổi hạn. */
 export default function CalendarView({ tree }: { tree: Tree }) {
   const [mode, setMode] = useState<Mode>('month');
-  const { scopeId, openDetail } = useProjectRoute();
+  const { scopeId, itemId, openDetail } = useProjectRoute();
+  const calendar = useRef<CalendarRef>(null);
+  const [title, setTitle] = useState('');
   const filter = useProjectsUi((s) => s.filter);
 
   const due = useMemo(() => {
@@ -65,7 +69,7 @@ export default function CalendarView({ tree }: { tree: Tree }) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="ui-view-toolbar flex shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-2">
+      <div className="ui-view-toolbar flex shrink-0 flex-wrap items-center gap-2 px-3 py-2">
         <SegmentedControl<Mode>
           variant="toolbar"
           label="Kiểu xem Lịch"
@@ -76,19 +80,53 @@ export default function CalendarView({ tree }: { tree: Tree }) {
           ]}
           onChange={setMode}
         />
-        <StatusLegend />
+        {/* Khung tuần cố định quanh hôm nay, nên chỉ dạng Tháng mới chuyển tới lui. */}
+        {mode === 'month' && (
+          <>
+            <h2 className="calendar-title px-1 text-sm font-semibold">{title}</h2>
+            <ToolbarButton onClick={() => calendar.current?.getApi().today()}>Hôm nay</ToolbarButton>
+            <Tooltip content="Tháng trước">
+              <ToolbarButton
+                aria-label="Tháng trước"
+                icon={<ChevronLeft className="size-4" />}
+                onClick={() => calendar.current?.getApi().prev()}
+              />
+            </Tooltip>
+            <Tooltip content="Tháng sau">
+              <ToolbarButton
+                aria-label="Tháng sau"
+                icon={<ChevronRight className="size-4" />}
+                onClick={() => calendar.current?.getApi().next()}
+              />
+            </Tooltip>
+          </>
+        )}
+        <div className="ml-auto">
+          <StatusLegend />
+        </div>
       </div>
-      {mode === 'month' ? <Month due={due} onOpen={openDetail} /> : <Week due={due} onOpen={openDetail} />}
+      {mode === 'month' ? (
+        <Month due={due} itemId={itemId} onOpen={openDetail} calendar={calendar} onTitle={setTitle} />
+      ) : (
+        <Week due={due} itemId={itemId} onOpen={openDetail} />
+      )}
     </div>
   );
 }
 
 interface Props {
   due: readonly Due[];
+  /** Mục đang xem ở khung chi tiết. */
+  itemId: string | null;
   onOpen: (id: string) => void;
 }
 
-function Month({ due, onOpen }: Props) {
+interface MonthProps extends Props {
+  calendar: RefObject<CalendarRef | null>;
+  onTitle: (title: string) => void;
+}
+
+function Month({ due, itemId, onOpen, calendar, onTitle }: MonthProps) {
   const rightsOf = useRightsOf();
   const move = useMoveEnd();
   const events = useMemo(
@@ -105,8 +143,9 @@ function Month({ due, onOpen }: Props) {
   const byId = useMemo(() => new Map(due.map((node) => [node.id, node])), [due]);
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface p-2 md:p-3">
+    <div className="min-h-0 flex-1 overflow-auto border-t border-line bg-surface">
       <FullCalendar
+        ref={calendar}
         plugins={[dayGridPlugin, interactionPlugin, classicTheme]}
         // Chỉ dời ngày, không kéo dài: hạn chót là một ngày.
         eventDurationEditable={false}
@@ -117,10 +156,10 @@ function Month({ due, onOpen }: Props) {
         }}
         initialView="dayGridMonth"
         locale={viLocale}
-        buttonClass="toolbar-chip"
-        toolbarTitleClass="calendar-title"
         height="100%"
-        headerToolbar={{ left: 'title', right: 'today prev,next' }}
+        // Tên tháng và nút chuyển nằm ở hàng công cụ của view.
+        headerToolbar={false}
+        datesSet={({ view }) => onTitle(view.title)}
         events={events}
         dayMaxEvents={MAX_PER_DAY}
         eventColor="transparent"
@@ -133,14 +172,15 @@ function Month({ due, onOpen }: Props) {
                 type="button"
                 data-end={node.id}
                 aria-label={summary(node)}
-                className={`status-${node.status} block w-full min-w-0 cursor-pointer rounded border-l-4 border-(--st-border) bg-hover px-1 text-left text-xs text-ink ${FOCUS} ${rowTone(node).row}`}
+                aria-current={node.id === itemId ? 'true' : undefined}
+                className={`status-${node.status} block w-full min-w-0 cursor-pointer rounded border-l-4 border-(--st-border) bg-hover px-1 text-left text-xs text-ink ${FOCUS} ${rowTone(node).row} ${node.id === itemId ? 'outline-2 outline-primary' : ''}`}
                 onClick={() => onOpen(node.id)}
               >
                 {/* Tên tối đa hai dòng; dòng sau dùng cả bề rộng dưới icon và nhãn cấp. */}
                 <span className="line-clamp-2 min-w-0 break-words [&>*]:align-middle [&>*:not(:last-child)]:mr-1">
                   {/* Trạng thái không chỉ bằng màu: mỗi trạng thái một hình. */}
                   <StatusIcon status={node.status} decorative />
-                  <TypeBadge type={node.type} compact />
+                  {node.type !== 'subtask' && <TypeBadge type={node.type} compact />}
                   <wbr />
                   <span className={rowTone(node).name}>{node.name}</span>
                 </span>
@@ -154,7 +194,7 @@ function Month({ due, onOpen }: Props) {
 }
 
 /** Ngày chạy ngang như Recurring dạng Tuần; bên trái là các mục có hạn trong khung. */
-function Week({ due, onOpen }: Props) {
+function Week({ due, itemId, onOpen }: Props) {
   const today = todayIso();
   const days = useMemo(() => weekWindow(today), [today]);
   const rows = useMemo(
@@ -241,8 +281,11 @@ function Week({ due, onOpen }: Props) {
           </thead>
           <tbody>
             {rows.map((node) => (
-              <tr key={node.id} data-card={node.id} className="h-10 border-t border-line">
-                <th scope="row" className={`sticky left-0 z-10 bg-surface px-2 text-left font-normal ${rowTone(node).row}`}>
+              <tr key={node.id} data-card={node.id} aria-current={node.id === itemId ? 'true' : undefined} className="h-10 border-t border-line">
+                <th
+                  scope="row"
+                  className={`sticky left-0 z-10 bg-surface px-2 text-left font-normal ${rowTone(node).row} ${node.id === itemId ? 'bg-selected/25! shadow-[inset_3px_0_0_0_var(--color-primary)]' : ''}`}
+                >
                   <Button
                     variant="ghost"
                     size="sm"

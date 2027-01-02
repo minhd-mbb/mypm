@@ -14,6 +14,7 @@ import {
   type OnNodesChange,
 } from '@xyflow/react';
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import { useFullView } from '../lib/fullView';
 import { columnDrop, placeAmong, sameList } from '../lib/order';
 import { useIsDark } from '../theme';
 import { FooterNotice } from '../ui/FooterNotice';
@@ -110,6 +111,7 @@ function Canvas<T>(props: MindmapCanvasProps<T>) {
   const { getIntersectingNodes, fitView, setCenter, setViewport } = useReactFlow<CardNode>();
   const flowRef = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
+  useFullView(full);
   useEffect(() => {
     if (!full || panelOpen) return;
     // Bảng, hộp thoại, ô nhập đã xử lý Esc thì không thoát toàn màn hình.

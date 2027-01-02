@@ -36,12 +36,12 @@ const open = (path: string) =>
 const name = (id: string) => useData.getState().items[id].name;
 const set = (id: string, patch: object) =>
   useData.setState((s) => ({ items: { ...s.items, [id]: { ...s.items[id], ...patch } } }));
-const cards = () => [...document.querySelectorAll('li[data-item]')].map((li) => li.getAttribute('data-item'));
+const cards = () => [...document.querySelectorAll('tr[data-item]')].map((row) => row.getAttribute('data-item'));
 const card = async (id: string) => {
-  await waitFor(() => expect(document.querySelector(`li[data-item="${id}"]`)).not.toBeNull());
-  return within(document.querySelector<HTMLElement>(`li[data-item="${id}"]`)!);
+  await waitFor(() => expect(document.querySelector(`tr[data-item="${id}"]`)).not.toBeNull());
+  return within(document.querySelector<HTMLElement>(`tr[data-item="${id}"]`)!);
 };
-const tab = async (label: RegExp) => within(await screen.findByRole('navigation', { name: 'Nhóm việc' })).getByRole('link', { name: label });
+const tab = async (label: RegExp) => within(await screen.findByRole('group', { name: 'Bộ lọc' })).getByRole('button', { name: label });
 
 beforeEach(() => {
   api = resetStore();
@@ -56,12 +56,12 @@ beforeEach(() => {
   api.today = ['s2'];
 });
 
-describe('tab của view Today', () => {
-  it('mặc định là tab Today; mỗi tab ghi số việc', async () => {
+describe('bộ lọc Của tôi và Gấp', () => {
+  it('mặc định là Của tôi; mỗi bộ lọc ghi số việc', async () => {
     open('today');
     await card('s2');
-    expect(await tab(/^Hôm nay \(1\)$/)).toHaveAttribute('aria-current', 'page');
-    expect(await tab(/^Gấp \(3\)$/)).not.toHaveAttribute('aria-current');
+    expect(await tab(/^Của tôi 1$/)).toHaveAttribute('aria-pressed', 'true');
+    expect(await tab(/^Gấp 3$/)).toHaveAttribute('aria-pressed', 'false');
     expect(cards()).toEqual(['s2']);
   });
 
@@ -74,7 +74,7 @@ describe('tab của view Today', () => {
     expect(cards()).toEqual([U2, U1, U4]);
     expect((await card(U2)).queryByRole('button', { name: /Đổi thứ tự/ })).toBeNull();
     // Card dùng chung: ngày ở hai đầu, nút Check-in, xem trong Danh sách.
-    expect(document.querySelector(`li[data-item="${U2}"] [data-end]`)).toHaveTextContent('09/12');
+    expect(document.querySelector(`tr[data-item="${U2}"] [data-end]`)).toHaveTextContent('09/12');
     expect((await card(U2)).getByRole('button', { name: `Xem trong Danh sách: ${name(U2)}` })).toBeInTheDocument();
   });
 
@@ -85,7 +85,7 @@ describe('tab của view Today', () => {
     fireEvent.click(button);
     expect(button).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(api.today).toEqual(['s2', U1]));
-    expect(await tab(/^Hôm nay \(2\)$/)).toBeInTheDocument();
+    expect(await tab(/^Của tôi 2$/)).toBeInTheDocument();
   });
 
   it('mở Chi tiết, sang Danh sách rồi quay lại vẫn ở tab Urgent', async () => {
@@ -98,7 +98,7 @@ describe('tab của view Today', () => {
     await waitFor(() => expect(at).toBe('/projects/list'));
     back();
     await waitFor(() => expect(at).toBe('/projects/today?tab=urgent'));
-    expect(await tab(/Gấp/)).toHaveAttribute('aria-current', 'page');
+    expect(await tab(/Gấp/)).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('không có việc Gấp thì nói rõ', async () => {

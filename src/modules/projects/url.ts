@@ -14,13 +14,17 @@ export const isViewKey = (value: unknown): value is ViewKey => VIEW_KEYS.include
 /** Giá trị của `new=` khi thêm Space (không trùng mã mục nào). */
 export const ROOT_PARENT = 'root';
 
+/** Bộ lọc của view Hôm nay ngoài "Của tôi" (không có `tab`). */
+export const TODAY_TABS = ['urgent', 'overdue', 'due', 'hold', 'stale'] as const;
+export type TodayTab = (typeof TODAY_TABS)[number];
+
 export interface ProjectQuery {
   scopeId: string | null;
   itemId: string | null;
   /** Mục cha đang được thêm cấp dưới, hoặc `ROOT_PARENT`. */
   newParentId?: string;
-  /** Tab đang mở của view Today; không có là tab Today. */
-  tab?: 'urgent';
+  /** Bộ lọc đang chọn của view Hôm nay; không có là Của tôi. */
+  tab?: TodayTab;
 }
 
 /** Trả về id nếu đúng dạng và đang tồn tại; `Object.hasOwn` chặn "constructor", "__proto__"… */
@@ -34,13 +38,14 @@ export function parseQuery(search: string, items: Items): ProjectQuery {
   // Đang xem chi tiết thì không mở bảng thêm; Subtask không có cấp dưới.
   const wanted = itemId ? null : params.get('new');
   const parent = existingId(wanted, items);
+  const tab = TODAY_TABS.find((value) => value === params.get('tab'));
   const newParentId =
     wanted === ROOT_PARENT ? ROOT_PARENT : parent && childTypeOf(items[parent].type) ? parent : null;
   return {
     scopeId: existingId(params.get('scope'), items),
     itemId,
     ...(newParentId ? { newParentId } : {}),
-    ...(params.get('tab') === 'urgent' ? { tab: 'urgent' as const } : {}),
+    ...(tab ? { tab } : {}),
   };
 }
 

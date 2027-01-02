@@ -65,15 +65,43 @@ describe('Danh sách: cột', () => {
     });
   });
 
-  it('cột ngày hẹp vừa đủ dd/MM/yyyy, bảng rộng tối thiểu 940px để laptop 1280px không phải cuộn ngang', () => {
+  it('cột ngày hẹp vừa đủ dd/MM/yyyy, bảng co được tới 600px khi khung chi tiết ghim bên cạnh', () => {
     const { container } = show();
     const head = (text: string) => heads().find((th) => th.textContent === text)!;
     for (const text of ['Bắt đầu', 'Kết thúc']) expect(head(text).className).toContain('md:w-27');
     expect(head('Check-In').className).toContain('w-15');
     expect(head('Tiến độ').className).toContain('w-14');
     const area = container.querySelector('[data-reorder-area]')!;
-    expect(area.className).toContain('md:min-w-[940px]');
-    expect(area.className).not.toContain('1020');
+    expect(area.className).toContain('md:min-w-[600px]');
+    expect(area.className).toContain('pointer-coarse:md:min-w-[712px]');
+  });
+
+  // Vùng bảng: từ 940px đủ cột; 820–939px bỏ Tiến độ, Số ngày; hẹp hơn bỏ thêm %, Check-In, Bắt đầu.
+  it('ẩn dần cột phụ theo bề rộng vùng bảng; cột Chuyển không bao giờ ẩn', () => {
+    const { container } = show();
+    expect(container.querySelector('[data-reorder-area]')!.parentElement).toHaveClass('@container');
+    const head = (text: string) => heads().find((th) => th.textContent === text)!;
+    const hidden = (text: string, rule: string) => {
+      expect(head(text)).toHaveClass(rule);
+      expect(cell(LEAF, text)).toHaveClass(rule);
+    };
+    for (const text of ['Tiến độ', 'Số ngày']) hidden(text, 'md:@max-[939px]:hidden');
+    for (const text of ['%', 'Check-In', 'Bắt đầu']) hidden(text, 'md:@max-[819px]:hidden');
+    for (const text of ['TT', 'Công việc', 'Trạng thái', 'Chuyển', 'Kết thúc']) {
+      expect(head(text).className).not.toContain('@max-');
+    }
+  });
+
+  it('dòng của mục đang xem được đánh dấu', () => {
+    render(
+      <MemoryRouter initialEntries={[`/projects/list?scope=${TASK}&item=${LEAF}`]}>
+        <View />
+      </MemoryRouter>,
+    );
+    expect(row(LEAF)).toHaveAttribute('aria-current', 'true');
+    // Nền rất nhạt để chữ phụ và nút trạng thái vẫn đạt 4,5:1, thêm vạch primary ở mép trái.
+    expect(row(LEAF)).toHaveClass('[&>td]:bg-selected/25!', '[&>td:first-child]:shadow-[inset_3px_0_0_0_var(--color-primary)]');
+    expect(row(TASK)).not.toHaveAttribute('aria-current');
   });
 
   // Ở 1280px bảng rộng khoảng 944px: các cột phụ cố định phải chừa cho tên ít nhất 220px.

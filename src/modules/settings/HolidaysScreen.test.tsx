@@ -28,7 +28,7 @@ const open = () =>
   );
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
-const rows = () => screen.queryAllByRole('listitem').map((li) => li.textContent);
+const rows = () => [...document.querySelectorAll('tbody tr')].map((row) => row.textContent);
 const shown = () => screen.findByText('Quốc khánh');
 const message = () => useFloatMessages.getState().items.at(-1);
 
@@ -43,6 +43,8 @@ describe('ngày lễ', () => {
   it('hiện theo năm đang chọn', async () => {
     open();
     await shown();
+    const table = screen.getByRole('table', { name: 'Ngày lễ' });
+    expect(within(table).getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Ngày', 'Thứ', 'Tên ngày lễ', 'Xóa']);
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toContain(`02/09/${year}`);
     click('Năm sau');
